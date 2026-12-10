@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { X } from 'lucide-react'
 import { Logo } from '@/components/landing/logo'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
 /** Kutipan yang tampil di kaki panel foto halaman akun. */
 export interface AuthPanelQuote {
@@ -68,13 +70,15 @@ const initials = (name: string): string =>
  * bukan ditumpuk: formulir yang harus dibaca di atas foto yang ramai adalah
  * formulir yang lebih sering salah isi.
  */
-export function AuthShell({ image, quote, formWidth = 'max-w-sm', footer, children }: AuthShellProps) {
+export async function AuthShell({ image, quote, formWidth = 'max-w-sm', footer, children }: AuthShellProps) {
+  const t = authDict[await getLocale()]
+
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-2 lg:gap-4 lg:p-4">
       <div className="flex min-h-0 flex-col overflow-y-auto bg-background px-6 py-5 sm:px-10">
         <Link
           href="/"
-          aria-label="HuniKos, beranda"
+          aria-label={t.shell.homeAria}
           className="inline-flex shrink-0 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Logo />
@@ -133,7 +137,7 @@ export function AuthShell({ image, quote, formWidth = 'max-w-sm', footer, childr
 
         <Link
           href="/"
-          aria-label="Tutup dan kembali ke beranda"
+          aria-label={t.shell.closeAria}
           className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-forest/45 text-white backdrop-blur-md transition-colors hover:bg-forest/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <X className="size-5" aria-hidden="true" />

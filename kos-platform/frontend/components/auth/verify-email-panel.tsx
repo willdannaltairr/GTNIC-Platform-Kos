@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { BadgeCheck, Loader2, MailWarning } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
 import { resendEmailVerification, verifyEmail, type ApiError } from '@/lib/api'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { authDict } from '@/lib/i18n-auth'
 
 type Keadaan = 'memeriksa' | 'berhasil' | 'gagal'
 
@@ -27,6 +30,8 @@ type Keadaan = 'memeriksa' | 'berhasil' | 'gagal'
  * tautan baru dari halaman profil.
  */
 export function VerifyEmailPanel({ token }: { token: string }) {
+  const { locale } = useLanguage()
+  const t = authDict[locale]
   const { user, status } = useSession()
   const [keadaan, setKeadaan] = useState<Keadaan>(token ? 'memeriksa' : 'gagal')
   const [pesan, setPesan] = useState<string>('')
@@ -63,20 +68,18 @@ export function VerifyEmailPanel({ token }: { token: string }) {
       setDevToken(hasil?.devToken ?? null)
       setTerkirim(true)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Tautan tidak terkirim, coba lagi.')
+      setPesan(error instanceof Error ? error.message : t.verify.resendFailed)
     } finally {
       setMengirim(false)
     }
-  }, [])
+  }, [t.verify.resendFailed])
 
   if (keadaan === 'memeriksa') {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-        <h1 className="font-heading text-3xl font-bold tracking-tight">Sedang memverifikasi</h1>
-        <p className="text-sm text-balance text-muted-foreground">
-          Mohon tunggu sebentar, tautan Anda sedang diperiksa.
-        </p>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">{t.verify.checkingTitle}</h1>
+        <p className="text-sm text-balance text-muted-foreground">{t.verify.checkingDescription}</p>
       </div>
     )
   }
@@ -88,18 +91,15 @@ export function VerifyEmailPanel({ token }: { token: string }) {
           <span className="grid size-12 place-items-center rounded-full bg-accent text-primary">
             <BadgeCheck className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="font-heading text-3xl font-bold tracking-tight">Email terverifikasi</h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            Terima kasih. Alamat email Anda sudah dipastikan, jadi pemberitahuan booking, tagihan,
-            dan atur ulang sandi akan sampai ke kotak masuk Anda.
-          </p>
+          <h1 className="font-heading text-3xl font-bold tracking-tight">{t.verify.successTitle}</h1>
+          <p className="text-sm text-balance text-muted-foreground">{t.verify.successDescription}</p>
         </div>
 
         <Link
           href="/masuk"
           className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk ke akun
+          {t.common.signInToAccount}
         </Link>
       </div>
     )
@@ -114,16 +114,14 @@ export function VerifyEmailPanel({ token }: { token: string }) {
         <span className="grid size-12 place-items-center rounded-full bg-amber-100 text-amber-700">
           <MailWarning className="h-6 w-6" aria-hidden="true" />
         </span>
-        <h1 className="font-heading text-3xl font-bold tracking-tight">Verifikasi email</h1>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">{t.verify.title}</h1>
         <p className="text-sm text-balance text-muted-foreground">
-          {pesan
-            ? pesan
-            : 'Halaman ini memverifikasi alamat email akun HuniKos. Buka tautan yang kami kirim ke email Anda, atau minta tautan baru di bawah.'}
+          {pesan ? pesan : t.verify.defaultDescription}
         </p>
       </div>
 
       {status === 'memuat' ? (
-        <p className="text-center text-sm text-muted-foreground">Memeriksa sesi…</p>
+        <p className="text-center text-sm text-muted-foreground">{t.verify.checkingSession}</p>
       ) : user ? (
         terkirim ? (
           <div className="flex flex-col gap-3">
@@ -131,15 +129,13 @@ export function VerifyEmailPanel({ token }: { token: string }) {
               role="status"
               className="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700 ring-1 ring-emerald-200"
             >
-              Tautan baru sudah dikirim ke {user.email}. Tautannya berlaku 24 jam.
+              {fill(t.verify.resent, { email: user.email })}
             </p>
 
             {devToken && (
               <div className="rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-                <p className="font-semibold">Mode pengembangan</p>
-                <p className="mt-1">
-                  Email tidak dikirim karena kunci penyedia email belum diisi. Tautannya:
-                </p>
+                <p className="font-semibold">{t.common.devModeTitle}</p>
+                <p className="mt-1">{t.common.devModeText}</p>
                 <Link
                   href={`/verifikasi-email?token=${encodeURIComponent(devToken)}`}
                   className="mt-1 block break-all font-medium underline"
@@ -157,7 +153,7 @@ export function VerifyEmailPanel({ token }: { token: string }) {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-70"
           >
             {mengirim && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {mengirim ? 'Mengirim…' : 'Kirim tautan verifikasi'}
+            {mengirim ? t.common.sending : t.verify.resendSubmit}
           </button>
         )
       ) : (
@@ -166,11 +162,10 @@ export function VerifyEmailPanel({ token }: { token: string }) {
             href="/masuk"
             className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong"
           >
-            Masuk untuk minta tautan baru
+            {t.verify.signInForNewLink}
           </Link>
           <p className="text-center text-xs leading-relaxed text-muted-foreground">
-            Tautan verifikasi dikirim ke email akun Anda, jadi kami perlu tahu akun mana yang
-            dimaksud. Setelah masuk, halaman profil menyediakan tombol kirim ulang.
+            {t.verify.signInHint}
           </p>
         </>
       )}

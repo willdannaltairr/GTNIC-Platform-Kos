@@ -2,10 +2,16 @@ import type { Metadata } from 'next'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { VerifyEmailPanel } from '@/components/auth/verify-email-panel'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
-export const metadata: Metadata = {
-  title: 'Verifikasi email',
-  description: 'Pastikan alamat email akun HuniKos Anda supaya pemberitahuan penting sampai.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = authDict[await getLocale()]
+
+  return {
+    title: t.metadata.verifyTitle,
+    description: t.metadata.verifyDescription,
+  }
 }
 
 /**
@@ -25,12 +31,13 @@ export default async function VerifikasiEmailPage({
   searchParams: Promise<{ token?: string }>
 }) {
   const { token } = await searchParams
+  const t = authDict[await getLocale()]
 
   return (
     <AuthShell
       image={{
         src: '/images/auth-verifikasi.jpg',
-        alt: 'Tanaman hijau di dekat jendela besar dengan pemandangan taman.',
+        alt: t.pages.verifyImageAlt,
       }}
     >
       <VerifyEmailPanel token={token ?? ''} />

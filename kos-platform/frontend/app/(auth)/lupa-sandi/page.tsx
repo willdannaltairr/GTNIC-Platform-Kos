@@ -2,11 +2,16 @@ import type { Metadata } from 'next'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
-export const metadata: Metadata = {
-  title: 'Lupa sandi',
-  description:
-    'Minta tautan untuk membuat sandi baru bagi akun HuniKos Anda lewat email terdaftar.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = authDict[await getLocale()]
+
+  return {
+    title: t.metadata.forgotTitle,
+    description: t.metadata.forgotDescription,
+  }
 }
 
 /**
@@ -17,12 +22,14 @@ export const metadata: Metadata = {
  * berbeda dari dua halaman itu, sebagai penanda halus bahwa pengunjung sedang
  * di langkah lain.
  */
-export default function LupaSandiPage() {
+export default async function LupaSandiPage() {
+  const t = authDict[await getLocale()]
+
   return (
     <AuthShell
       image={{
         src: '/images/auth-lupa-sandi.jpg',
-        alt: 'Vas bunga lili dengan dedaunan hijau di dekat jendela yang terkena cahaya pagi.',
+        alt: t.pages.forgotImageAlt,
       }}
     >
       <ForgotPasswordForm />

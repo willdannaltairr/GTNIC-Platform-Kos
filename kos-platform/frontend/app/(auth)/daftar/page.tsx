@@ -3,11 +3,16 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { RegisterForm } from '@/components/auth/register-form'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
-export const metadata: Metadata = {
-  title: 'Daftar',
-  description:
-    'Buat akun HuniKos untuk mencari kos dengan biaya yang transparan, atau untuk mengelola properti Anda.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = authDict[await getLocale()]
+
+  return {
+    title: t.metadata.registerTitle,
+    description: t.metadata.registerDescription,
+  }
 }
 
 /**
@@ -23,29 +28,31 @@ export const metadata: Metadata = {
  * satu-satunya tempat kedua peran bertemu, dan pendaftar yang memilih jalan itu
  * perlu melihat bahwa platform ini bekerja untuknya juga.
  */
-export default function DaftarPage() {
+export default async function DaftarPage() {
+  const t = authDict[await getLocale()]
+
   return (
     <AuthShell
       image={{
         src: '/images/auth-daftar.jpg',
-        alt: 'Fasad rumah dengan jendela bercahaya hangat pada dinding bertekstur.',
+        alt: t.pages.registerImageAlt,
       }}
       quote={{
-        text: 'Dulu saya harus menelepon satu per satu untuk tahu kamar mana yang masih kosong. Sekarang ketersediaannya saya perbarui sekali, dan calon penyewa melihat hal yang sama.',
+        text: t.pages.registerQuoteText,
         author: 'Hendra Wijaya',
-        role: 'Pemilik kos',
-        note: 'Kutipan contoh dari data demo platform.',
+        role: t.pages.registerQuoteRole,
+        note: t.pages.demoQuoteNote,
       }}
       formWidth="max-w-md"
       footer={
         <>
           <span>
-            Sudah punya akun?{' '}
+            {t.pages.alreadyHaveAccount}{' '}
             <Link href="/masuk" className="font-semibold text-primary hover:text-primary-strong">
-              Masuk di sini
+              {t.common.signInHere}
             </Link>
           </span>
-          <span className="text-muted-foreground/80">Akun admin dibuat tim platform</span>
+          <span className="text-muted-foreground/80">{t.pages.adminNote}</span>
         </>
       }
     >

@@ -2,10 +2,16 @@ import type { Metadata } from 'next'
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { ResetPasswordForm } from '@/components/auth/reset-password-form'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
-export const metadata: Metadata = {
-  title: 'Buat sandi baru',
-  description: 'Buat sandi baru untuk akun HuniKos Anda memakai tautan yang dikirim lewat email.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = authDict[await getLocale()]
+
+  return {
+    title: t.metadata.resetTitle,
+    description: t.metadata.resetDescription,
+  }
 }
 
 /**
@@ -21,12 +27,13 @@ export default async function ResetSandiPage({
   searchParams: Promise<{ token?: string }>
 }) {
   const { token } = await searchParams
+  const t = authDict[await getLocale()]
 
   return (
     <AuthShell
       image={{
         src: '/images/auth-sandi-baru.jpg',
-        alt: 'Bayangan dedaunan di dinding yang terkena sinar matahari pagi.',
+        alt: t.pages.resetImageAlt,
       }}
     >
       <ResetPasswordForm token={token ?? ''} />

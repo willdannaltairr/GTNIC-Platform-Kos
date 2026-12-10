@@ -8,19 +8,10 @@ import { AuthMark } from '@/components/auth/auth-mark'
 import { registerAccount, type ApiError } from '@/lib/api'
 import { fetchFacilities, type Fasilitas } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { authDict } from '@/lib/i18n-auth'
 
-const ROLE_OPTIONS = [
-  {
-    value: 'TENANT' as const,
-    title: 'Saya mencari kos',
-    description: 'Cari, bandingkan, dan ajukan sewa kos. Gratis.',
-  },
-  {
-    value: 'OWNER' as const,
-    title: 'Saya pemilik kos',
-    description: 'Daftarkan kos Anda, kelola kamar, penyewa, dan tagihannya.',
-  },
-]
+const ROLE_OPTIONS = [{ value: 'TENANT' as const }, { value: 'OWNER' as const }]
 
 /**
  * Syarat password yang ditampilkan di bawah isiannya.
@@ -30,21 +21,13 @@ const ROLE_OPTIONS = [
  * seperti "harus ada karakter khusus" hanya akan membuat pengunjung menyusun
  * password yang lebih rumit, lalu tetap diterima tanpa syarat itu.
  */
-const PASSWORD_RULES = [{ label: 'Minimal 8 karakter', met: (value: string) => value.length >= 8 }]
+const PASSWORD_RULES = [{ met: (value: string) => value.length >= 8 }]
 
 /** Pilihan jenis kos, disalin dari validator server supaya sama persis. */
-const JENIS_KOS = [
-  { value: 'KOS_PUTRA', label: 'Kos putra' },
-  { value: 'KOS_PUTRI', label: 'Kos putri' },
-  { value: 'KOS_CAMPUR', label: 'Kos campur' },
-]
+const JENIS_KOS = ['KOS_PUTRA', 'KOS_PUTRI', 'KOS_CAMPUR'] as const
 
 /** Pilihan penghuni yang diterima, disalin dari validator server. */
-const KEBIJAKAN_PENGHUNI = [
-  { value: 'putra', label: 'Putra saja' },
-  { value: 'putri', label: 'Putri saja' },
-  { value: 'campur', label: 'Putra dan putri' },
-]
+const KEBIJAKAN_PENGHUNI = ['putra', 'putri', 'campur'] as const
 
 /** Keadaan kos yang baru dibuat, dipakai di layar setelah pendaftaran. */
 interface KosDibuat {
@@ -72,6 +55,8 @@ interface KosDibuat {
  * database, dan yang dikirim pendaftar akan ditolak tanpa ia tahu sebabnya.
  */
 export function RegisterForm() {
+  const { locale } = useLanguage()
+  const t = authDict[locale]
   const [role, setRole] = useState<'TENANT' | 'OWNER'>('TENANT')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -152,32 +137,28 @@ export function RegisterForm() {
           <span className="grid size-12 place-items-center rounded-full bg-accent text-primary">
             <MailCheck className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="font-heading text-3xl font-bold tracking-tight">Akun dibuat</h1>
+          <h1 className="font-heading text-3xl font-bold tracking-tight">{t.register.successTitle}</h1>
           <p className="text-sm text-balance text-muted-foreground">
-            Kami sudah mengirim tautan verifikasi ke{' '}
-            <span className="font-medium text-foreground">{terdaftar.email}</span>. Buka
-            tautannya supaya pemberitahuan booking, tagihan, dan atur ulang sandi sampai ke
-            kotak masuk Anda. Tautannya berlaku 24 jam.
+            {t.register.successBeforeEmail}
+            <span className="font-medium text-foreground">{terdaftar.email}</span>
+            {t.register.successAfterEmail}
           </p>
         </div>
 
         {terdaftar.kos && (
           <div className="rounded-2xl bg-accent/60 px-4 py-3 text-xs leading-relaxed text-accent-foreground ring-1 ring-primary/15">
-            <p className="font-semibold">Kos pertama Anda sudah terdaftar</p>
+            <p className="font-semibold">{t.register.kosCreatedTitle}</p>
             <p className="mt-1">
-              <span className="font-medium">{terdaftar.kos.name}</span> tersimpan sebagai draf.
-              Setelah masuk, lengkapi kamar, harga, dan fotonya dari halaman Properti, lalu ajukan
-              verifikasi supaya kosnya bisa tampil di pencarian.
+              <span className="font-medium">{terdaftar.kos.name}</span>
+              {t.register.kosCreatedAfterName}
             </p>
           </div>
         )}
 
         {terdaftar.devToken && (
           <div className="rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-            <p className="font-semibold">Mode pengembangan</p>
-            <p className="mt-1">
-              Email tidak dikirim karena kunci penyedia email belum diisi. Tautannya:
-            </p>
+            <p className="font-semibold">{t.common.devModeTitle}</p>
+            <p className="mt-1">{t.common.devModeText}</p>
             <Link
               href={`/verifikasi-email?token=${encodeURIComponent(terdaftar.devToken)}`}
               className="mt-1 block break-all font-medium underline"
@@ -191,11 +172,11 @@ export function RegisterForm() {
           href="/masuk"
           className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk ke akun
+          {t.common.signInToAccount}
         </Link>
 
         <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          Belum menerima emailnya? Setelah masuk, halaman profil punya tombol kirim ulang.
+          {t.register.successNote}
         </p>
       </div>
     )
@@ -207,15 +188,13 @@ export function RegisterForm() {
         <AuthMark icon={UserPlus} />
 
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-2xl font-bold tracking-tight">Buat akun baru</h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            Pilih peran Anda di bawah ini.
-          </p>
+          <h1 className="font-heading text-2xl font-bold tracking-tight">{t.register.title}</h1>
+          <p className="text-sm text-balance text-muted-foreground">{t.register.subtitle}</p>
         </div>
       </div>
 
       <fieldset>
-        <legend className="text-xs font-medium text-muted-foreground">Saya mendaftar sebagai</legend>
+        <legend className="text-xs font-medium text-muted-foreground">{t.register.roleLegend}</legend>
         {/* Dua pilihan peran disandingkan, bukan ditumpuk: formulir ini sudah
             memuat tiga isian, dan pada laptop pendek tinggi tambahan dari dua
             kartu bertumpuk membuat kolomnya harus digulir. */}
@@ -249,9 +228,11 @@ export function RegisterForm() {
                   {active && <Check className="h-3 w-3" />}
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold text-foreground">{option.title}</span>
+                  <span className="block text-sm font-semibold text-foreground">
+                    {t.register.roles[option.value].title}
+                  </span>
                   <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                    {option.description}
+                    {t.register.roles[option.value].description}
                   </span>
                 </span>
               </label>
@@ -264,9 +245,9 @@ export function RegisterForm() {
         <AuthField
           id="fullName"
           name="fullName"
-          label="Nama lengkap"
+          label={t.register.fullNameLabel}
           autoComplete="name"
-          placeholder="Nama sesuai identitas"
+          placeholder={t.register.fullNamePlaceholder}
           required
           minLength={2}
           value={fullName}
@@ -280,10 +261,10 @@ export function RegisterForm() {
         <AuthField
           id="email"
           name="email"
-          label="Email"
+          label={t.common.emailLabel}
           type="email"
           autoComplete="email"
-          placeholder="nama@email.com"
+          placeholder={t.common.emailPlaceholder}
           required
           value={email}
           onChange={setEmail}
@@ -294,10 +275,10 @@ export function RegisterForm() {
         <AuthField
           id="password"
           name="password"
-          label="Password"
+          label={t.common.passwordLabel}
           type="password"
           autoComplete="new-password"
-          placeholder="Minimal 8 karakter"
+          placeholder={t.common.passwordMin8Placeholder}
           required
           minLength={8}
           value={password}
@@ -311,7 +292,7 @@ export function RegisterForm() {
 
               return (
                 <li
-                  key={rule.label}
+                  key={t.register.passwordRuleLabel}
                   className={`flex items-center gap-2 text-xs transition-colors ${
                     met ? 'text-foreground' : 'text-muted-foreground'
                   }`}
@@ -322,8 +303,10 @@ export function RegisterForm() {
                       met ? 'bg-primary' : 'bg-muted-foreground/40'
                     }`}
                   />
-                  {rule.label}
-                  <span className="sr-only">{met ? ', terpenuhi' : ', belum terpenuhi'}</span>
+                  {t.register.passwordRuleLabel}
+                  <span className="sr-only">
+                    {met ? t.register.passwordRuleMet : t.register.passwordRuleNotMet}
+                  </span>
                 </li>
               )
             })}
@@ -342,21 +325,20 @@ export function RegisterForm() {
       {role === 'OWNER' && (
         <fieldset className="rounded-2xl border border-border bg-card/60 p-4">
           <legend className="px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Kos pertama Anda
+            {t.register.ownerKosLegend}
           </legend>
 
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Cukup data yang menentukan kosnya tampil. Kamar, harga, dan foto dilengkapi setelah
-            masuk, dari halaman Properti.
+            {t.register.ownerKosDescription}
           </p>
 
           <div className="mt-4 grid gap-4">
             <AuthField
               id="namaKos"
               name="namaKos"
-              label="Nama kos"
+              label={t.register.kosNameLabel}
               autoComplete="organization"
-              placeholder="Mis. Kos Melati Putri"
+              placeholder={t.register.kosNamePlaceholder}
               required
               minLength={3}
               value={namaKos}
@@ -370,9 +352,9 @@ export function RegisterForm() {
             <AuthField
               id="alamatKos"
               name="alamatKos"
-              label="Alamat"
+              label={t.register.addressLabel}
               autoComplete="street-address"
-              placeholder="Jalan, nomor, RT/RW"
+              placeholder={t.register.addressPlaceholder}
               required
               minLength={5}
               value={alamatKos}
@@ -387,9 +369,9 @@ export function RegisterForm() {
               <AuthField
                 id="provinsi"
                 name="provinsi"
-                label="Provinsi"
+                label={t.register.provinceLabel}
                 autoComplete="address-level1"
-                placeholder="DKI Jakarta"
+                placeholder={t.register.provincePlaceholder}
                 required
                 value={provinsi}
                 onChange={setProvinsi}
@@ -402,9 +384,9 @@ export function RegisterForm() {
               <AuthField
                 id="kota"
                 name="kota"
-                label="Kota"
+                label={t.register.cityLabel}
                 autoComplete="address-level2"
-                placeholder="Jakarta Selatan"
+                placeholder={t.register.cityPlaceholder}
                 required
                 value={kota}
                 onChange={setKota}
@@ -417,9 +399,9 @@ export function RegisterForm() {
               <AuthField
                 id="kecamatan"
                 name="kecamatan"
-                label="Kecamatan"
+                label={t.register.districtLabel}
                 autoComplete="address-level3"
-                placeholder="Kebayoran Baru"
+                placeholder={t.register.districtPlaceholder}
                 required
                 value={kecamatan}
                 onChange={setKecamatan}
@@ -432,15 +414,15 @@ export function RegisterForm() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Jenis kos</span>
+                <span className="text-xs font-medium text-muted-foreground">{t.register.kosTypeLabel}</span>
                 <select
                   value={jenisKos}
                   onChange={(event) => setJenisKos(event.target.value)}
                   className="w-full rounded-full bg-card px-5 py-3 text-sm text-foreground outline-none ring-1 ring-border/70 transition-shadow focus:ring-2 focus:ring-primary"
                 >
                   {JENIS_KOS.map((pilihan) => (
-                    <option key={pilihan.value} value={pilihan.value}>
-                      {pilihan.label}
+                    <option key={pilihan} value={pilihan}>
+                      {t.register.kosTypes[pilihan]}
                     </option>
                   ))}
                 </select>
@@ -448,7 +430,7 @@ export function RegisterForm() {
 
               <label className="grid gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Penghuni yang diterima
+                  {t.register.tenantAcceptedLabel}
                 </span>
                 <select
                   value={kebijakan}
@@ -456,8 +438,8 @@ export function RegisterForm() {
                   className="w-full rounded-full bg-card px-5 py-3 text-sm text-foreground outline-none ring-1 ring-border/70 transition-shadow focus:ring-2 focus:ring-primary"
                 >
                   {KEBIJAKAN_PENGHUNI.map((pilihan) => (
-                    <option key={pilihan.value} value={pilihan.value}>
-                      {pilihan.label}
+                    <option key={pilihan} value={pilihan}>
+                      {t.register.tenantPolicies[pilihan]}
                     </option>
                   ))}
                 </select>
@@ -466,13 +448,12 @@ export function RegisterForm() {
 
             <div>
               <p className="text-xs font-medium text-muted-foreground">
-                Fasilitas yang tersedia (boleh dilewati)
+                {t.register.facilitiesLabel}
               </p>
 
               {fasilitas.length === 0 ? (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Daftar fasilitas belum bisa dimuat. Anda bisa menambahkannya nanti dari halaman
-                  Properti.
+                  {t.register.facilitiesLoadError}
                 </p>
               ) : (
                 <ul className="mt-2 grid max-h-56 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -538,7 +519,8 @@ export function RegisterForm() {
 
       {error && error.fields.length > 0 && (
         <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700 ring-1 ring-rose-200">
-          {error.message}. Periksa kembali isian di atas.
+          {error.message}
+          {t.register.checkFieldsSuffix}
         </p>
       )}
 
@@ -548,7 +530,11 @@ export function RegisterForm() {
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-70"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-        {submitting ? 'Mendaftarkan…' : role === 'OWNER' ? 'Daftar dan simpan kos' : 'Daftar'}
+        {submitting
+          ? t.register.submitting
+          : role === 'OWNER'
+            ? t.register.submitOwner
+            : t.register.submitTenant}
       </button>
     </form>
   )

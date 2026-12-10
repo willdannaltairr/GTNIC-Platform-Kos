@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 
 import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
+import { authDict } from '@/lib/i18n-auth'
 
 interface AuthFieldProps {
   id: string
@@ -45,6 +47,8 @@ export function AuthField({
   minLength,
   children,
 }: AuthFieldProps) {
+  const { locale } = useLanguage()
+  const t = authDict[locale]
   const [visible, setVisible] = useState(false)
   const isPassword = type === 'password'
 
@@ -74,7 +78,7 @@ export function AuthField({
           <button
             type="button"
             onClick={() => setVisible((current) => !current)}
-            aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'}
+            aria-label={visible ? t.field.hidePassword : t.field.showPassword}
             aria-pressed={visible}
             className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

@@ -3,11 +3,16 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { LoginForm } from '@/components/auth/login-form'
+import { authDict } from '@/lib/i18n-auth'
+import { getLocale } from '@/lib/i18n-server'
 
-export const metadata: Metadata = {
-  title: 'Masuk',
-  description:
-    'Masuk ke HuniKos untuk membuka daftar kos terverifikasi, menyimpan pencarian, dan mengajukan sewa.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = authDict[await getLocale()]
+
+  return {
+    title: t.metadata.loginTitle,
+    description: t.metadata.loginDescription,
+  }
 }
 
 /**
@@ -23,24 +28,26 @@ export const metadata: Metadata = {
  * data demo platform yang sama dengan bagian testimoni landing, lengkap dengan
  * penanda asalnya.
  */
-export default function MasukPage() {
+export default async function MasukPage() {
+  const t = authDict[await getLocale()]
+
   return (
     <AuthShell
       image={{
         src: '/images/auth-masuk.jpg',
-        alt: 'Rumah masa kini dengan jendela menyala hangat saat senja.',
+        alt: t.pages.loginImageAlt,
       }}
       quote={{
-        text: 'Yang berubah bukan pilihan kosnya, tapi saya tahu persis apa yang saya bayar. Deposit, listrik, air, semuanya sudah ada angkanya sebelum saya datang survei.',
+        text: t.pages.loginQuoteText,
         author: 'Rani Prameswari',
-        role: 'Mahasiswa',
-        note: 'Kutipan contoh dari data demo platform.',
+        role: t.pages.loginQuoteRole,
+        note: t.pages.demoQuoteNote,
       }}
       footer={
         <span>
-          Belum punya akun?{' '}
+          {t.pages.noAccountYet}{' '}
           <Link href="/daftar" className="font-semibold text-primary hover:text-primary-strong">
-            Daftar sekarang
+            {t.pages.registerNow}
           </Link>
         </span>
       }

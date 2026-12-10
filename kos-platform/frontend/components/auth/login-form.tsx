@@ -8,11 +8,8 @@ import { AuthField } from '@/components/auth/auth-field'
 import { AuthMark } from '@/components/auth/auth-mark'
 import { useSession } from '@/components/session/session-provider'
 import { loginAccount, type ApiError } from '@/lib/api'
-
-const DEMO_ACCOUNTS = [
-  { role: 'Pencari kos', email: 'tenant1@kosplatform.test' },
-  { role: 'Pemilik kos', email: 'owner1@kosplatform.test' },
-]
+import { useLanguage } from '@/components/language/language-provider'
+import { authDict } from '@/lib/i18n-auth'
 
 const DEMO_PASSWORD = 'KosDemo123!'
 
@@ -51,6 +48,12 @@ const halamanDituju = (): string | null => {
  * tombol yang tidak menuju ke mana pun hanya menjanjikan sesuatu yang tidak ada.
  */
 export function LoginForm() {
+  const { locale } = useLanguage()
+  const t = authDict[locale]
+  const demoAccounts = [
+    { role: t.login.demoTenantRole, email: 'tenant1@kosplatform.test' },
+    { role: t.login.demoOwnerRole, email: 'owner1@kosplatform.test' },
+  ]
   const router = useRouter()
   const { reload } = useSession()
   const [email, setEmail] = useState('')
@@ -107,11 +110,8 @@ export function LoginForm() {
           <AuthMark icon={LogIn} />
 
           <div className="flex flex-col gap-1">
-            <h1 className="font-heading text-2xl font-bold tracking-tight">Masuk ke akun Anda</h1>
-            <p className="text-sm text-balance text-muted-foreground">
-              Masuk untuk membuka daftar kos terverifikasi, menyimpan kos yang ingin
-              Anda sewa, dan mengajukan sewa.
-            </p>
+            <h1 className="font-heading text-2xl font-bold tracking-tight">{t.login.title}</h1>
+            <p className="text-sm text-balance text-muted-foreground">{t.login.subtitle}</p>
           </div>
         </div>
 
@@ -119,10 +119,10 @@ export function LoginForm() {
           <AuthField
             id="email"
             name="email"
-            label="Email"
+            label={t.common.emailLabel}
             type="email"
             autoComplete="email"
-            placeholder="nama@email.com"
+            placeholder={t.common.emailPlaceholder}
             required
             value={email}
             onChange={setEmail}
@@ -131,17 +131,17 @@ export function LoginForm() {
           <AuthField
             id="password"
             name="password"
-            label="Password"
+            label={t.common.passwordLabel}
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
+            placeholder={t.common.passwordDotsPlaceholder}
             required
             value={password}
             onChange={setPassword}
           >
             <p className="mt-1.5 text-right">
               <Link href="/lupa-sandi" className="text-xs font-medium text-primary hover:text-primary-strong">
-                Lupa sandi?
+                {t.login.forgotPassword}
               </Link>
             </p>
           </AuthField>
@@ -158,7 +158,7 @@ export function LoginForm() {
 
         {done && (
           <p className="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700 ring-1 ring-emerald-200">
-            Berhasil masuk. Mengalihkan…
+            {t.login.success}
           </p>
         )}
 
@@ -168,20 +168,21 @@ export function LoginForm() {
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-70"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          {submitting ? 'Memproses…' : 'Masuk'}
+          {submitting ? t.login.processing : t.login.submit}
         </button>
       </form>
 
       <div className="mt-5 rounded-2xl bg-card/70 px-4 py-3 text-xs leading-relaxed text-muted-foreground ring-1 ring-border/60">
-        <p className="font-semibold text-foreground">Akun demo (data fiktif)</p>
-        {DEMO_ACCOUNTS.map((account) => (
+        <p className="font-semibold text-foreground">{t.login.demoTitle}</p>
+        {demoAccounts.map((account) => (
           <p key={account.email} className="mt-1">
             {account.role}{' '}
             <code className="rounded bg-secondary px-1.5 py-0.5">{account.email}</code>
           </p>
         ))}
         <p className="mt-1">
-          Password <code className="rounded bg-secondary px-1.5 py-0.5">{DEMO_PASSWORD}</code>
+          {t.common.passwordLabel}{' '}
+          <code className="rounded bg-secondary px-1.5 py-0.5">{DEMO_PASSWORD}</code>
         </p>
       </div>
     </div>
