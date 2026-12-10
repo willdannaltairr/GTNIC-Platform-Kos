@@ -7,12 +7,14 @@ import { useLanguage } from '@/components/language/language-provider'
 import { panelDict } from '@/lib/i18n-panel'
 
 /**
- * Gerbang halaman aplikasi.
+ * Gerbang subpohon khusus akun.
  *
- * Seluruh halaman di dalam platform menuntut akun: beranda, pencarian, alat,
- * panel pengguna, sampai halaman admin. Pengunjung yang belum masuk tidak
- * dibiarkan membuka isinya lalu memutuskan sendiri kapan hendak masuk. Begitu
- * keadaannya terbaca tamu, ia diarahkan ke halaman masuk.
+ * Tidak seluruh platform menuntut akun: pencarian kos, detailnya, alat, dan
+ * halaman publik lain terbuka untuk tamu. Gerbang ini hanya dipasang pada
+ * bagian yang isinya memang khusus akun — panel pengguna, admin, dan
+ * beranda aplikasi. Pengunjung yang belum masuk tidak dibiarkan membuka isi
+ * bagian itu lalu memutuskan sendiri kapan hendak masuk. Begitu keadaannya
+ * terbaca tamu, ia diarahkan ke halaman masuk.
  *
  * Pemeriksaannya di sisi klien, bukan di middleware yang membaca cookie,
  * dengan alasan yang sama seperti gerbang landing page: cookie sesi bisa ada

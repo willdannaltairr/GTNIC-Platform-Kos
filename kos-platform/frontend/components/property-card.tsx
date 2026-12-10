@@ -22,22 +22,21 @@ import {
  * Kartu properti untuk daftar pencarian dan rekomendasi di beranda.
  * Semua angka berasal dari API, tidak ada nilai yang di-hardcode.
  *
- * `gated` dipakai oleh rekomendasi di landing page: di sana kartu belum boleh
- * membuka detail properti, karena pengunjung belum tentu punya akun. Kartu di
- * halaman /kos tidak memakai ini, di sana pengunjung memang sudah masuk.
+ * Kartu selalu membuka detail propertinya: halaman publik terbuka tanpa
+ * akun, jadi tidak ada lagi alasan menahan klik kartu di landing page
+ * sampai pengunjung masuk. Aksi berakun yang ada di dalam detail yang
+ * meminta masuk sendiri.
  *
  * Jarak hanya muncul bila API mengirimkannya, yaitu ketika pencarian menyertakan
  * titik koordinat. Di halaman /kos tanpa koordinat, kartunya sama seperti dulu.
  */
 export function PropertyCard({
   property,
-  gated = false,
   jarakDari = 'lokasi Anda',
   alasan = [],
   locale = 'id',
 }: {
   property: PropertyListItem
-  gated?: boolean
   /**
    * Bahasa kartu. Halaman pencarian yang sudah dilokalkan meneruskannya dari
    * cookie; pemanggil lama yang belum dilokalkan tetap Indonesia lewat bawaan.
@@ -81,7 +80,7 @@ export function PropertyCard({
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md">
       <Link
-        href={gated ? '/masuk' : `/kos/${property.slug}`}
+        href={`/kos/${property.slug}`}
         className="relative block aspect-[4/3] overflow-hidden bg-muted"
       >
         {property.imageUrl ? (
@@ -115,16 +114,14 @@ export function PropertyCard({
           jaraknya harus dihitung ulang setiap kali salah satunya berubah.
           Keduanya juga di luar tautan kartu — tombol di dalam <a> akan ikut
           membuka halaman properti setiap kali ditekan. */}
-      {!gated && (
-        <div
-          className={cn(
-            'absolute right-3 z-10 flex flex-col gap-2',
-            property.distanceKm !== null ? 'top-12' : 'top-3',
-          )}
-        >
-          <TombolBandingkan slug={property.slug} />
-        </div>
-      )}
+      <div
+        className={cn(
+          'absolute right-3 z-10 flex flex-col gap-2',
+          property.distanceKm !== null ? 'top-12' : 'top-3',
+        )}
+      >
+        <TombolBandingkan slug={property.slug} />
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div>

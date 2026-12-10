@@ -506,8 +506,8 @@ const HeroSection: FC = (): ReactNode => {
                   >
                     <option value="">{dict.hero.allCities}</option>
                     {HERO_CITIES.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
+                      <option key={option.label} value={option.city}>
+                        {option.label}
                       </option>
                     ))}
                   </select>

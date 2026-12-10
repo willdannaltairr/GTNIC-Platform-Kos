@@ -101,7 +101,17 @@ export const HERO = {
   } satisfies Record<HeroSceneId, HeroScene>,
 }
 
-export const HERO_CITIES = LOCATIONS.map((location) => location.city)
+/**
+ * Pilihan kota pada formulir hero: labelnya nama kawasan yang dikenal
+ * pengunjung, nilainya nama kota pada data kos. Keduanya berbeda untuk
+ * Yogyakarta — kos di kawasan itu tercatat di kota Sleman — dan memakai
+ * label sebagai nilai pencarian akan membuka halaman kosong.
+ */
+export const HERO_CITIES = LOCATIONS.map((location) => ({
+  label: location.city,
+  city:
+    new URLSearchParams(location.href.split('?')[1] ?? '').get('city') ?? location.city,
+}))
 
 export interface AreaLink {
   name: string
