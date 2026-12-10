@@ -118,6 +118,10 @@ dan pembayaran tidak bisa dijalankan.
 > biayanya. Semuanya fiktif dan dipakai supaya alur pencarian sampai rincian biaya bisa dicoba
 > apa adanya, bukan untuk menggambarkan harga pasar yang sebenarnya.
 
+## Dokumentasi
+
+Dokumentasi lengkap per bidang ada di [`docs/`](docs/README.md) — gambaran produk, arsitektur, panduan lokal, deployment, database, API, frontend, keamanan, fitur utama, workflow git, roadmap fase lomba, dan ADR keputusan arsitektur.
+
 ---
 
 **Panduan teknis.** Sisa dokumen ini menjelaskan cara menjalankan dan mengembangkan platformnya -
@@ -148,7 +152,7 @@ kos-platform/
 
 | Bagian | Dipakai |
 | --- | --- |
-| Frontend | Next.js 16.2.3 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS v4, motion 14, lenis, lucide-react, three + @react-three/fiber (kartu 3D) |
+| Frontend | Next.js 16.5.1 (App Router, Turbopack), React 19.2.4, TypeScript 5, Tailwind CSS v4, motion 14, lenis, lucide-react, three + @react-three/fiber (kartu 3D) |
 | Backend | Supabase Edge Function: Deno, TypeScript, Zod 3, postgres.js. Deploy tanpa Docker |
 | Database | PostgreSQL di Supabase, **tanpa ORM**: skema, migration, dan seluruh query ditulis SQL langsung |
 | Auth | Supabase Auth; sesinya dikirim lewat cookie HttpOnly `access_token` dan `refresh_token` |
