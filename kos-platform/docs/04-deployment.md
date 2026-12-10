@@ -68,7 +68,7 @@ Variabel berawalan `SUPABASE_` disuntikkan platform sendiri dan tidak perlu diis
   tautan email dibangun dari entri pertamanya). Terkonfirmasi 10 Des 2026:
 origin produksi belum masuk daftar (uji `OPTIONS` tanpa header
 `Allow-Origin`); item ini **ditunggu** sesuai instruksi tim.
-- [ ] `MODE_PENGEMBANGAN` dan `TOKEN_PENGEMBANGAN` **tidak** disetel `"true"`.
+- [ ] `MODE_PENGEMBANGAN` dan `TOKEN_PENGEMBANGAN` **tidak** disetel `"true"` — live 10 Des 2026: `MODE_PENGEMBANGAN` **masih `"true"` di produksi** (`simulasiTersedia=True` dari `/payments/konfigurasi`), `TOKEN_PENGEMBANGAN` terkonfirmasi mati. Matikan MODE terlebih dahulu.
 - [ ] Keputusan sadar soal `MIDTRANS_SERVER_KEY`/`RESEND_API_KEY` kosong:
   fitur terkait tetap berlabel simulasi/demo di presentasi.
 - [ ] Root Directory Vercel terkonfirmasi.
