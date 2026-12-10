@@ -6,13 +6,9 @@ import { EmptyRow } from '@/components/dashboard/kit'
 import { kirimKomentar, type KomentarLaporan } from '@/lib/maintenance'
 import { formatTanggalJam } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-/** Sebutan peran penulis komentar. */
-const PERAN: Record<string, string> = {
-  TENANT: 'Penghuni',
-  OWNER: 'Pemilik kos',
-  ADMIN: 'Admin',
-}
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /** Inisial nama untuk bulatan penanda. */
 const inisial = (nama: string): string =>
@@ -49,6 +45,8 @@ export function UtasKomentar({
   namaSaya: string
   peranSaya: string
 }) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].utasKomentar
   const [daftar, setDaftar] = useState<KomentarLaporan[]>(komentar)
   const [isi, setIsi] = useState('')
   const [sibuk, setSibuk] = useState(false)
@@ -65,7 +63,7 @@ export function UtasKomentar({
 
     const teks = isi.trim()
     if (teks.length < 3) {
-      setPesan('Komentar minimal 3 karakter.')
+      setPesan(t.minLength)
       return
     }
 
@@ -77,7 +75,7 @@ export function UtasKomentar({
       setDaftar((sebelumnya) => [...sebelumnya, baru])
       setIsi('')
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Komentar tidak terkirim.')
+      setPesan(error instanceof Error ? error.message : t.notSent)
     } finally {
       setSibuk(false)
     }
@@ -86,10 +84,7 @@ export function UtasKomentar({
   return (
     <div>
       {daftar.length === 0 ? (
-        <EmptyRow>
-          Belum ada percakapan. Tulis pertanyaan atau keterangan tambahan di bawah supaya
-          keduanya tercatat bersama laporan ini.
-        </EmptyRow>
+        <EmptyRow>{t.empty}</EmptyRow>
       ) : (
         <ol className="flex flex-col gap-4">
           {daftar.map((item) => {
@@ -113,8 +108,8 @@ export function UtasKomentar({
                   <p className="text-sm leading-snug">
                     <span className="font-medium">{item.authorName}</span>{' '}
                     <span className="text-xs text-muted-foreground">
-                      {PERAN[item.authorRole] ?? item.authorRole}
-                      {milikSaya ? ' (Anda)' : ''} · {formatTanggalJam(item.createdAt)}
+                      {t.roles[item.authorRole] ?? item.authorRole}
+                      {milikSaya ? t.youSuffix : ''} · {formatTanggalJam(item.createdAt, locale)}
                     </span>
                   </p>
 
@@ -133,13 +128,13 @@ export function UtasKomentar({
 
       <form onSubmit={kirim} className="mt-5 border-t border-border pt-4">
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Tulis komentar</span>
+          <span className="text-xs font-medium">{t.writeLabel}</span>
           <textarea
             value={isi}
             onChange={(event) => setIsi(event.target.value)}
             rows={3}
             maxLength={2000}
-            placeholder="Mis. Keran di kamar mandi menetes sejak kemarin malam"
+            placeholder={t.placeholder}
             className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
@@ -161,11 +156,11 @@ export function UtasKomentar({
             ) : (
               <Send className="size-4" aria-hidden="true" />
             )}
-            Kirim komentar
+            {t.send}
           </button>
 
           <span className="text-xs text-muted-foreground">
-            {2000 - isi.length} karakter tersisa
+            {fill(t.remainingChars, { count: 2000 - isi.length })}
           </span>
         </div>
       </form>

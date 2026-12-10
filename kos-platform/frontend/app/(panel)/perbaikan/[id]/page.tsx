@@ -18,6 +18,9 @@ import {
 } from '@/lib/maintenance'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Satu laporan perbaikan.
@@ -44,19 +47,12 @@ const LANJUTAN: Record<string, PerbaikanStatus[]> = {
   CLOSED: [],
 }
 
-/** Sebutan tombol untuk tiap status tujuan. */
-const LABEL_TOMBOL: Record<string, string> = {
-  REVIEWING: 'Tandai ditinjau',
-  IN_PROGRESS: 'Sedang dikerjakan',
-  WAITING_FOR_PARTS: 'Menunggu suku cadang',
-  RESOLVED: 'Tandai selesai',
-  REJECTED: 'Tolak laporan',
-  CLOSED: 'Tutup laporan',
-}
 
 export default function PerbaikanDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].perbaikanDetail
   const [data, setData] = useState<LaporanDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [catatan, setCatatan] = useState('')
@@ -101,7 +97,7 @@ export default function PerbaikanDetailPage() {
       await muat()
       setSukses(pesanSukses)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Perubahan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.changeNotSaved)
     } finally {
       setSibuk(false)
     }
@@ -115,7 +111,7 @@ export default function PerbaikanDetailPage() {
     // Penolakan wajib beralasan di sisi server, jadi diperiksa lebih dulu di
     // sini supaya penghuni tidak menunggu perjalanan bolak-balik untuk tahu.
     if (statusBaru === 'REJECTED' && catatan.trim().length < 10) {
-      setPesan('Alasan penolakan minimal 10 karakter, supaya penghuni tahu apa yang perlu diperbaiki.')
+      setPesan(t.rejectionReasonTooShort)
       return
     }
 
@@ -123,7 +119,7 @@ export default function PerbaikanDetailPage() {
       await ubahStatusLaporan(params.id, statusBaru, { notes: catatan.trim() || undefined })
       setCatatan('')
       setTujuan(null)
-    }, 'Status laporan diperbarui')
+    }, t.statusUpdated)
   }
 
   if (status === 'memuat' || !siap) {
@@ -138,12 +134,12 @@ export default function PerbaikanDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka laporan</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -152,15 +148,13 @@ export default function PerbaikanDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Laporan tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Laporan ini mungkin sudah dihapus, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/perbaikan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke daftar laporan
+          {t.backToList}
         </Link>
       </div>
     )
@@ -178,23 +172,23 @@ export default function PerbaikanDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar laporan
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {labelKategori(data.category)} · {data.propertyName}
-            {data.roomNumber ? `, kamar ${data.roomNumber}` : ''} · dilaporkan{' '}
-            {formatTanggal(data.createdAt)}
-            {pemilik ? ` oleh ${data.tenantName}` : ''}
+            {t.categories[data.category] ?? labelKategori(data.category)} · {data.propertyName}
+            {data.roomNumber ? fill(t.roomSuffix, { room: data.roomNumber }) : ''} ·{' '}
+            {fill(t.reportedOn, { date: formatTanggal(data.createdAt, locale) })}
+            {pemilik ? fill(t.reportedBySuffix, { name: data.tenantName }) : ''}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <StatusBadge status={data.priority} jenis="prioritas" />
-          <StatusBadge status={data.status} jenis="perbaikan" />
+          <StatusBadge status={data.priority} jenis="prioritas" locale={locale} />
+          <StatusBadge status={data.status} jenis="perbaikan" locale={locale} />
         </div>
       </header>
 
@@ -221,10 +215,7 @@ export default function PerbaikanDetailPage() {
 
       <div className="mt-6 space-y-6">
         {pemilik && lanjutan.length > 0 && (
-          <Panel
-            title="Tindakan"
-            description="Setiap perpindahan meninggalkan catatan di riwayat laporan."
-          >
+          <Panel title={t.actionsTitle} description={t.actionsDesc}>
             <div className="grid gap-2 sm:grid-cols-2">
               {lanjutan.map((statusBaru) => (
                 <button
@@ -243,7 +234,7 @@ export default function PerbaikanDetailPage() {
                       : 'border-border hover:bg-muted',
                   )}
                 >
-                  {LABEL_TOMBOL[statusBaru] ?? statusBaru}
+                  {t.actionLabels[statusBaru] ?? statusBaru}
                 </button>
               ))}
             </div>
@@ -252,7 +243,8 @@ export default function PerbaikanDetailPage() {
               <div className="mt-4 border-t border-border pt-4">
                 <label className="grid gap-1.5">
                   <span className="text-xs font-medium">
-                    Catatan{tujuan === 'REJECTED' ? ' (wajib, minimal 10 karakter)' : ' (opsional)'}
+                    {t.noteLabel}
+                    {tujuan === 'REJECTED' ? t.noteRequiredSuffix : t.noteOptionalSuffix}
                   </span>
                   <textarea
                     value={catatan}
@@ -260,9 +252,7 @@ export default function PerbaikanDetailPage() {
                     rows={3}
                     maxLength={1000}
                     placeholder={
-                      tujuan === 'REJECTED'
-                        ? 'Mis. Kerusakan ini termasuk perawatan rutin yang ditanggung penghuni'
-                        : 'Mis. Teknisi datang besok pagi'
+                      tujuan === 'REJECTED' ? t.rejectionPlaceholder : t.notePlaceholder
                     }
                     className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
@@ -276,7 +266,7 @@ export default function PerbaikanDetailPage() {
                     className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
                   >
                     {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                    Simpan perubahan status
+                    {t.saveStatus}
                   </button>
 
                   <button
@@ -287,7 +277,7 @@ export default function PerbaikanDetailPage() {
                     }}
                     className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
                   >
-                    Batal
+                    {t.cancel}
                   </button>
                 </div>
               </div>
@@ -296,15 +286,15 @@ export default function PerbaikanDetailPage() {
         )}
 
         <Panel
-          title="Foto keadaan"
+          title={t.photosTitle}
           description={
             data.photos.length === 0
-              ? 'Belum ada foto. Foto membantu pemilik menilai kerusakannya sebelum datang.'
-              : `${data.photos.length} foto. Tautannya berlaku beberapa menit, jadi muat ulang halaman bila gambarnya tidak muncul.`
+              ? t.photosDescEmpty
+              : fill(t.photosDesc, { count: data.photos.length })
           }
         >
           {data.photos.length === 0 ? (
-            <EmptyRow>Belum ada foto untuk laporan ini.</EmptyRow>
+            <EmptyRow>{t.photosEmpty}</EmptyRow>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {data.photos.map((foto) => (
@@ -319,12 +309,12 @@ export default function PerbaikanDetailPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={foto.signedUrl}
-                        alt={`Foto laporan: ${data.title}`}
+                        alt={fill(t.photoAlt, { title: data.title })}
                         className="h-full w-full object-cover"
                       />
                     ) : (
                       <span className="grid h-full place-items-center px-2 text-center text-xs text-muted-foreground">
-                        Foto tidak bisa dimuat
+                        {t.photoLoadFailed}
                       </span>
                     )}
                   </div>
@@ -334,9 +324,9 @@ export default function PerbaikanDetailPage() {
                       type="button"
                       disabled={sibuk}
                       onClick={() =>
-                        jalankan(() => deleteFotoLaporan(data.id, foto.id), 'Foto dihapus')
+                        jalankan(() => deleteFotoLaporan(data.id, foto.id), t.photoDeleted)
                       }
-                      aria-label={`Hapus foto laporan ${data.title}`}
+                      aria-label={fill(t.deletePhotoAria, { title: data.title })}
                       className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-rose-600/90 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40"
                     >
                       {sibuk ? (
@@ -348,7 +338,7 @@ export default function PerbaikanDetailPage() {
                   )}
 
                   <p className="mt-1.5 truncate text-[11px] text-muted-foreground">
-                    {foto.uploaderName} · {formatTanggal(foto.createdAt)}
+                    {foto.uploaderName} · {formatTanggal(foto.createdAt, locale)}
                   </p>
                 </li>
               ))}
@@ -365,7 +355,7 @@ export default function PerbaikanDetailPage() {
                 onChange={(event) => {
                   const berkas = event.target.files?.[0]
                   if (!berkas) return
-                  void jalankan(() => kirimFoto(berkas), 'Foto terunggah')
+                  void jalankan(() => kirimFoto(berkas), t.photoUploaded)
                   event.target.value = ''
                 }}
               />
@@ -381,28 +371,21 @@ export default function PerbaikanDetailPage() {
                 ) : (
                   <Camera className="size-4" aria-hidden="true" />
                 )}
-                Tambah foto
+                {t.addPhoto}
               </button>
 
-              <p className="mt-2 text-xs text-muted-foreground">
-                JPEG, PNG, atau WebP, maksimal 8 MB. Hanya penghuni pelapor dan pemilik propertinya
-                yang bisa menambahkan foto.
-              </p>
+              <p className="mt-2 text-xs text-muted-foreground">{t.photoFormatNote}</p>
             </div>
           )}
 
           {admin && (
             <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
-              Admin memutuskan sengketa dengan membaca bukti, bukan dengan menambah atau menghapus
-              fotonya.
+              {t.adminPhotoNote}
             </p>
           )}
         </Panel>
 
-        <Panel
-          title="Percakapan"
-          description="Tempat penghuni menjelaskan dan pemilik menanggapi, tercatat bersama laporan ini."
-        >
+        <Panel title={t.conversationTitle} description={t.conversationDesc}>
           <UtasKomentar
             laporanId={data.id}
             komentar={data.komentar ?? []}
@@ -411,9 +394,9 @@ export default function PerbaikanDetailPage() {
           />
         </Panel>
 
-        <Panel title="Riwayat" description="Perjalanan status laporan ini, terlama lebih dulu.">
+        <Panel title={t.historyTitle} description={t.historyDesc}>
           {data.riwayat.length === 0 ? (
-            <EmptyRow>Belum ada perpindahan status.</EmptyRow>
+            <EmptyRow>{t.historyEmpty}</EmptyRow>
           ) : (
             <ol className="space-y-3">
               {data.riwayat.map((baris) => (
@@ -424,10 +407,10 @@ export default function PerbaikanDetailPage() {
                   />
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      <StatusBadge status={baris.newStatus} jenis="perbaikan" />
+                      <StatusBadge status={baris.newStatus} jenis="perbaikan" locale={locale} />
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {formatTanggal(baris.createdAt)}
+                      {formatTanggal(baris.createdAt, locale)}
                       {baris.changedByName ? ` · ${baris.changedByName}` : ''}
                     </p>
                     {baris.notes && (

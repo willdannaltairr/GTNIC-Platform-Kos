@@ -15,6 +15,9 @@ import {
 import { buatTagihan, type BarisBaru } from '@/lib/invoices'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Detail satu kontrak sewa.
@@ -32,6 +35,8 @@ import { cn } from '@/lib/utils'
 export default function KontrakDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kontrakDetail
   const [data, setData] = useState<KontrakDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState(false)
@@ -80,15 +85,15 @@ export default function KontrakDetailPage() {
         nada: 'sukses',
         teks:
           ke === 'ACTIVE'
-            ? 'Kontrak aktif. Kamar ditandai terisi.'
+            ? t.contractActive
             : ke === 'PENDING_SIGNATURE'
-              ? 'Kontrak dikirim untuk ditandatangani.'
-              : 'Status kontrak diperbarui.',
+              ? t.contractSentForSignature
+              : t.statusUpdated,
       })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Status tidak berubah',
+        teks: error instanceof Error ? error.message : t.statusUnchanged,
       })
     } finally {
       setSibuk(false)
@@ -101,7 +106,13 @@ export default function KontrakDetailPage() {
     const nominal = Number(biayaTambahan.trim())
     const items: BarisBaru[] = [
       {
-        description: `Sewa ${data.propertyName} kamar ${data.roomNumber}`,
+        // Deskripsi baris tagihan tersimpan di server, jadi memakai templat
+        // kanonis Bahasa Indonesia; melokalisasinya akan membuat tagihan
+        // berbahasa mengikuti locale penerbitnya.
+        description: fill(panelDict.id.kontrakDetail.rentItemDescription, {
+          property: data.propertyName,
+          room: data.roomNumber,
+        }),
         quantity: 1,
         unitPrice: data.monthlyRent,
         costType: 'sewa',
@@ -123,12 +134,12 @@ export default function KontrakDetailPage() {
       setBiayaTambahan('')
       setPesan({
         nada: 'sukses',
-        teks: `Tagihan ${tagihan.invoiceNumber} dibuat sebagai draf. Kirim dari halaman tagihan setelah diperiksa.`,
+        teks: fill(t.invoiceCreated, { number: tagihan.invoiceNumber }),
       })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Tagihan tidak terbentuk',
+        teks: error instanceof Error ? error.message : t.invoiceNotFormed,
       })
     } finally {
       setSibuk(false)
@@ -147,12 +158,12 @@ export default function KontrakDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka kontrak</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -161,15 +172,13 @@ export default function KontrakDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Kontrak tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Kontrak ini mungkin belum dibuat, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/kontrak"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke daftar kontrak
+          {t.backToList}
         </Link>
       </div>
     )
@@ -185,20 +194,20 @@ export default function KontrakDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar kontrak
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            {data.propertyName} · kamar {data.roomNumber}
+            {fill(t.titleLine, { property: data.propertyName, room: data.roomNumber })}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data.contractNumber} · dari pengajuan {data.bookingCode}
+            {data.contractNumber} · {fill(t.fromBooking, { code: data.bookingCode })}
             {pemilik ? ` · ${data.tenantName}` : ''}
           </p>
         </div>
-        <StatusBadge status={data.status} jenis="kontrak" />
+        <StatusBadge status={data.status} jenis="kontrak" locale={locale} />
       </header>
 
       {pesan && (
@@ -216,20 +225,25 @@ export default function KontrakDetailPage() {
       )}
 
       <div className="mt-6 space-y-6">
-        <Panel title="Isi kesepakatan">
+        <Panel title={t.agreementTitle}>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            <Baris label="Mulai" nilai={formatTanggal(data.startDate)} />
+            <Baris label={t.labels.start} nilai={formatTanggal(data.startDate, locale)} />
             <Baris
-              label="Berakhir"
-              nilai={data.endDate ? formatTanggal(data.endDate) : 'Belum ditentukan'}
+              label={t.labels.end}
+              nilai={data.endDate ? formatTanggal(data.endDate, locale) : t.labels.notSet}
             />
-            <Baris label="Sewa bulanan" nilai={`${formatRupiah(data.monthlyRent)}/bulan`} />
-            <Baris label="Deposit" nilai={formatRupiah(data.depositAmount)} />
             <Baris
-              label="Ditandatangani"
-              nilai={data.signedAt ? formatTanggal(data.signedAt) : 'Belum ditandatangani'}
+              label={t.labels.monthlyRent}
+              nilai={fill(t.labels.monthlyRentValue, {
+                amount: formatRupiah(data.monthlyRent, locale),
+              })}
             />
-            <Baris label="Dibuat" nilai={formatTanggal(data.createdAt)} />
+            <Baris label={t.labels.deposit} nilai={formatRupiah(data.depositAmount, locale)} />
+            <Baris
+              label={t.labels.signedAt}
+              nilai={data.signedAt ? formatTanggal(data.signedAt, locale) : t.labels.notSigned}
+            />
+            <Baris label={t.labels.created} nilai={formatTanggal(data.createdAt, locale)} />
           </dl>
 
           <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
@@ -237,32 +251,32 @@ export default function KontrakDetailPage() {
               href={`/kos/${data.propertySlug}`}
               className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
             >
-              Lihat halaman kos
+              {t.viewKosPage}
             </Link>
 
             {pemilik && data.status === 'DRAFT' && (
               <Tombol utama sibuk={sibuk} onClick={() => ubah('PENDING_SIGNATURE')}>
-                Minta tanda tangan
+                {t.requestSignature}
               </Tombol>
             )}
 
             {!pemilik && data.status === 'PENDING_SIGNATURE' && (
               <Tombol utama sibuk={sibuk} onClick={() => ubah('ACTIVE')}>
-                Tandatangani kontrak
+                {t.signContract}
               </Tombol>
             )}
 
             {pemilik && data.status === 'ACTIVE' && (
               <>
                 <Tombol sibuk={sibuk} onClick={() => ubah('COMPLETED', alasan.trim() || undefined)}>
-                  Tandai selesai
+                  {t.markComplete}
                 </Tombol>
                 <Tombol
                   sibuk={sibuk}
                   onClick={() => ubah('TERMINATED', alasan.trim() || undefined)}
                   mati={alasan.trim().length < 5}
                 >
-                  Akhiri lebih awal
+                  {t.terminateEarly}
                 </Tombol>
               </>
             )}
@@ -270,29 +284,25 @@ export default function KontrakDetailPage() {
 
           {(pemilik && data.status === 'ACTIVE') || alasan ? (
             <label className="mt-3 block">
-              <span className="text-xs font-medium">
-                Catatan pengakhiran, minimal 5 karakter
-              </span>
+              <span className="text-xs font-medium">{t.terminationNoteLabel}</span>
               <input
                 value={alasan}
                 onChange={(event) => setAlasan(event.target.value)}
                 maxLength={500}
-                placeholder="Mis. penghuni pindah tugas dan menyelesaikan sewanya lebih awal"
+                placeholder={t.terminationPlaceholder}
                 className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">
-                Catatan ini ikut tercatat di perjalanan kontrak, jadi tuliskan alasannya.
+                {t.terminationHint}
               </span>
             </label>
           ) : null}
         </Panel>
 
-        <Panel title="Tagihan dari kontrak ini" description="Terbaru lebih dulu.">
+        <Panel title={t.invoicesTitle} description={panelDict[locale].common.newestFirst}>
           {data.invoices.length === 0 ? (
             <EmptyRow>
-              {pemilik
-                ? 'Belum ada tagihan. Terbitkan yang pertama dari tombol di bawah.'
-                : 'Pemilik belum menerbitkan tagihan untuk kontrak ini.'}
+              {pemilik ? t.emptyOwner : t.emptyTenant}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -306,11 +316,13 @@ export default function KontrakDetailPage() {
                       {tagihan.invoiceNumber}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {formatRupiah(tagihan.totalAmount)}
-                      {tagihan.dueDate ? ` · jatuh tempo ${formatTanggal(tagihan.dueDate)}` : ''}
+                      {formatRupiah(tagihan.totalAmount, locale)}
+                      {tagihan.dueDate
+                        ? fill(t.dueSuffix, { date: formatTanggal(tagihan.dueDate, locale) })
+                        : ''}
                     </p>
                   </div>
-                  <StatusBadge status={tagihan.status} jenis="invoice" />
+                  <StatusBadge status={tagihan.status} jenis="invoice" locale={locale} />
                 </li>
               ))}
             </ul>
@@ -321,23 +333,22 @@ export default function KontrakDetailPage() {
               {terbitkan ? (
                 <>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Tagihan berisi sewa bulanan {formatRupiah(data.monthlyRent)}. Tambahkan biaya
-                    lain bila perlu, lalu periksa dan kirim dari halaman tagihan.
+                    {fill(t.issueInfo, { amount: formatRupiah(data.monthlyRent, locale) })}
                   </p>
 
                   <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_10rem]">
                     <label className="grid gap-1.5">
-                      <span className="text-xs font-medium">Biaya tambahan, opsional</span>
+                      <span className="text-xs font-medium">{t.extraCostLabel}</span>
                       <input
                         value={tambahan}
                         onChange={(event) => setTambahan(event.target.value)}
                         maxLength={200}
-                        placeholder="Mis. listrik dan air bulan ini"
+                        placeholder={t.extraCostPlaceholder}
                         className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
                     </label>
                     <label className="grid gap-1.5">
-                      <span className="text-xs font-medium">Nominalnya</span>
+                      <span className="text-xs font-medium">{t.amountLabel}</span>
                       <input
                         value={biayaTambahan}
                         onChange={(event) => setBiayaTambahan(event.target.value)}
@@ -351,26 +362,26 @@ export default function KontrakDetailPage() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Tombol utama sibuk={sibuk} onClick={terbit}>
                       <Receipt className="size-3.5" aria-hidden="true" />
-                      Terbitkan tagihan
+                      {t.issueInvoice}
                     </Tombol>
                     <Tombol sibuk={false} onClick={() => setTerbitkan(false)}>
-                      Batal
+                      {t.cancel}
                     </Tombol>
                   </div>
                 </>
               ) : (
                 <Tombol utama sibuk={false} onClick={() => setTerbitkan(true)}>
                   <Receipt className="size-3.5" aria-hidden="true" />
-                  Terbitkan tagihan
+                  {t.issueInvoice}
                 </Tombol>
               )}
             </div>
           )}
         </Panel>
 
-        <Panel title="Perjalanan kontrak" description="Terbaru di atas.">
+        <Panel title={t.journeyTitle} description={t.journeyDesc}>
           {data.riwayat.length === 0 ? (
-            <EmptyRow>Belum ada perubahan status yang tercatat.</EmptyRow>
+            <EmptyRow>{t.journeyEmpty}</EmptyRow>
           ) : (
             <ol className="space-y-0">
               {[...data.riwayat].reverse().map((langkah, index, semua) => (
@@ -389,16 +400,16 @@ export default function KontrakDetailPage() {
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       {langkah.previousStatus ? (
                         <>
-                          <StatusBadge status={langkah.previousStatus} jenis="kontrak" />
+                          <StatusBadge status={langkah.previousStatus} jenis="kontrak" locale={locale} />
                           <span aria-hidden="true" className="text-muted-foreground">
-                            ke
+                            {t.to}
                           </span>
                         </>
                       ) : null}
-                      <StatusBadge status={langkah.newStatus} jenis="kontrak" />
+                      <StatusBadge status={langkah.newStatus} jenis="kontrak" locale={locale} />
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {formatTanggal(langkah.createdAt)}
+                      {formatTanggal(langkah.createdAt, locale)}
                     </p>
                     {langkah.notes && (
                       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

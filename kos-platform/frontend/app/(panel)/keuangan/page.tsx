@@ -20,6 +20,9 @@ import {
 import { fetchMyProperties, type PropertiKelola } from '@/lib/my-properties'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, type Locale } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Keuangan properti pemilik.
@@ -43,6 +46,8 @@ const PILIHAN_BULAN = [3, 6, 12]
 
 export default function KeuanganPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].keuangan
   const [properti, setProperti] = useState<PropertiKelola[]>([])
   const [daftar, setDaftar] = useState<DaftarBiaya | null>(null)
   const [ringkasan, setRingkasan] = useState<RingkasanKeuangan | null>(null)
@@ -100,12 +105,12 @@ export default function KeuanganPage() {
 
     const nominal = Number(amount)
     if (!propertyId) {
-      setPesan('Pilih dulu properti yang pengeluarannya dicatat.')
+      setPesan(t.choosePropertyError)
       return
     }
 
     if (!Number.isFinite(nominal) || nominal <= 0) {
-      setPesan('Jumlah harus lebih dari nol.')
+      setPesan(t.amountPositiveError)
       return
     }
 
@@ -128,9 +133,9 @@ export default function KeuanganPage() {
       setDescription('')
       setTanggal('')
       await muat()
-      setSukses('Pengeluaran tercatat dan ringkasannya sudah diperbarui.')
+      setSukses(t.savedSuccess)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Pengeluaran tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.saveFailed)
     } finally {
       setSibuk(false)
     }
@@ -144,9 +149,9 @@ export default function KeuanganPage() {
     try {
       await hapusBiaya(item.id)
       await muat()
-      setSukses('Catatan pengeluaran dihapus.')
+      setSukses(t.deletedSuccess)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Catatan tidak terhapus')
+      setPesan(error instanceof Error ? error.message : t.deleteFailed)
     } finally {
       setSibuk(false)
     }
@@ -177,16 +182,13 @@ export default function KeuanganPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka keuangan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Catatan pemasukan dan pengeluaran terikat ke properti Anda, jadi hanya bisa dibuka
-          pemiliknya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -195,16 +197,13 @@ export default function KeuanganPage() {
   if (!pemilik) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk pemilik kos</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pembukuan ini mencatat biaya operasional properti, dan itu urusan pemiliknya. Tagihan
-          sewa Anda sendiri ada di halaman tagihan.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.ownerOnlyTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.ownerOnlyText}</p>
         <Link
           href="/tagihan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Buka tagihan saya
+          {t.openMyBills}
         </Link>
       </div>
     )
@@ -214,11 +213,8 @@ export default function KeuanganPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Keuangan properti</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Uang yang sudah masuk, biaya operasional, dan selisihnya. Pemasukan dihitung dari
-            pembayaran yang berhasil, bukan dari tagihan yang terbit.
-          </p>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -235,7 +231,7 @@ export default function KeuanganPage() {
                   : 'bg-muted text-muted-foreground hover:text-foreground',
               )}
             >
-              {jumlah} bulan
+              {fill(t.monthsOption, { count: jumlah })}
             </button>
           ))}
         </div>
@@ -261,46 +257,42 @@ export default function KeuanganPage() {
 
       {ringkasan === null ? (
         <p className="mt-6 rounded-2xl border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
-          Ringkasan keuangan belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang
-          halaman.
+          {t.loadError}
         </p>
       ) : (
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              label="Pemasukan"
-              value={formatRupiah(ringkasan.totalPemasukan)}
-              hint={`${bulan} bulan terakhir`}
+              label={t.stats.income}
+              value={formatRupiah(ringkasan.totalPemasukan, locale)}
+              hint={fill(t.stats.incomeHint, { count: bulan })}
             />
             <StatCard
-              label="Pengeluaran"
-              value={formatRupiah(ringkasan.totalPengeluaran)}
-              hint={`${ringkasan.perKategori.length} kategori terpakai`}
+              label={t.stats.expense}
+              value={formatRupiah(ringkasan.totalPengeluaran, locale)}
+              hint={fill(t.stats.expenseHint, { count: ringkasan.perKategori.length })}
             />
             <StatCard
-              label="Selisih"
-              value={formatRupiah(ringkasan.selisih)}
-              hint="Pemasukan dikurangi pengeluaran"
+              label={t.stats.difference}
+              value={formatRupiah(ringkasan.selisih, locale)}
+              hint={t.stats.differenceHint}
             />
             <StatCard
-              label="Belum lunas"
-              value={formatRupiah(ringkasan.belumLunas)}
-              hint={`${ringkasan.jumlahTagihanBelumLunas} tagihan belum dibayar`}
+              label={t.stats.outstanding}
+              value={formatRupiah(ringkasan.belumLunas, locale)}
+              hint={fill(t.stats.outstandingHint, { count: ringkasan.jumlahTagihanBelumLunas })}
             />
           </div>
 
           {/* Grafik batang per bulan. Angka tiap bulannya ikut tertulis di
               bawah kolomnya: grafik tanpa angka memaksa pembacanya menaksir. */}
           <div className="mt-6">
-            <Panel
-              title="Per bulan"
-              description="Bulan tanpa transaksi tetap tampil dengan nilai nol."
-            >
+            <Panel title={t.perMonthTitle} description={t.perMonthDesc}>
               <ul className="space-y-3">
                 {ringkasan.bulanan.map((item) => (
                   <li key={item.bulan}>
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-semibold">{labelBulan(item.bulan)}</span>
+                      <span className="text-xs font-semibold">{labelBulan(item.bulan, locale)}</span>
                       <span
                         className={cn(
                           'text-xs font-medium',
@@ -308,19 +300,21 @@ export default function KeuanganPage() {
                         )}
                       >
                         {item.selisih < 0 ? '-' : '+'}
-                        {formatRupiah(Math.abs(item.selisih))}
+                        {formatRupiah(Math.abs(item.selisih), locale)}
                       </span>
                     </div>
 
                     <div className="mt-1.5 space-y-1">
                       <Batang
-                        label="Masuk"
+                        locale={locale}
+                        label={t.inLabel}
                         nilai={item.pemasukan}
                         terbesar={nilaiTerbesar}
                         warna="bg-emerald-500"
                       />
                       <Batang
-                        label="Keluar"
+                        locale={locale}
+                        label={t.outLabel}
                         nilai={item.pengeluaran}
                         terbesar={nilaiTerbesar}
                         warna="bg-rose-400"
@@ -335,8 +329,8 @@ export default function KeuanganPage() {
           {ringkasan.perKategori.length > 0 && (
             <div className="mt-6">
               <Panel
-                title="Pengeluaran per kategori"
-                description={`Sepanjang ${bulan} bulan terakhir.`}
+                title={t.perCategoryTitle}
+                description={fill(t.perCategoryDesc, { count: bulan })}
               >
                 <ul className="divide-y divide-border">
                   {ringkasan.perKategori.map((item) => (
@@ -345,12 +339,12 @@ export default function KeuanganPage() {
                       className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">{labelKategoriBiaya(item.category)}</p>
+                        <p className="text-sm font-medium">{t.categories[item.category] ?? labelKategoriBiaya(item.category)}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {item.jumlahBaris} catatan
+                          {fill(t.entriesCount, { count: item.jumlahBaris })}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold">{formatRupiah(item.jumlah)}</span>
+                      <span className="text-sm font-semibold">{formatRupiah(item.jumlah, locale)}</span>
                     </li>
                   ))}
                 </ul>
@@ -363,17 +357,14 @@ export default function KeuanganPage() {
       {/* Formulir pencatatan */}
       {properti.length === 0 ? (
         <div className="mt-6">
-          <EmptyRow>
-            Belum ada properti di akun ini. Catatan pengeluaran melekat pada properti, jadi
-            tambahkan properti dulu.
-          </EmptyRow>
+          <EmptyRow>{t.noPropertyEmpty}</EmptyRow>
           <div className="mt-4 text-center">
             <Link
               href="/properti/baru"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Tambah properti
+              {t.addProperty}
             </Link>
           </div>
         </div>
@@ -383,15 +374,13 @@ export default function KeuanganPage() {
           className="mt-6 space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
         >
           <div>
-            <h2 className="text-sm font-semibold tracking-tight">Catat pengeluaran</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Biaya operasional yang Anda keluarkan sendiri, bukan tagihan untuk penghuni.
-            </p>
+            <h2 className="text-sm font-semibold tracking-tight">{t.formTitle}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.formDesc}</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5">
-              <span className="text-xs font-medium">Properti</span>
+              <span className="text-xs font-medium">{t.propertyLabel}</span>
               <select
                 value={propertyId}
                 onChange={(event) => setPropertyId(event.target.value)}
@@ -406,7 +395,7 @@ export default function KeuanganPage() {
             </label>
 
             <label className="grid gap-1.5">
-              <span className="text-xs font-medium">Kategori</span>
+              <span className="text-xs font-medium">{t.categoryLabel}</span>
               <select
                 value={category}
                 onChange={(event) => setCategory(event.target.value as KategoriBiaya)}
@@ -414,14 +403,14 @@ export default function KeuanganPage() {
               >
                 {KATEGORI_BIAYA.map((item) => (
                   <option key={item.nilai} value={item.nilai}>
-                    {item.label}
+                    {t.categories[item.nilai] ?? item.label}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="grid gap-1.5">
-              <span className="text-xs font-medium">Jumlah (Rp)</span>
+              <span className="text-xs font-medium">{t.amountLabel}</span>
               <input
                 type="number"
                 min={1}
@@ -429,14 +418,14 @@ export default function KeuanganPage() {
                 required
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                placeholder="Mis. 350000"
+                placeholder={t.amountPlaceholder}
                 className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </label>
 
             <label className="grid gap-1.5">
               <span className="text-xs font-medium">
-                Tanggal <span className="text-muted-foreground">(opsional)</span>
+                {t.dateLabel} <span className="text-muted-foreground">{t.optional}</span>
               </span>
               <input
                 type="date"
@@ -444,21 +433,19 @@ export default function KeuanganPage() {
                 onChange={(event) => setTanggal(event.target.value)}
                 className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <span className="text-[11px] text-muted-foreground">
-                Dikosongkan berarti hari ini.
-              </span>
+              <span className="text-[11px] text-muted-foreground">{t.dateHint}</span>
             </label>
           </div>
 
           <label className="grid gap-1.5">
             <span className="text-xs font-medium">
-              Keterangan <span className="text-muted-foreground">(opsional)</span>
+              {t.descriptionLabel} <span className="text-muted-foreground">{t.optional}</span>
             </span>
             <input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={1000}
-              placeholder="Mis. token listrik dan PDAM bulan November"
+              placeholder={t.descriptionPlaceholder}
               className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
@@ -473,32 +460,26 @@ export default function KeuanganPage() {
             ) : (
               <Plus className="size-4" aria-hidden="true" />
             )}
-            Catat pengeluaran
+            {t.submit}
           </button>
         </form>
       )}
 
       {/* Daftar pengeluaran */}
       <div className="mt-6">
-        <Panel title="Pengeluaran" description="Terbaru lebih dulu.">
+        <Panel title={t.expensesTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Catatan pengeluaran belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang
-              halaman.
-            </EmptyRow>
+            <EmptyRow>{t.expensesLoadError}</EmptyRow>
           ) : daftar.items.length === 0 ? (
-            <EmptyRow>
-              Belum ada pengeluaran yang tercatat. Biaya listrik, air, perbaikan, dan pajak yang
-              Anda keluarkan dicatat lewat formulir di atas.
-            </EmptyRow>
+            <EmptyRow>{t.expensesEmpty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.items.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold">{labelKategoriBiaya(item.category)}</p>
+                    <p className="text-sm font-semibold">{t.categories[item.category] ?? labelKategoriBiaya(item.category)}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.propertyName} · {formatTanggal(item.date)}
+                      {item.propertyName} · {formatTanggal(item.date, locale)}
                     </p>
                     {item.description && (
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -508,13 +489,13 @@ export default function KeuanganPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{formatRupiah(item.amount)}</span>
+                    <span className="text-sm font-semibold">{formatRupiah(item.amount, locale)}</span>
                     <button
                       type="button"
                       onClick={() => void hapus(item)}
                       disabled={sibuk}
-                      aria-label={`Hapus pengeluaran ${labelKategoriBiaya(item.category)}`}
-                      title="Hapus"
+                      aria-label={fill(t.deleteExpenseAria, { category: t.categories[item.category] ?? labelKategoriBiaya(item.category) })}
+                      title={t.deleteTitle}
                       className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-rose-600 disabled:opacity-60"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
@@ -527,37 +508,24 @@ export default function KeuanganPage() {
 
           {daftar !== null && daftar.meta.total > 0 && (
             <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-              {daftar.meta.total} catatan, seluruhnya {formatRupiah(daftar.meta.totalPengeluaran)}.
+              {fill(t.allExpenses, {
+                count: daftar.meta.total,
+                amount: formatRupiah(daftar.meta.totalPengeluaran, locale),
+              })}
             </p>
           )}
         </Panel>
       </div>
 
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Angka &ldquo;belum lunas&rdquo; adalah tagihan yang belum dibayar penghuni. Uang itu belum
-        jadi pemasukan sampai masuk, jadi tidak dihitung di kolom pemasukan.
-      </p>
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
     </div>
   )
 }
 
 /** "2026-11" menjadi "Nov 2026". */
-function labelBulan(nilai: string): string {
+function labelBulan(nilai: string, locale: Locale): string {
   const [tahun, bulan] = nilai.split('-')
-  const nama = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ]
+  const nama = panelDict[locale].calendar.monthsShort
   const indeks = Number(bulan) - 1
   return `${nama[indeks] ?? bulan} ${tahun}`
 }
@@ -568,11 +536,13 @@ function Batang({
   nilai,
   terbesar,
   warna,
+  locale,
 }: {
   label: string
   nilai: number
   terbesar: number
   warna: string
+  locale: Locale
 }) {
   const lebar = Math.round((nilai / terbesar) * 100)
 
@@ -586,7 +556,7 @@ function Batang({
         />
       </span>
       <span className="w-24 shrink-0 text-right text-[11px] text-muted-foreground">
-        {nilai > 0 ? formatRupiah(nilai) : '—'}
+        {nilai > 0 ? formatRupiah(nilai, locale) : '—'}
       </span>
     </div>
   )

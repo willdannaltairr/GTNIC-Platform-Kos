@@ -7,12 +7,10 @@ import { ArrowLeft, Camera, Check, History, Loader2, Plus, Send, Trash2, X } fro
 import { useSession } from '@/components/session/session-provider'
 import { EmptyRow, Panel, StatusBadge } from '@/components/dashboard/kit'
 import {
-  BUTIR_BAWAAN,
   fetchPemeriksaanDetail,
   hapusFotoKondisi,
   KEADAAN_BUTIR,
   kirimPemeriksaan,
-  LABEL_JENIS,
   putuskanPemeriksaan,
   simpanChecklist,
   ubahPemeriksaan,
@@ -23,6 +21,9 @@ import {
 } from '@/lib/room-condition'
 import { formatTanggal, formatTanggalJam } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Satu pemeriksaan kondisi kamar.
@@ -55,6 +56,8 @@ const PERLU_DIPERIKSA: KeadaanButir[] = ['RUSAK_RINGAN', 'RUSAK_BERAT', 'TIDAK_A
 export default function KondisiKamarDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kondisiDetail
   const [data, setData] = useState<PemeriksaanDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState(false)
@@ -130,7 +133,7 @@ export default function KondisiKamarDetailPage() {
       await muat()
       setSukses(pesanSukses)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Perubahan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.changeNotSaved)
     } finally {
       setSibuk(false)
     }
@@ -148,7 +151,7 @@ export default function KondisiKamarDetailPage() {
     // membuat penghuni tidak menunggu perjalanan bolak-balik untuk tahu.
     const kembar = butir.some((item) => item.itemName.trim().toLowerCase() === nama.toLowerCase())
     if (kembar) {
-      setPesan(`Butir "${nama}" sudah ada di daftar.`)
+      setPesan(fill(t.itemAlreadyExists, { name: nama }))
       return
     }
 
@@ -173,12 +176,12 @@ export default function KondisiKamarDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka pemeriksaan ini</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -192,13 +195,10 @@ export default function KondisiKamarDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Kondisi kamar
+          {t.notFoundBack}
         </Link>
         <div className="mt-6">
-          <EmptyRow>
-            Pemeriksaan tidak bisa dimuat. Pemeriksaannya mungkin tidak ada, atau bukan milik akun
-            Anda.
-          </EmptyRow>
+          <EmptyRow>{t.notFoundText}</EmptyRow>
         </div>
       </div>
     )
@@ -224,19 +224,19 @@ export default function KondisiKamarDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar pemeriksaan
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            {data.propertyName} · kamar {data.roomNumber}
+            {fill(t.roomTitle, { property: data.propertyName, room: data.roomNumber })}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {LABEL_JENIS[data.reportType] ?? data.reportType}
+            {panelDict[locale].kondisiList.jenis[data.reportType] ?? data.reportType}
             {penghuni ? '' : ` · ${data.tenantName}`}
             {data.contractNumber ? ` · ${data.contractNumber}` : ''} ·{' '}
-            {formatTanggal(data.reportDate ?? data.createdAt)}
+            {formatTanggal(data.reportDate ?? data.createdAt, locale)}
           </p>
 
           {/* Riwayat satu kamar, bukan satu pemeriksaan: yang ingin dibandingkan
@@ -247,10 +247,10 @@ export default function KondisiKamarDetailPage() {
             className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
           >
             <History className="size-4" aria-hidden="true" />
-            Riwayat kamar ini
+            {t.historyLink}
           </Link>
         </div>
-        <StatusBadge status={data.status} jenis="kondisi" />
+        <StatusBadge status={data.status} jenis="kondisi" locale={locale} />
       </header>
 
       {pesan && (
@@ -273,41 +273,31 @@ export default function KondisiKamarDetailPage() {
 
       {data.status === 'DISPUTED' && (
         <div className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800 ring-1 ring-amber-200">
-          Pemilik tidak menyetujui sebagian isinya. Bacalah alasannya di bawah, perbaiki yang perlu,
-          lalu kirim ulang.
+          {t.disputedNotice}
         </div>
       )}
 
       {data.status === 'ACKNOWLEDGED' && (
         <div className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-800 ring-1 ring-emerald-200">
-          Pemeriksaan ini sudah disetujui pemilik dan isinya terkunci. Catatan ini yang dipakai bila
-          nanti ada perbedaan soal kerusakan.
+          {t.acknowledgedNotice}
         </div>
       )}
 
       {/* Ringkasan keadaan */}
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Kotak label="Butir diperiksa" nilai={butir.length} />
-        <Kotak label="Perlu diketahui pemilik" nilai={perluDiperiksa.length} />
-        <Kotak label="Foto" nilai={data.photos.length} />
+        <Kotak label={t.stats.itemsChecked} nilai={butir.length} />
+        <Kotak label={t.stats.needsOwnerAttention} nilai={perluDiperiksa.length} />
+        <Kotak label={t.stats.photos} nilai={data.photos.length} />
       </div>
 
       {/* Daftar periksa */}
       <div className="mt-6">
         <Panel
-          title="Daftar periksa"
-          description={
-            bolehIsi
-              ? 'Sebutkan keadaan tiap bagian kamar. Yang rusak beri keterangan sejak kapan, supaya tidak terdebatkan nanti.'
-              : 'Keadaan tiap bagian kamar menurut pencatatnya.'
-          }
+          title={t.checklistTitle}
+          description={bolehIsi ? t.checklistDescFillable : t.checklistDescReadonly}
         >
           {butir.length === 0 ? (
-            <EmptyRow>
-              {bolehIsi
-                ? 'Belum ada butir periksa. Tambahkan bagian kamar yang perlu dicatat di bawah.'
-                : 'Penghuni belum mengisi daftar periksa.'}
-            </EmptyRow>
+            <EmptyRow>{bolehIsi ? t.checklistEmptyFillable : t.checklistEmptyReadonly}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {butir.map((item) => (
@@ -332,12 +322,12 @@ export default function KondisiKamarDetailPage() {
                               conditionStatus: event.target.value as KeadaanButir,
                             })
                           }
-                          aria-label={`Keadaan ${item.itemName}`}
+                          aria-label={fill(t.conditionAria, { item: item.itemName })}
                           className="h-9 rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {KEADAAN_BUTIR.map((pilihan) => (
                             <option key={pilihan.nilai} value={pilihan.nilai}>
-                              {pilihan.label}
+                              {panelDict[locale].kit.keadaan[pilihan.nilai] ?? pilihan.label}
                             </option>
                           ))}
                         </select>
@@ -345,15 +335,15 @@ export default function KondisiKamarDetailPage() {
                         <button
                           type="button"
                           onClick={() => setButir((lama) => lama.filter((x) => x.kunci !== item.kunci))}
-                          aria-label={`Buang butir ${item.itemName}`}
-                          title="Buang butir"
+                          aria-label={fill(t.removeItemAria, { item: item.itemName })}
+                          title={t.removeItemTitle}
                           className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-rose-600"
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
                         </button>
                       </div>
                     ) : (
-                      <StatusBadge status={item.conditionStatus ?? 'BAIK'} jenis="keadaan" />
+                      <StatusBadge status={item.conditionStatus ?? 'BAIK'} jenis="keadaan" locale={locale} />
                     )}
                   </div>
 
@@ -362,7 +352,7 @@ export default function KondisiKamarDetailPage() {
                       value={item.notes ?? ''}
                       onChange={(event) => ubahButir(item.kunci, { notes: event.target.value })}
                       maxLength={500}
-                      placeholder="Keterangan, mis. goresan di pintu sudah ada sejak awal"
+                      placeholder={t.notesPlaceholder}
                       className="mt-2 h-9 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   )}
@@ -374,7 +364,7 @@ export default function KondisiKamarDetailPage() {
           {bolehIsi && (
             <div className="mt-4 border-t border-border pt-4">
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium">Tambah butir</span>
+                <span className="text-xs font-medium">{t.addItemLabel}</span>
                 <div className="flex gap-2">
                   <input
                     value={butirBaru}
@@ -389,7 +379,7 @@ export default function KondisiKamarDetailPage() {
                       }
                     }}
                     maxLength={150}
-                    placeholder="Mis. Keran wastafel"
+                    placeholder={t.addItemPlaceholder}
                     className="h-10 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <button
@@ -399,7 +389,7 @@ export default function KondisiKamarDetailPage() {
                     className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
                   >
                     <Plus className="size-4" aria-hidden="true" />
-                    Tambah
+                    {t.add}
                   </button>
                 </div>
               </label>
@@ -407,13 +397,13 @@ export default function KondisiKamarDetailPage() {
               {/* Saran butir yang belum dipakai. Daftarnya sama dengan yang
                   ditawarkan server, dan yang sudah ada disaring keluar supaya
                   tidak ditambahkan dua kali. */}
-              {BUTIR_BAWAAN.filter(
+              {t.defaultItems.filter(
                 (nama) => !butir.some((item) => item.itemName.toLowerCase() === nama.toLowerCase()),
               ).length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[11px] text-muted-foreground">Bagian yang belum dicatat:</p>
+                  <p className="text-[11px] text-muted-foreground">{t.notYetRecorded}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {BUTIR_BAWAAN.filter(
+                    {t.defaultItems.filter(
                       (nama) =>
                         !butir.some((item) => item.itemName.toLowerCase() === nama.toLowerCase()),
                     ).map((nama) => (
@@ -448,14 +438,14 @@ export default function KondisiKamarDetailPage() {
                           notes: item.notes?.trim() || undefined,
                         })),
                       ),
-                    `Daftar periksa tersimpan: ${butir.length} butir.`,
+                    fill(t.checklistSaved, { count: butir.length }),
                   )
                 }
                 disabled={sibuk || butir.length === 0}
                 className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
               >
                 {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                Simpan daftar periksa
+                {t.saveChecklist}
               </button>
             </div>
           )}
@@ -465,12 +455,8 @@ export default function KondisiKamarDetailPage() {
       {/* Keadaan umum */}
       <div className="mt-6">
         <Panel
-          title="Keadaan umum"
-          description={
-            bolehIsi
-              ? 'Satu paragraf tentang keadaan kamar secara keseluruhan. Wajib diisi sebelum dikirim ke pemilik.'
-              : 'Keterangan pencatat tentang keadaan kamar secara keseluruhan.'
-          }
+          title={t.generalTitle}
+          description={bolehIsi ? t.generalDescFillable : t.generalDescReadonly}
         >
           {bolehIsi ? (
             <textarea
@@ -478,12 +464,12 @@ export default function KondisiKamarDetailPage() {
               onChange={(event) => setKeadaanUmum(event.target.value)}
               rows={4}
               maxLength={2000}
-              placeholder="Mis. Kamar bersih dan siap dihuni. Lemari bergores ringan sejak awal, ventilasi tidak ada sehingga perlu dibuka pintunya."
+              placeholder={t.generalPlaceholder}
               className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           ) : (
             <p className="text-sm leading-relaxed text-muted-foreground">
-              {data.generalCondition ?? 'Belum ada keterangan umum.'}
+              {data.generalCondition ?? t.generalEmpty}
             </p>
           )}
 
@@ -493,14 +479,14 @@ export default function KondisiKamarDetailPage() {
               onClick={() =>
                 jalankan(
                   () => ubahPemeriksaan(params.id, { generalCondition: keadaanUmum.trim() || undefined }),
-                  'Keterangan umum tersimpan.',
+                  t.generalSaved,
                 )
               }
               disabled={sibuk}
               className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
             >
               {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              Simpan keterangan
+              {t.saveGeneral}
             </button>
           )}
         </Panel>
@@ -508,16 +494,9 @@ export default function KondisiKamarDetailPage() {
 
       {/* Foto */}
       <div className="mt-6">
-        <Panel
-          title="Foto kondisi"
-          description="Bukti keadaan yang bisa diperiksa kedua pihak. Foto lama tetap tersimpan sebagai riwayat."
-        >
+        <Panel title={t.photosTitle} description={t.photosDesc}>
           {data.photos.length === 0 ? (
-            <EmptyRow>
-              {bolehIsi
-                ? 'Belum ada foto. Foto bagian yang rusak sangat menolong saat serah terima kunci nanti.'
-                : 'Penghuni belum menambahkan foto.'}
-            </EmptyRow>
+            <EmptyRow>{bolehIsi ? t.photosEmptyFillable : t.photosEmptyReadonly}</EmptyRow>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-3">
               {data.photos.map((foto) => (
@@ -530,12 +509,12 @@ export default function KondisiKamarDetailPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={foto.signedUrl}
-                      alt={foto.description ?? `Foto kondisi kamar ${data.roomNumber}`}
+                      alt={foto.description ?? fill(t.photoAlt, { room: data.roomNumber })}
                       className="aspect-[4/3] w-full object-cover"
                     />
                   ) : (
                     <div className="grid aspect-[4/3] place-items-center bg-muted px-2 text-center text-[11px] text-muted-foreground">
-                      Foto tidak bisa dimuat sekarang
+                      {t.photoLoadFailed}
                     </div>
                   )}
 
@@ -544,18 +523,18 @@ export default function KondisiKamarDetailPage() {
                       <p className="text-xs font-medium">{foto.areaName}</p>
                     )}
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {foto.uploaderName} · {formatTanggalJam(foto.createdAt)}
+                      {foto.uploaderName} · {formatTanggalJam(foto.createdAt, locale)}
                     </p>
 
                     {!terkunci && foto.uploadedBy === user.id && (
                       <button
                         type="button"
-                        onClick={() => void jalankan(() => hapusFotoKondisi(params.id, foto.id), 'Foto dihapus.')}
+                        onClick={() => void jalankan(() => hapusFotoKondisi(params.id, foto.id), t.photoDeleted)}
                         disabled={sibuk}
                         className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-medium transition-colors hover:bg-muted disabled:opacity-60"
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
-                        Hapus
+                        {t.delete}
                       </button>
                     )}
                   </div>
@@ -568,13 +547,13 @@ export default function KondisiKamarDetailPage() {
             <div className="mt-4 border-t border-border pt-4">
               <label className="grid gap-1.5">
                 <span className="text-xs font-medium">
-                  Bagian yang difoto <span className="text-muted-foreground">(opsional)</span>
+                  {t.photoAreaLabel} <span className="text-muted-foreground">{t.optional}</span>
                 </span>
                 <input
                   value={area}
                   onChange={(event) => setArea(event.target.value)}
                   maxLength={100}
-                  placeholder="Mis. Lemari"
+                  placeholder={t.photoAreaPlaceholder}
                   className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </label>
@@ -590,7 +569,7 @@ export default function KondisiKamarDetailPage() {
 
                   void jalankan(
                     () => kirimFoto(berkas),
-                    'Foto ditambahkan.',
+                    t.photoAdded,
                   ).then(() => {
                     // Isian berkasnya dikosongkan supaya berkas yang sama bisa
                     // dipilih lagi setelah dihapus; tanpa itu, memilih berkas
@@ -611,7 +590,7 @@ export default function KondisiKamarDetailPage() {
                 ) : (
                   <Camera className="size-4" aria-hidden="true" />
                 )}
-                Tambah foto
+                {t.addPhoto}
               </button>
             </div>
           )}
@@ -621,15 +600,13 @@ export default function KondisiKamarDetailPage() {
       {/* Tindakan penghuni */}
       {bolehIsi && (
         <div className="mt-6">
-          <Panel
-            title="Kirim ke pemilik"
-            description="Setelah dikirim, pemilik menyetujui atau mengajukan keberatan. Selama itu isinya tidak bisa diubah."
-          >
+          <Panel title={t.sendTitle} description={t.sendDesc}>
             {perluDiperiksa.length > 0 && (
               <p className="mb-3 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-                Ada {perluDiperiksa.length} bagian yang tidak dalam keadaan baik:{' '}
-                {perluDiperiksa.map((item) => item.itemName).join(', ')}. Pastikan keterangannya
-                cukup jelas sebelum dikirim.
+                {fill(t.itemsNeedingAttention, {
+                  count: perluDiperiksa.length,
+                  items: perluDiperiksa.map((item) => item.itemName).join(', '),
+                })}
               </p>
             )}
 
@@ -642,7 +619,7 @@ export default function KondisiKamarDetailPage() {
                       params.id,
                       keadaanUmum.trim().length >= 10 ? keadaanUmum.trim() : undefined,
                     ),
-                  'Pemeriksaan dikirim ke pemilik untuk disetujui.',
+                  t.sentToOwner,
                 )
               }
               disabled={sibuk || butir.length === 0 || keadaanUmum.trim().length < 10}
@@ -653,15 +630,15 @@ export default function KondisiKamarDetailPage() {
               ) : (
                 <Send className="size-4" aria-hidden="true" />
               )}
-              Kirim ke pemilik
+              {t.sendToOwner}
             </button>
 
             {(butir.length === 0 || keadaanUmum.trim().length < 10) && (
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                Yang kurang sebelum bisa dikirim:{' '}
+                {t.missingPrefix}{' '}
                 {[
-                  butir.length === 0 ? 'daftar periksa masih kosong' : null,
-                  keadaanUmum.trim().length < 10 ? 'keadaan umum minimal 10 karakter' : null,
+                  butir.length === 0 ? t.missingChecklist : null,
+                  keadaanUmum.trim().length < 10 ? t.missingGeneral : null,
                 ]
                   .filter(Boolean)
                   .join(', ')}
@@ -675,20 +652,18 @@ export default function KondisiKamarDetailPage() {
       {/* Tindakan pemilik */}
       {bolehPutuskan && (
         <div className="mt-6">
-          <Panel
-            title="Keputusan Anda"
-            description="Yang Anda setujui di sini jadi acuan bila nanti ada perbedaan soal kerusakan kamar."
-          >
+          <Panel title={t.decisionTitle} description={t.decisionDesc}>
             <label className="grid gap-1.5">
               <span className="text-xs font-medium">
-                Catatan <span className="text-muted-foreground">(wajib bila tidak setuju)</span>
+                {t.decisionNoteLabel}{' '}
+                <span className="text-muted-foreground">{t.decisionNoteRequired}</span>
               </span>
               <textarea
                 value={alasan}
                 onChange={(event) => setAlasan(event.target.value)}
                 rows={3}
                 maxLength={2000}
-                placeholder="Mis. kran di kamar mandi sudah diganti bulan lalu, tolong dicek ulang keadaannya."
+                placeholder={t.decisionPlaceholder}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </label>
@@ -703,7 +678,7 @@ export default function KondisiKamarDetailPage() {
                         setuju: true,
                         notes: alasan.trim() || undefined,
                       }),
-                    'Pemeriksaan disetujui. Isinya terkunci sebagai acuan bersama.',
+                    t.approved,
                   )
                 }
                 disabled={sibuk}
@@ -714,7 +689,7 @@ export default function KondisiKamarDetailPage() {
                 ) : (
                   <Check className="size-4" aria-hidden="true" />
                 )}
-                Setujui
+                {t.approve}
               </button>
 
               <button
@@ -722,21 +697,20 @@ export default function KondisiKamarDetailPage() {
                 onClick={() =>
                   jalankan(
                     () => putuskanPemeriksaan(params.id, { setuju: false, notes: alasan.trim() }),
-                    'Keberatan tersimpan dan dikirim ke penghuninya.',
+                    t.objected,
                   )
                 }
                 disabled={sibuk || alasan.trim().length < 10}
                 className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
               >
                 <X className="size-4" aria-hidden="true" />
-                Ajukan keberatan
+                {t.object}
               </button>
             </div>
 
             {alasan.trim().length < 10 && (
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                Keberatan wajib disertai alasan minimal 10 karakter, supaya penghuni tahu bagian mana
-                yang tidak Anda setujui.
+                {t.objectionHint}
               </p>
             )}
           </Panel>
@@ -746,15 +720,15 @@ export default function KondisiKamarDetailPage() {
       {/* Riwayat persetujuan */}
       {data.acknowledgements.length > 0 && (
         <div className="mt-6">
-          <Panel title="Riwayat keputusan" description="Terlama lebih dulu.">
+          <Panel title={t.historyTitle} description={t.historyDesc}>
             <ul className="divide-y divide-border">
               {data.acknowledgements.map((item) => (
                 <li key={item.id} className="py-3">
                   <p className="text-sm font-medium">
                     {item.userName}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">
-                      {item.type === 'OWNER' ? 'pemilik' : 'penghuni'} ·{' '}
-                      {formatTanggalJam(item.acknowledgedAt)}
+                      {item.type === 'OWNER' ? t.roleOwner : t.roleTenant} ·{' '}
+                      {formatTanggalJam(item.acknowledgedAt, locale)}
                     </span>
                   </p>
                   {item.notes && (
@@ -769,10 +743,7 @@ export default function KondisiKamarDetailPage() {
         </div>
       )}
 
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Foto disimpan di penyimpanan privat dan hanya bisa dibuka kedua pihak beserta admin, dengan
-        tautan yang berlaku sebentar.
-      </p>
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
     </div>
   )
 }

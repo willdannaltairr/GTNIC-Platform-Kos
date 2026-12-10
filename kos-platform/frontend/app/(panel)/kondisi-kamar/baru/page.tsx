@@ -13,6 +13,9 @@ import {
   type JenisPemeriksaan,
 } from '@/lib/room-condition'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Mulai satu pemeriksaan kondisi kamar.
@@ -29,6 +32,8 @@ import { cn } from '@/lib/utils'
 export default function KondisiKamarBaruPage() {
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kondisiBaru
   const [sewa, setSewa] = useState<Kontrak[]>([])
   const [kontrakId, setKontrakId] = useState('')
   const [jenis, setJenis] = useState<JenisPemeriksaan>('CHECK_IN')
@@ -90,16 +95,12 @@ export default function KondisiKamarBaruPage() {
     event.preventDefault()
 
     if (!kontrakId) {
-      setPesan('Pilih dulu sewa yang kamarnya diperiksa.')
+      setPesan(t.chooseLeaseFirst)
       return
     }
 
     if (!bisaDipilih(jenis)) {
-      setPesan(
-        sudah(jenis)
-          ? 'Pemeriksaan jenis ini sudah ada untuk sewa itu. Lanjutkan yang ada, tidak perlu dibuat kedua.'
-          : 'Sewa itu belum berjalan, jadi belum ada kamar yang bisa diperiksa.',
-      )
+      setPesan(sudah(jenis) ? t.alreadyExists : t.leaseNotRunning)
       return
     }
 
@@ -111,7 +112,7 @@ export default function KondisiKamarBaruPage() {
       router.push(`/kondisi-kamar/${hasil.id}`)
       router.refresh()
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Pemeriksaan tidak terbentuk')
+      setPesan(error instanceof Error ? error.message : t.notFormed)
       setSibuk(false)
     }
   }
@@ -128,12 +129,12 @@ export default function KondisiKamarBaruPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk mencatat kondisi kamar</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -142,16 +143,13 @@ export default function KondisiKamarBaruPage() {
   if (user.role !== 'TENANT') {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Pemeriksaan dibuat penghuni</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Yang mencatat keadaan kamar adalah orang yang menempatinya. Pemilik menyetujui atau
-          mengajukan keberatan atas catatan itu.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.tenantOnlyTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.tenantOnlyText}</p>
         <Link
           href="/kondisi-kamar"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Buka daftar pemeriksaan
+          {t.openList}
         </Link>
       </div>
     )
@@ -160,16 +158,13 @@ export default function KondisiKamarBaruPage() {
   if (sewa.length === 0) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Belum ada sewa yang bisa diperiksa</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pemeriksaan kondisi dibuat untuk kamar yang sedang atau pernah Anda sewa. Belum ada
-          kontrak seperti itu di akun ini.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.noLeaseTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.noLeaseText}</p>
         <Link
           href="/kontrak"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Buka kontrak sewa
+          {t.openContracts}
         </Link>
       </div>
     )
@@ -182,15 +177,12 @@ export default function KondisiKamarBaruPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Kondisi kamar
+        {t.backLink}
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Pemeriksaan baru</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Setelah dibuat, Anda mengisi keadaan tiap bagian kamar beserta fotonya, lalu mengirimnya
-          ke pemilik untuk disetujui. Catatan yang sudah disetujui tidak bisa diubah lagi.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
       </header>
 
       {pesan && (
@@ -204,8 +196,7 @@ export default function KondisiKamarBaruPage() {
 
       {!adaPilihan && (
         <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Seluruh sewa Anda sudah punya pemeriksaan masuk dan keluarnya. Bila ada yang perlu dicatat
-          lagi di tengah masa sewa, pilih pemeriksaan berkala pada salah satu sewa yang berjalan.
+          {t.allHaveBoth}
         </p>
       )}
 
@@ -214,7 +205,7 @@ export default function KondisiKamarBaruPage() {
         className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6"
       >
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Sewa yang diperiksa</span>
+          <span className="text-xs font-medium">{t.leaseLabel}</span>
           <select
             value={kontrakId}
             onChange={(event) => setKontrakId(event.target.value)}
@@ -222,17 +213,19 @@ export default function KondisiKamarBaruPage() {
           >
             {sewa.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.propertyName} · kamar {item.roomNumber} · {item.contractNumber}
+                {fill(t.leaseOption, {
+                  property: item.propertyName,
+                  room: item.roomNumber,
+                  contract: item.contractNumber,
+                })}
               </option>
             ))}
           </select>
-          <span className="text-xs text-muted-foreground">
-            Pemeriksaan masuk dan keluar hanya satu untuk tiap sewa.
-          </span>
+          <span className="text-xs text-muted-foreground">{t.leaseHint}</span>
         </label>
 
         <fieldset className="grid gap-2">
-          <legend className="text-xs font-medium">Jenis pemeriksaan</legend>
+          <legend className="text-xs font-medium">{t.typeLabel}</legend>
           <div className="grid gap-2">
             {JENIS_PEMERIKSAAN.map((item) => {
               const terpakai = sudah(item.nilai)
@@ -261,9 +254,9 @@ export default function KondisiKamarBaruPage() {
                     className="mt-0.5 size-4 accent-[var(--primary)]"
                   />
                   <span>
-                    <span className="block text-sm font-medium">{item.label}</span>
+                    <span className="block text-sm font-medium">{t.jenis[item.nilai].label}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {terpakai ? 'Sudah ada untuk sewa ini.' : item.keterangan}
+                      {terpakai ? t.alreadyExistsForLease : t.jenis[item.nilai].keterangan}
                     </span>
                   </span>
                 </label>
@@ -282,7 +275,7 @@ export default function KondisiKamarBaruPage() {
           ) : (
             <Play className="size-4" aria-hidden="true" />
           )}
-          Mulai pemeriksaan
+          {t.startInspection}
         </button>
       </form>
     </div>

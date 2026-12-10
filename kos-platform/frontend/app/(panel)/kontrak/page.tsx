@@ -13,6 +13,9 @@ import {
 } from '@/lib/contracts'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar kontrak sewa.
@@ -25,16 +28,19 @@ import { cn } from '@/lib/utils'
  * pengajuan sewa, tempat tombol "Buat kontrak" berada.
  */
 
-const TAB: { label: string; status?: ContractStatus }[] = [
-  { label: 'Semua' },
-  { label: 'Draf', status: 'DRAFT' },
-  { label: 'Menunggu tanda tangan', status: 'PENDING_SIGNATURE' },
-  { label: 'Aktif', status: 'ACTIVE' },
-  { label: 'Selesai', status: 'COMPLETED' },
+const TAB_STATUS: (ContractStatus | undefined)[] = [
+  undefined,
+  'DRAFT',
+  'PENDING_SIGNATURE',
+  'ACTIVE',
+  'COMPLETED',
 ]
 
 export default function KontrakPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kontrakList
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<Kontrak[] | null>(null)
   const [siap, setSiap] = useState(false)
@@ -76,7 +82,7 @@ export default function KontrakPage() {
     } catch (error) {
       // Pesan server menyebut sebabnya (mis. perpindahan status yang tidak
       // diizinkan untuk peran ini), dan itu yang perlu dibaca penggunanya.
-      setPesan(error instanceof Error ? error.message : 'Status tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -94,16 +100,13 @@ export default function KontrakPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk melihat kontrak</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Kontrak sewa terikat ke akun kedua pihaknya, jadi riwayatnya hanya bisa dibuka setelah
-          masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -115,12 +118,10 @@ export default function KontrakPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          {pemilik ? 'Kontrak sewa' : 'Kontrak saya'}
+          {pemilik ? t.ownerTitle : t.tenantTitle}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {pemilik
-            ? 'Kesepakatan sewa properti Anda, dari draf sampai berakhir.'
-            : 'Kesepakatan sewa yang berlaku untuk Anda, beserta tagihannya.'}
+          {pemilik ? t.ownerDesc : t.tenantDesc}
         </p>
       </header>
 
@@ -153,16 +154,12 @@ export default function KontrakPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar kontrak" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Kontrak belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
             <EmptyRow>
-              {pemilik
-                ? 'Belum ada kontrak. Kontrak dibuat dari pengajuan sewa yang sudah dikonfirmasi.'
-                : 'Belum ada kontrak pada filter ini.'}
+              {pemilik ? t.emptyOwner : t.emptyTenant}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -174,24 +171,27 @@ export default function KontrakPage() {
                         href={`/kontrak/${item.id}`}
                         className="text-sm font-semibold hover:underline"
                       >
-                        {item.propertyName} · kamar {item.roomNumber}
+                        {fill(t.roomLine, { property: item.propertyName, room: item.roomNumber })}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {item.contractNumber}
                         {pemilik ? ` · ${item.tenantName}` : ''}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {formatTanggal(item.startDate)}
-                        {item.endDate ? ` sampai ${formatTanggal(item.endDate)}` : ''} ·{' '}
-                        {formatRupiah(item.monthlyRent)}/bulan
+                        {formatTanggal(item.startDate, locale)}
+                        {item.endDate
+                          ? fill(t.untilSuffix, { date: formatTanggal(item.endDate, locale) })
+                          : ''}{' '}
+                        · {formatRupiah(item.monthlyRent, locale)}
+                        {t.perMonthSuffix}
                       </p>
                     </div>
 
-                    <StatusBadge status={item.status} jenis="kontrak" />
+                    <StatusBadge status={item.status} jenis="kontrak" locale={locale} />
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Aksi href={`/kontrak/${item.id}`}>Lihat detail</Aksi>
+                    <Aksi href={`/kontrak/${item.id}`}>{t.viewDetail}</Aksi>
 
                     {pemilik && item.status === 'DRAFT' && (
                       <Tombol
@@ -199,7 +199,7 @@ export default function KontrakPage() {
                         sibuk={sibuk === item.id}
                         onClick={() => jalankan(item.id, () => ubahStatusKontrak(item.id, 'PENDING_SIGNATURE'))}
                       >
-                        Minta tanda tangan
+                        {t.requestSignature}
                       </Tombol>
                     )}
 
@@ -209,7 +209,7 @@ export default function KontrakPage() {
                         sibuk={sibuk === item.id}
                         onClick={() => jalankan(item.id, () => ubahStatusKontrak(item.id, 'ACTIVE'))}
                       >
-                        Tandatangani
+                        {t.sign}
                       </Tombol>
                     )}
 
@@ -218,7 +218,7 @@ export default function KontrakPage() {
                         sibuk={sibuk === item.id}
                         onClick={() => jalankan(item.id, () => ubahStatusKontrak(item.id, 'COMPLETED'))}
                       >
-                        Tandai selesai
+                        {t.markComplete}
                       </Tombol>
                     )}
                   </div>
@@ -231,9 +231,9 @@ export default function KontrakPage() {
 
       {pemilik && (
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Kontrak dibuat dari halaman pengajuan sewa yang sudah dikonfirmasi, bukan dari sini:{' '}
+          {t.ownerNotePrefix}{' '}
           <Link href="/booking" className="font-medium text-primary hover:text-primary-strong">
-            buka pengajuan sewa
+            {t.ownerNoteLink}
           </Link>
           .
         </p>

@@ -14,6 +14,9 @@ import {
   type PerbaikanStatus,
 } from '@/lib/maintenance'
 import { formatTanggal } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 import { cn } from '@/lib/utils'
 
 /**
@@ -27,13 +30,13 @@ import { cn } from '@/lib/utils'
  * bukan hanya halaman yang sedang tampil.
  */
 
-const TAB: { label: string; status?: PerbaikanStatus }[] = [
-  { label: 'Semua' },
-  { label: 'Baru', status: 'OPEN' },
-  { label: 'Ditinjau', status: 'REVIEWING' },
-  { label: 'Dikerjakan', status: 'IN_PROGRESS' },
-  { label: 'Selesai', status: 'RESOLVED' },
-  { label: 'Ditutup', status: 'CLOSED' },
+const TAB_STATUS: (PerbaikanStatus | undefined)[] = [
+  undefined,
+  'OPEN',
+  'REVIEWING',
+  'IN_PROGRESS',
+  'RESOLVED',
+  'CLOSED',
 ]
 
 /**
@@ -43,15 +46,13 @@ const TAB: { label: string; status?: PerbaikanStatus }[] = [
  * sepuluh karakter, dan menuliskan alasan di baris daftar yang sempit
  * menghasilkan alasan seadanya. Jalurnya lewat halaman detail.
  */
-const TOMBOL_CEPAT: { status: PerbaikanStatus; label: string }[] = [
-  { status: 'REVIEWING', label: 'Tandai ditinjau' },
-  { status: 'IN_PROGRESS', label: 'Kerjakan' },
-  { status: 'RESOLVED', label: 'Tandai selesai' },
-  { status: 'CLOSED', label: 'Tutup laporan' },
-]
+const TOMBOL_CEPAT: PerbaikanStatus[] = ['REVIEWING', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']
 
 export default function PerbaikanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].perbaikanList
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<DaftarLaporan | null>(null)
   const [siap, setSiap] = useState(false)
@@ -93,7 +94,7 @@ export default function PerbaikanPage() {
     } catch (error) {
       // Pesan server menyebutkan perpindahan mana yang ditolak, dan itu yang
       // perlu dibaca pemiliknya.
-      setPesan(error instanceof Error ? error.message : 'Status tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -111,16 +112,13 @@ export default function PerbaikanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka laporan perbaikan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Laporan perbaikan terikat ke sewa yang sedang berjalan, jadi riwayatnya hanya bisa dibuka
-          setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -135,12 +133,10 @@ export default function PerbaikanPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            {pemilik ? 'Laporan perbaikan' : 'Perbaikan kamar saya'}
+            {pemilik ? t.ownerTitle : t.tenantTitle}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {pemilik
-              ? 'Kerusakan yang dilaporkan penghuni, dari diterima sampai ditutup.'
-              : 'Kerusakan yang Anda laporkan beserta perkembangannya.'}
+            {pemilik ? t.ownerDesc : t.tenantDesc}
           </p>
         </div>
 
@@ -150,7 +146,7 @@ export default function PerbaikanPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
           >
             <Plus className="size-4" aria-hidden="true" />
-            Buat laporan
+            {t.createReport}
           </Link>
         )}
       </header>
@@ -189,16 +185,12 @@ export default function PerbaikanPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar laporan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Laporan belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.items.length === 0 ? (
             <EmptyRow>
-              {penghuni
-                ? 'Belum ada laporan pada filter ini. Laporkan kerusakan lewat tombol Buat laporan.'
-                : 'Belum ada laporan pada filter ini.'}
+              {penghuni ? t.emptyTenant : t.emptyOwner}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -213,16 +205,17 @@ export default function PerbaikanPage() {
                         {item.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {labelKategori(item.category)} · {item.propertyName}
-                        {item.roomNumber ? `, kamar ${item.roomNumber}` : ''} ·{' '}
-                        {formatTanggal(item.createdAt)}
+                        {t.categories[item.category] ?? labelKategori(item.category)} ·{' '}
+                        {item.propertyName}
+                        {item.roomNumber ? fill(t.roomSuffix, { room: item.roomNumber }) : ''} ·{' '}
+                        {formatTanggal(item.createdAt, locale)}
                         {pemilik ? ` · ${item.tenantName}` : ''}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <StatusBadge status={item.priority} jenis="prioritas" />
-                      <StatusBadge status={item.status} jenis="perbaikan" />
+                      <StatusBadge status={item.priority} jenis="prioritas" locale={locale} />
+                      <StatusBadge status={item.status} jenis="perbaikan" locale={locale} />
                     </div>
                   </div>
 
@@ -231,23 +224,23 @@ export default function PerbaikanPage() {
                       href={`/perbaikan/${item.id}`}
                       className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                     >
-                      Detail
+                      {t.detail}
                     </Link>
 
                     {pemilik &&
-                      TOMBOL_CEPAT.map((tombol) =>
-                        bolehCepat(item.status, tombol.status) ? (
+                      TOMBOL_CEPAT.map((statusTombol) =>
+                        bolehCepat(item.status, statusTombol) ? (
                           <button
-                            key={tombol.status}
+                            key={statusTombol}
                             type="button"
-                            onClick={() => ubah(item, tombol.status)}
+                            onClick={() => ubah(item, statusTombol)}
                             disabled={sibuk === item.id}
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
                           >
                             {sibuk === item.id && (
                               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                             )}
-                            {tombol.label}
+                            {t.quickActions[statusTombol]}
                           </button>
                         ) : null,
                       )}
@@ -260,9 +253,7 @@ export default function PerbaikanPage() {
       </div>
 
       {pemilik && (
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Penolakan laporan wajib disertai alasan, jadi jalurnya lewat halaman detail laporannya.
-        </p>
+        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t.ownerNote}</p>
       )}
     </div>
   )

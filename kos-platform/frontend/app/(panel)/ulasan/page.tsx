@@ -8,6 +8,9 @@ import { EmptyRow, Panel, StatusBadge } from '@/components/dashboard/kit'
 import { Bintang } from '@/components/ulasan/bintang'
 import { fetchUlasanSaya, type Ulasan } from '@/lib/reviews'
 import { formatTanggal } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Ulasan milik pembaca sendiri.
@@ -21,6 +24,8 @@ import { formatTanggal } from '@/lib/format'
  */
 export default function UlasanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].ulasanList
   const [daftar, setDaftar] = useState<Ulasan[] | null>(null)
   const [siap, setSiap] = useState(false)
 
@@ -57,15 +62,13 @@ export default function UlasanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka ulasan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Ulasan terikat ke sewa yang Anda jalani, jadi riwayatnya hanya bisa dibuka setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -78,12 +81,10 @@ export default function UlasanPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            {penghuni ? 'Ulasan saya' : 'Ulasan properti saya'}
+            {penghuni ? t.tenantTitle : t.ownerTitle}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {penghuni
-              ? 'Penilaian Anda atas kos yang pernah Anda tinggali, beserta keputusan admin atasnya.'
-              : 'Penilaian penghuni yang sudah tayang di halaman kos Anda.'}
+            {penghuni ? t.tenantDesc : t.ownerDesc}
           </p>
         </div>
 
@@ -93,22 +94,18 @@ export default function UlasanPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
           >
             <PenLine className="size-4" aria-hidden="true" />
-            Tulis ulasan
+            {t.writeReview}
           </Link>
         )}
       </header>
 
       <div className="mt-6">
-        <Panel title="Daftar ulasan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Ulasan belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
             <EmptyRow>
-              {penghuni
-                ? 'Belum ada ulasan. Ulasan bisa ditulis setelah sewa Anda berjalan atau selesai, lewat tombol Tulis ulasan.'
-                : 'Belum ada penghuni yang menilai kos Anda.'}
+              {penghuni ? t.emptyTenant : t.emptyOwner}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -121,20 +118,20 @@ export default function UlasanPage() {
                           href={`/kos/${item.propertySlug}`}
                           className="text-sm font-semibold hover:underline"
                         >
-                          {item.propertyName ?? 'Kos'}
+                          {item.propertyName ?? t.kosFallback}
                         </Link>
                       ) : (
-                        <p className="text-sm font-semibold">{item.propertyName ?? 'Kos'}</p>
+                        <p className="text-sm font-semibold">{item.propertyName ?? t.kosFallback}</p>
                       )}
 
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {penghuni ? formatTanggal(item.createdAt) : `${item.tenantName} · ${formatTanggal(item.createdAt)}`}
+                        {penghuni ? formatTanggal(item.createdAt, locale) : `${item.tenantName} · ${formatTanggal(item.createdAt, locale)}`}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <Bintang nilai={item.rating} ukuran="sm" sertakanAngka />
-                      {item.status && <StatusBadge status={item.status} jenis="ulasan" />}
+                      {item.status && <StatusBadge status={item.status} jenis="ulasan" locale={locale} />}
                     </div>
                   </div>
 
@@ -145,19 +142,21 @@ export default function UlasanPage() {
                   )}
 
                   {/* Rincian per aspek hanya ditampilkan kalau ada yang mengisinya. */}
-                  {[
-                    ['Kebersihan', item.cleanlinessRating],
-                    ['Lokasi', item.locationRating],
-                    ['Fasilitas', item.facilitiesRating],
-                    ['Layanan pemilik', item.ownerServiceRating],
-                  ].some(([, nilai]) => nilai != null) && (
+                  {(
+                    [
+                      [t.aspects.cleanliness, item.cleanlinessRating],
+                      [t.aspects.location, item.locationRating],
+                      [t.aspects.facilities, item.facilitiesRating],
+                      [t.aspects.ownerService, item.ownerServiceRating],
+                    ] as const
+                  ).some(([, nilai]) => nilai != null) && (
                     <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                       {(
                         [
-                          ['Kebersihan', item.cleanlinessRating],
-                          ['Lokasi', item.locationRating],
-                          ['Fasilitas', item.facilitiesRating],
-                          ['Layanan pemilik', item.ownerServiceRating],
+                          [t.aspects.cleanliness, item.cleanlinessRating],
+                          [t.aspects.location, item.locationRating],
+                          [t.aspects.facilities, item.facilitiesRating],
+                          [t.aspects.ownerService, item.ownerServiceRating],
                         ] as const
                       ).map(([label, nilai]) =>
                         nilai == null ? null : (
@@ -174,7 +173,7 @@ export default function UlasanPage() {
 
                   {item.moderationNotes && (
                     <p className="mt-3 rounded-xl bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                      Catatan admin: {item.moderationNotes}
+                      {fill(t.adminNote, { notes: item.moderationNotes })}
                     </p>
                   )}
 
@@ -184,7 +183,7 @@ export default function UlasanPage() {
                         href={`/ulasan/${item.id}`}
                         className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                       >
-                        Ubah ulasan
+                        {t.editReview}
                       </Link>
                     </div>
                   )}

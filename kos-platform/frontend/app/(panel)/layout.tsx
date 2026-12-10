@@ -2,12 +2,19 @@ import type { Metadata } from 'next'
 
 import { PanelShell } from '@/components/dashboard/panel-shell'
 import { PenjagaSesi } from '@/components/session/penjaga-sesi'
+import { getLocale } from '@/lib/i18n-server'
+import { panelDict } from '@/lib/i18n-panel'
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Panel',
-    template: '%s · Panel HuniKos',
-  },
+export const generateMetadata = async (): Promise<Metadata> => {
+  const locale = await getLocale()
+  const teks = panelDict[locale].layout
+
+  return {
+    title: {
+      default: teks.titleDefault,
+      template: teks.titleTemplate,
+    },
+  }
 }
 
 /**

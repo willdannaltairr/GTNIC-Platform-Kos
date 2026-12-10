@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { fetchFacilities, type Fasilitas, type KamarInput, type KamarUbahInput } from '@/lib/rooms'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, roomStatusLabel } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 export interface KamarAwal {
   roomNumber?: string
@@ -27,13 +30,7 @@ interface KamarFormProps {
   onKirim: (input: KamarInput | KamarUbahInput) => Promise<void>
 }
 
-const STATUS = [
-  { value: 'AVAILABLE', label: 'Tersedia' },
-  { value: 'RESERVED', label: 'Dipesan' },
-  { value: 'OCCUPIED', label: 'Terisi' },
-  { value: 'MAINTENANCE', label: 'Perawatan' },
-  { value: 'INACTIVE', label: 'Nonaktif' },
-]
+const STATUS = ['AVAILABLE', 'RESERVED', 'OCCUPIED', 'MAINTENANCE', 'INACTIVE']
 
 /**
  * Formulir kamar, dipakai bersama halaman tambah dan halaman ubah.
@@ -47,6 +44,8 @@ const STATUS = [
  * jadi pencocokannya dilakukan di sini dengan satu permintaan daftar fasilitas.
  */
 export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormProps) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kamarForm
   const [daftarFasilitas, setDaftarFasilitas] = useState<Fasilitas[] | null>(null)
   const [facilityIds, setFacilityIds] = useState<string[]>([])
   const [roomNumber, setRoomNumber] = useState(awal?.roomNumber ?? '')
@@ -94,7 +93,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
 
     const harga = angkaAtau(monthlyPrice)
     if (harga === undefined || harga <= 0) {
-      setGalat('Harga sewa wajib diisi dan lebih dari nol.')
+      setGalat(t.priceError)
       return
     }
 
@@ -118,7 +117,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
         facilityIds,
       })
     } catch (error) {
-      setGalat(error instanceof Error ? error.message : 'Kamar tidak tersimpan')
+      setGalat(error instanceof Error ? error.message : t.notSaved)
     } finally {
       setSibuk(false)
     }
@@ -127,7 +126,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Isian label="Nomor kamar" wajib keterangan="Boleh huruf dan angka, mis. A1 atau 3B">
+        <Isian label={t.roomNumber} wajib keterangan={t.roomNumberHint}>
           <input
             value={roomNumber}
             onChange={(event) => setRoomNumber(event.target.value)}
@@ -137,7 +136,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           />
         </Isian>
 
-        <Isian label="Nama kamar" keterangan="Opsional, mis. Kamar Sudut">
+        <Isian label={t.roomName} keterangan={t.roomNameHint}>
           <input
             value={roomName ?? ''}
             onChange={(event) => setRoomName(event.target.value)}
@@ -148,7 +147,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Isian label="Harga per bulan" wajib>
+        <Isian label={t.price} wajib>
           <input
             value={monthlyPrice}
             onChange={(event) => setMonthlyPrice(event.target.value)}
@@ -159,7 +158,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           />
         </Isian>
 
-        <Isian label="Maksimal penghuni">
+        <Isian label={t.maxOccupants}>
           <select
             value={maximumOccupants}
             onChange={(event) => setMaximumOccupants(event.target.value)}
@@ -167,26 +166,26 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           >
             {[1, 2, 3, 4].map((jumlah) => (
               <option key={jumlah} value={jumlah}>
-                {jumlah} orang
+                {fill(t.personOption, { count: jumlah })}
               </option>
             ))}
           </select>
         </Isian>
 
-        <Isian label="Kamar mandi">
+        <Isian label={t.bathroom}>
           <select
             value={bathroomType}
             onChange={(event) => setBathroomType(event.target.value)}
             className={ISIAN}
           >
-            <option value="shared">Luar kamar</option>
-            <option value="private">Dalam kamar</option>
+            <option value="shared">{t.bathroomShared}</option>
+            <option value="private">{t.bathroomPrivate}</option>
           </select>
         </Isian>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Isian label="Lebar (m)">
+        <Isian label={t.width}>
           <input
             value={areaWidth}
             onChange={(event) => setAreaWidth(event.target.value)}
@@ -195,7 +194,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           />
         </Isian>
 
-        <Isian label="Panjang (m)">
+        <Isian label={t.length}>
           <input
             value={areaLength}
             onChange={(event) => setAreaLength(event.target.value)}
@@ -204,7 +203,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           />
         </Isian>
 
-        <Isian label="Lantai">
+        <Isian label={t.floor}>
           <input
             value={floorNumber}
             onChange={(event) => setFloorNumber(event.target.value)}
@@ -215,22 +214,22 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
       </div>
 
       <div className="grid gap-4">
-        <Isian label="Status ketersediaan" wajib>
+        <Isian label={t.availability} wajib>
           <select
             value={availabilityStatus}
             onChange={(event) => setAvailabilityStatus(event.target.value)}
             className={ISIAN}
           >
             {STATUS.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
+              <option key={item} value={item}>
+                {roomStatusLabel(item, locale)}
               </option>
             ))}
           </select>
         </Isian>
       </div>
 
-      <Isian label="Deskripsi" keterangan="Keadaan kamar apa adanya, mis. jendela menghadap jalan.">
+      <Isian label={t.description} keterangan={t.descriptionHint}>
         <textarea
           value={description ?? ''}
           onChange={(event) => setDescription(event.target.value)}
@@ -241,13 +240,13 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
       </Isian>
 
       <fieldset>
-        <legend className="text-xs font-medium text-muted-foreground">Fasilitas kamar</legend>
+        <legend className="text-xs font-medium text-muted-foreground">{t.facilities}</legend>
 
         {daftarFasilitas === null ? (
-          <p className="mt-2 text-xs text-muted-foreground">Fasilitas belum bisa dimuat.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t.facilitiesLoadError}</p>
         ) : daftarFasilitas.length === 0 ? (
           <p className="mt-2 text-xs text-muted-foreground">
-            Belum ada fasilitas kamar yang bisa dipilih.
+            {t.facilitiesEmpty}
           </p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-2">
@@ -293,7 +292,7 @@ export function KamarForm({ propertyId, awal, labelKirim, onKirim }: KamarFormPr
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
         >
           {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          {sibuk ? 'Menyimpan...' : labelKirim}
+          {sibuk ? t.saving : labelKirim}
         </button>
       </div>
     </form>

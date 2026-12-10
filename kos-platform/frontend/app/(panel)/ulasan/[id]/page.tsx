@@ -15,6 +15,9 @@ import {
   type Ulasan,
 } from '@/lib/reviews'
 import { formatTanggal } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Ubah satu ulasan.
@@ -31,6 +34,9 @@ export default function UlasanUbahPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].ulasanDetail
+  const aspekT = panelDict[locale].ulasanBaru.aspects
   const [data, setData] = useState<Ulasan | null>(null)
   const [siap, setSiap] = useState(false)
   const [nilai, setNilai] = useState<Record<AspekUlasan, number>>({
@@ -83,7 +89,7 @@ export default function UlasanUbahPage() {
     event.preventDefault()
 
     if (nilai.rating < 1) {
-      setPesan('Beri nilai keseluruhan dulu, minimal satu bintang.')
+      setPesan(t.ratingRequiredError)
       return
     }
 
@@ -102,12 +108,10 @@ export default function UlasanUbahPage() {
       })
 
       setData(hasil)
-      setSukses(
-        'Perubahan tersimpan dan ulasannya kembali menunggu tinjauan admin sebelum tayang lagi.',
-      )
+      setSukses(t.savedSuccess)
       router.refresh()
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Perubahan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.saveFailed)
     } finally {
       setSibuk(false)
     }
@@ -125,12 +129,12 @@ export default function UlasanUbahPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk mengubah ulasan</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -144,13 +148,11 @@ export default function UlasanUbahPage() {
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Ulasan saya
+          {t.backLink}
         </Link>
 
         <div className="mt-6">
-          <EmptyRow>
-            Ulasan tidak bisa dimuat. Ulasannya mungkin tidak ada, atau bukan milik akun Anda.
-          </EmptyRow>
+          <EmptyRow>{t.notFoundText}</EmptyRow>
         </div>
       </div>
     )
@@ -165,24 +167,24 @@ export default function UlasanUbahPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Ulasan saya
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            {data.propertyName ?? 'Ulasan'}
+            {data.propertyName ?? t.reviewFallback}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ditulis {formatTanggal(data.createdAt)}
+            {fill(t.writtenOn, { date: formatTanggal(data.createdAt, locale) })}
           </p>
         </div>
-        {data.status && <StatusBadge status={data.status} jenis="ulasan" />}
+        {data.status && <StatusBadge status={data.status} jenis="ulasan" locale={locale} />}
       </header>
 
       {data.moderationNotes && (
         <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Catatan admin: {data.moderationNotes}
+          {fill(t.adminNote, { notes: data.moderationNotes })}
         </p>
       )}
 
@@ -206,18 +208,14 @@ export default function UlasanUbahPage() {
 
       {terkunci ? (
         <div className="mt-6">
-          <Panel title="Ulasan ini tidak bisa diubah">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Admin menyembunyikan ulasan ini, jadi isinya tidak bisa Anda ubah lagi. Kalau Anda
-              tidak setuju dengan keputusannya, sampaikan lewat halaman laporan supaya bisa
-              ditinjau ulang oleh pengelola.
-            </p>
+          <Panel title={t.lockedTitle}>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t.lockedText}</p>
             <div className="mt-3">
               <Link
                 href="/ulasan"
                 className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
               >
-                Kembali ke ulasan saya
+                {t.backToMyReviews}
               </Link>
             </div>
           </Panel>
@@ -231,8 +229,8 @@ export default function UlasanUbahPage() {
             {ASPEK_ULASAN.map((aspek) => (
               <PilihBintang
                 key={aspek.kunci}
-                label={aspek.label}
-                hint={aspek.hint}
+                label={aspekT[aspek.kunci].label}
+                hint={aspekT[aspek.kunci].hint}
                 nilai={nilai[aspek.kunci]}
                 onChange={(baru) => setNilai((lama) => ({ ...lama, [aspek.kunci]: baru }))}
               />
@@ -240,21 +238,19 @@ export default function UlasanUbahPage() {
           </div>
 
           <label className="grid gap-1.5 border-t border-border pt-5">
-            <span className="text-xs font-medium">Cerita Anda (opsional)</span>
+            <span className="text-xs font-medium">{t.storyLabel}</span>
             <textarea
               value={content}
               onChange={(event) => setContent(event.target.value)}
               rows={5}
               maxLength={2000}
-              placeholder="Mis. Air panas stabil, tapi parkir motor sempit saat malam."
+              placeholder={t.storyPlaceholder}
               className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
 
           <p className="rounded-xl bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-            Menyimpan perubahan mengembalikan ulasan ini ke antrean tinjauan admin, dan selama
-            ditinjau ia tidak tampil di halaman kos. Ini disengaja: ulasan yang sudah lolos tinjauan
-            tidak boleh berubah isinya tanpa diperiksa lagi.
+            {t.queueNote}
           </p>
 
           <button
@@ -267,7 +263,7 @@ export default function UlasanUbahPage() {
             ) : (
               <Save className="size-4" aria-hidden="true" />
             )}
-            Simpan perubahan
+            {t.saveChanges}
           </button>
         </form>
       )}

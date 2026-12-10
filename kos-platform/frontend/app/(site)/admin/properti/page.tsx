@@ -12,6 +12,9 @@ import {
 } from '@/lib/admin'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Peninjauan properti oleh admin.
@@ -27,17 +30,20 @@ import { cn } from '@/lib/utils'
  * ditegakkan di dua tempat dengan sengaja.
  */
 
-const TAB: { label: string; status?: string }[] = [
-  { label: 'Menunggu tinjauan', status: 'UNDER_REVIEW' },
-  { label: 'Belum diajukan', status: 'PENDING' },
-  { label: 'Terverifikasi', status: 'VERIFIED' },
-  { label: 'Ditolak', status: 'REJECTED' },
-  { label: 'Ditangguhkan', status: 'SUSPENDED' },
-  { label: 'Semua' },
+const TAB_STATUS: (string | undefined)[] = [
+  'UNDER_REVIEW',
+  'PENDING',
+  'VERIFIED',
+  'REJECTED',
+  'SUSPENDED',
+  undefined,
 ]
 
 export default function AdminPropertiPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].adminProperti
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<PropertiAdmin[] | null>(null)
   const [siap, setSiap] = useState(false)
@@ -87,7 +93,7 @@ export default function AdminPropertiPage() {
       setMenolak(null)
       setCatatan('')
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Status verifikasi tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -105,12 +111,12 @@ export default function AdminPropertiPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk meninjau properti</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -119,12 +125,12 @@ export default function AdminPropertiPage() {
   if (!admin) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk admin</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.adminOnlyTitle}</h1>
         <Link
           href="/admin"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke panel admin
+          {t.backToAdminPanel}
         </Link>
       </div>
     )
@@ -133,10 +139,8 @@ export default function AdminPropertiPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Moderasi properti</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Properti yang diajukan pemilik menunggu keputusan Anda sebelum bisa terbit di pencarian.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t.desc}</p>
       </header>
 
       <div className="mt-6 flex flex-wrap gap-2">
@@ -168,11 +172,11 @@ export default function AdminPropertiPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar properti" description="Yang menunggu tinjauan tampil lebih dulu.">
+        <Panel title={t.panelTitle} description={t.panelDesc}>
           {daftar === null ? (
-            <EmptyRow>Daftar properti belum bisa dimuat. Pastikan server API berjalan.</EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>Tidak ada properti pada saringan ini.</EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -184,13 +188,16 @@ export default function AdminPropertiPage() {
                         {item.district}, {item.city} · {item.ownerName} ({item.ownerEmail})
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.totalRooms} kamar · didaftarkan {formatTanggal(item.createdAt)}
+                        {fill(t.roomsRegistered, {
+                          count: item.totalRooms,
+                          date: formatTanggal(item.createdAt, locale),
+                        })}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={item.verificationStatus} jenis="verifikasi" />
-                      <StatusBadge status={item.publicationStatus} jenis="publikasi" />
+                      <StatusBadge status={item.verificationStatus} jenis="verifikasi" locale={locale} />
+                      <StatusBadge status={item.publicationStatus} jenis="publikasi" locale={locale} />
                     </div>
                   </div>
 
@@ -199,7 +206,7 @@ export default function AdminPropertiPage() {
                       href={`/kos/${item.slug}`}
                       className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                     >
-                      Lihat halaman kos
+                      {t.viewKosPage}
                     </Link>
 
                     {item.verificationStatus !== 'VERIFIED' && (
@@ -208,7 +215,7 @@ export default function AdminPropertiPage() {
                         sibuk={sibuk === item.id}
                         utama
                       >
-                        Setujui
+                        {t.approve}
                       </Tombol>
                     )}
 
@@ -217,7 +224,7 @@ export default function AdminPropertiPage() {
                         onClick={() => tetapkan(item.id, 'UNDER_REVIEW')}
                         sibuk={sibuk === item.id}
                       >
-                        Mulai tinjau
+                        {t.startReview}
                       </Tombol>
                     )}
 
@@ -229,16 +236,16 @@ export default function AdminPropertiPage() {
                         }}
                         sibuk={sibuk === item.id}
                       >
-                        Tolak
+                        {t.reject}
                       </Tombol>
                     )}
 
                     {item.verificationStatus === 'VERIFIED' && (
                       <Tombol
-                        onClick={() => tetapkan(item.id, 'SUSPENDED', 'Ditangguhkan oleh admin')}
+                        onClick={() => tetapkan(item.id, 'SUSPENDED', panelDict.id.adminProperti.suspendedNote)}
                         sibuk={sibuk === item.id}
                       >
-                        Tangguhkan
+                        {t.suspend}
                       </Tombol>
                     )}
                   </div>
@@ -246,15 +253,13 @@ export default function AdminPropertiPage() {
                   {menolak === item.id && (
                     <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
                       <label className="block">
-                        <span className="text-xs font-medium">
-                          Alasan penolakan, minimal 10 karakter
-                        </span>
+                        <span className="text-xs font-medium">{t.rejectionReasonLabel}</span>
                         <textarea
                           value={catatan}
                           onChange={(event) => setCatatan(event.target.value)}
                           rows={3}
                           maxLength={1000}
-                          placeholder="Mis. Alamat belum lengkap dan belum ada foto fasad."
+                          placeholder={t.rejectionPlaceholder}
                           className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                       </label>
@@ -266,16 +271,14 @@ export default function AdminPropertiPage() {
                           utama
                           mati={catatan.trim().length < 10}
                         >
-                          Kirim penolakan
+                          {t.sendRejection}
                         </Tombol>
                         <Tombol onClick={() => setMenolak(null)} sibuk={false}>
-                          Batal
+                          {t.cancel}
                         </Tombol>
                       </div>
 
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Catatan ini dibaca pemiliknya, jadi tuliskan apa yang perlu diperbaiki.
-                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">{t.rejectionHint}</p>
                     </div>
                   )}
                 </li>

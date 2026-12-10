@@ -8,6 +8,9 @@ import { EmptyRow, Panel } from '@/components/dashboard/kit'
 import { fetchPercakapanList, type Percakapan, type DaftarPercakapan } from '@/lib/conversations'
 import { formatTanggalJam } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Kotak masuk percakapan.
@@ -22,6 +25,8 @@ import { cn } from '@/lib/utils'
  */
 export default function PesanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].pesanList
   const [daftar, setDaftar] = useState<DaftarPercakapan | null>(null)
   const [siap, setSiap] = useState(false)
 
@@ -58,16 +63,13 @@ export default function PesanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka pesan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Percakapan terikat ke akun yang mengirimnya, jadi riwayatnya hanya bisa dibuka setelah
-          masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -78,27 +80,23 @@ export default function PesanPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Pesan</h1>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {belumDibaca > 0
-            ? `${belumDibaca} pesan belum dibaca.`
+            ? fill(t.unreadCount, { count: belumDibaca })
             : user.role === 'TENANT'
-              ? 'Pertanyaan Anda tentang kos yang sedang Anda lihat, dan jawaban pemiliknya.'
-              : 'Pertanyaan calon penghuni tentang kos Anda.'}
+              ? t.tenantDesc
+              : t.ownerDesc}
         </p>
       </header>
 
       <div className="mt-6">
-        <Panel title="Percakapan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Percakapan belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.items.length === 0 ? (
             <EmptyRow>
-              {user.role === 'TENANT'
-                ? 'Belum ada percakapan. Buka halaman kos yang Anda minati dan kirim pertanyaan ke pemiliknya.'
-                : 'Belum ada calon penghuni yang mengirim pertanyaan.'}
+              {user.role === 'TENANT' ? t.emptyTenant : t.emptyOwner}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -125,7 +123,7 @@ export default function PesanPage() {
                           {item.lawanBicara}
                         </span>
                         <span className="shrink-0 text-[11px] text-muted-foreground">
-                          {formatTanggalJam(item.lastMessageAt)}
+                          {formatTanggalJam(item.lastMessageAt, locale)}
                         </span>
                       </span>
 
@@ -154,7 +152,7 @@ export default function PesanPage() {
 
       {daftar !== null && daftar.items.length > 0 && (
         <p className="mt-4 text-xs text-muted-foreground">
-          {daftar.meta.total} percakapan tersimpan.
+          {fill(t.savedCount, { count: daftar.meta.total })}
         </p>
       )}
     </div>

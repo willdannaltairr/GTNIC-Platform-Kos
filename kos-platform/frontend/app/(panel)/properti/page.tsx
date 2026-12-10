@@ -13,6 +13,9 @@ import {
 } from '@/lib/my-properties'
 import { formatRupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar properti milik pemilik yang sedang masuk.
@@ -28,6 +31,8 @@ import { cn } from '@/lib/utils'
  */
 export default function PropertiSayaPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].propertiList
   const [daftar, setDaftar] = useState<PropertiKelola[] | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -68,7 +73,7 @@ export default function PropertiSayaPage() {
     } catch (error) {
       // Pesan server menyebut sebabnya (mis. properti belum terverifikasi),
       // dan itu yang perlu dibaca pemiliknya.
-      setPesan(error instanceof Error ? error.message : 'Aksi tidak berhasil')
+      setPesan(error instanceof Error ? error.message : t.actionFailed)
     } finally {
       setSibuk(null)
     }
@@ -86,15 +91,13 @@ export default function PropertiSayaPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk mengelola properti</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Properti terikat ke akun pemiliknya, jadi daftarnya hanya bisa dibuka setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -106,10 +109,8 @@ export default function PropertiSayaPage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Properti saya</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Daftarkan kos, lengkapi isinya, lalu ajukan untuk ditinjau admin.
-          </p>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t.desc}</p>
         </div>
 
         {bolehKelola && (
@@ -118,14 +119,14 @@ export default function PropertiSayaPage() {
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
           >
             <Plus className="size-4" aria-hidden="true" />
-            Tambah properti
+            {t.addProperty}
           </Link>
         )}
       </header>
 
       {!bolehKelola && (
         <p className="mt-6 rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          Akun Anda terdaftar sebagai pencari kos. Pengelolaan properti tersedia untuk akun pemilik.
+          {t.tenantOnly}
         </p>
       )}
 
@@ -140,15 +141,11 @@ export default function PropertiSayaPage() {
 
       {bolehKelola && (
         <div className="mt-6">
-          <Panel title="Daftar properti" description="Terbaru lebih dulu.">
+          <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
             {daftar === null ? (
-              <EmptyRow>
-                Properti belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-              </EmptyRow>
+              <EmptyRow>{t.loadError}</EmptyRow>
             ) : daftar.length === 0 ? (
-              <EmptyRow>
-                Belum ada properti. Tekan Tambah properti untuk mendaftarkan kos pertama Anda.
-              </EmptyRow>
+              <EmptyRow>{t.empty}</EmptyRow>
             ) : (
               <ul className="divide-y divide-border">
                 {daftar.map((item) => (
@@ -162,22 +159,27 @@ export default function PropertiSayaPage() {
                           {item.name}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {item.district}, {item.city} · {item.availableRooms} dari{' '}
-                          {item.totalRooms} kamar tersedia
+                          {item.district}, {item.city} ·{' '}
+                          {fill(t.roomsAvailable, {
+                            available: item.availableRooms,
+                            total: item.totalRooms,
+                          })}
                           {item.minMonthlyPrice !== null
-                            ? ` · mulai ${formatRupiah(item.minMonthlyPrice)}`
+                            ? fill(t.fromPriceSuffix, {
+                                amount: formatRupiah(item.minMonthlyPrice, locale),
+                              })
                             : ''}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusBadge status={item.verificationStatus} jenis="verifikasi" />
-                        <StatusBadge status={item.publicationStatus} jenis="publikasi" />
+                        <StatusBadge status={item.verificationStatus} jenis="verifikasi" locale={locale} />
+                        <StatusBadge status={item.publicationStatus} jenis="publikasi" locale={locale} />
                       </div>
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Aksi href={`/properti/${item.id}`}>Kelola</Aksi>
+                      <Aksi href={`/properti/${item.id}`}>{t.manage}</Aksi>
 
                       {item.verificationStatus === 'PENDING' || item.verificationStatus === 'REJECTED' ? (
                         <Tombol
@@ -185,7 +187,7 @@ export default function PropertiSayaPage() {
                           sibuk={sibuk === item.id}
                           utama
                         >
-                          Ajukan verifikasi
+                          {t.submitVerification}
                         </Tombol>
                       ) : null}
 
@@ -198,7 +200,7 @@ export default function PropertiSayaPage() {
                             sibuk={sibuk === item.id}
                             utama
                           >
-                            Terbitkan
+                            {t.publish}
                           </Tombol>
                         )}
 
@@ -209,7 +211,7 @@ export default function PropertiSayaPage() {
                           }
                           sibuk={sibuk === item.id}
                         >
-                          Tarik dari daftar
+                          {t.unpublish}
                         </Tombol>
                       )}
                     </div>

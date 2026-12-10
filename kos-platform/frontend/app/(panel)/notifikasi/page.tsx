@@ -14,6 +14,9 @@ import {
 } from '@/lib/notifications'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Halaman notifikasi.
@@ -24,6 +27,8 @@ import { cn } from '@/lib/utils'
  */
 export default function NotifikasiPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].notifikasi
   const [daftar, setDaftar] = useState<Notifikasi[] | null>(null)
   const [belum, setBelum] = useState(0)
   const [sibuk, setSibuk] = useState(false)
@@ -88,15 +93,13 @@ export default function NotifikasiPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk melihat notifikasi</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pemberitahuan tentang booking, tagihan, dan perbaikan dikirim ke akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -106,9 +109,9 @@ export default function NotifikasiPage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Notifikasi</h1>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {belum > 0 ? `${belum} pemberitahuan belum dibaca.` : 'Semua pemberitahuan sudah dibaca.'}
+            {belum > 0 ? fill(t.unreadCount, { count: belum }) : t.allRead}
           </p>
         </div>
 
@@ -124,22 +127,17 @@ export default function NotifikasiPage() {
             ) : (
               <CheckCheck className="size-4" aria-hidden="true" />
             )}
-            Tandai semua dibaca
+            {t.markAllRead}
           </button>
         )}
       </header>
 
       <div className="mt-6">
-        <Panel title="Pemberitahuan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Notifikasi belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>
-              Belum ada pemberitahuan. Notifikasi muncul di sini saat booking, tagihan, atau laporan
-              perbaikan Anda berubah.
-            </EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -169,15 +167,15 @@ export default function NotifikasiPage() {
                       {item.message}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground/80">
-                      {formatTanggal(item.createdAt)}
+                      {formatTanggal(item.createdAt, locale)}
                     </p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => hapus(item)}
-                    aria-label="Hapus notifikasi"
-                    title="Hapus"
+                    aria-label={t.deleteAria}
+                    title={t.deleteTitle}
                     className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />

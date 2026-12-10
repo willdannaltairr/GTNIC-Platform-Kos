@@ -7,6 +7,9 @@ import { useSession } from '@/components/session/session-provider'
 import { EmptyRow, Panel, StatusBadge } from '@/components/dashboard/kit'
 import { deleteVisit, fetchVisits, updateVisit, type Kunjungan } from '@/lib/visits'
 import { formatTanggal } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar jadwal kunjungan.
@@ -20,6 +23,8 @@ import { formatTanggal } from '@/lib/format'
  */
 export default function KunjunganPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kunjunganList
   const [daftar, setDaftar] = useState<Kunjungan[] | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -58,7 +63,7 @@ export default function KunjunganPage() {
       await updateVisit(item.id, { status: statusBaru })
       await muat()
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Jadwal tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.scheduleUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -71,7 +76,7 @@ export default function KunjunganPage() {
     const berhasil = await deleteVisit(item.id)
 
     if (!berhasil) {
-      setPesan('Jadwal tidak bisa dihapus. Kunjungan yang sudah berlangsung hanya bisa ditandai selesai.')
+      setPesan(t.deleteFailed)
     }
 
     await muat()
@@ -90,15 +95,13 @@ export default function KunjunganPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk menjadwalkan kunjungan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Jadwal survei tersimpan di akun Anda, lengkap dengan daftar periksa saat datang.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -109,18 +112,16 @@ export default function KunjunganPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Jadwal kunjungan</h1>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {pemilik
-            ? 'Calon penghuni yang ingin melihat properti Anda.'
-            : 'Survei kos yang Anda jadwalkan. Buka detail untuk mengisi daftar periksa.'}
+          {pemilik ? t.ownerDesc : t.tenantDesc}
         </p>
         <Link
           href="/kunjungan/rencana"
           className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
         >
           <ListChecks className="size-4" aria-hidden="true" />
-          Rencana survei
+          {t.surveyPlan}
         </Link>
       </header>
 
@@ -134,15 +135,11 @@ export default function KunjunganPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Kunjungan" description="Jadwal terdekat lebih dulu.">
+        <Panel title={t.panelTitle} description={t.panelDesc}>
           {daftar === null ? (
-            <EmptyRow>
-              Jadwal belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>
-              Belum ada jadwal kunjungan. Buka detail kos untuk menjadwalkan survei.
-            </EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -157,8 +154,10 @@ export default function KunjunganPage() {
                       </Link>
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                         <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
-                        {formatTanggal(item.scheduledAt)}
-                        {item.roomNumber ? ` · kamar ${item.roomNumber}` : ''}
+                        {formatTanggal(item.scheduledAt, locale)}
+                        {item.roomNumber
+                          ? fill(t.roomSuffix, { room: item.roomNumber })
+                          : ''}
                         {pemilik ? ` · ${item.tenantName}` : ''}
                       </p>
                       {item.notes && (
@@ -168,7 +167,7 @@ export default function KunjunganPage() {
                       )}
                     </div>
 
-                    <StatusBadge status={item.status} jenis="kunjungan" />
+                    <StatusBadge status={item.status} jenis="kunjungan" locale={locale} />
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -176,7 +175,7 @@ export default function KunjunganPage() {
                       href={`/kunjungan/${item.id}`}
                       className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                     >
-                      Detail
+                      {t.detail}
                     </Link>
 
                     {item.status === 'SCHEDULED' && (
@@ -190,7 +189,7 @@ export default function KunjunganPage() {
                           {sibuk === item.id && (
                             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                           )}
-                          Tandai selesai
+                          {t.markComplete}
                         </button>
 
                         {!pemilik && (
@@ -200,7 +199,7 @@ export default function KunjunganPage() {
                             disabled={sibuk === item.id}
                             className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
                           >
-                            Batalkan
+                            {t.cancelVisit}
                           </button>
                         )}
                       </>

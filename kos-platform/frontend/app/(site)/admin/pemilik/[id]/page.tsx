@@ -14,6 +14,9 @@ import {
 } from '@/lib/owner-verification'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Satu pemilik beserta dokumennya, untuk diputuskan admin.
@@ -34,6 +37,8 @@ import { cn } from '@/lib/utils'
 export default function AdminPemilikDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].adminPemilikDetail
   const [data, setData] = useState<PemilikDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -79,15 +84,12 @@ export default function AdminPemilikDetailPage() {
       setCatatan('')
       setPesan({
         nada: 'sukses',
-        teks:
-          ke === 'VERIFIED'
-            ? 'Pemilik ditandai terverifikasi.'
-            : 'Pengajuan ditolak. Alasannya tersimpan dan terbaca pemiliknya.',
+        teks: ke === 'VERIFIED' ? t.ownerVerified : t.applicationRejected,
       })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Keputusan tidak tersimpan',
+        teks: error instanceof Error ? error.message : t.decisionNotSaved,
       })
     } finally {
       setSibuk(null)
@@ -106,12 +108,12 @@ export default function AdminPemilikDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk meninjau pemilik</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -120,12 +122,12 @@ export default function AdminPemilikDetailPage() {
   if (!admin) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk admin</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.adminOnlyTitle}</h1>
         <Link
           href="/admin"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke panel admin
+          {t.backToAdminPanel}
         </Link>
       </div>
     )
@@ -134,15 +136,13 @@ export default function AdminPemilikDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <EmptyRow>
-          Data pemilik tidak ditemukan. Pastikan tautannya benar, lalu kembali ke daftar pemilik.
-        </EmptyRow>
+        <EmptyRow>{t.notFound}</EmptyRow>
         <div className="mt-4 text-center">
           <Link
             href="/admin/pemilik"
             className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
           >
-            Daftar pemilik
+            {t.ownerList}
           </Link>
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function AdminPemilikDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar pemilik
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
@@ -168,15 +168,15 @@ export default function AdminPemilikDetailPage() {
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.fullName}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{data.email}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {data.phoneNumber ?? 'Nomor telepon belum diisi'}
-            {data.businessName ? ` · ${data.businessName}` : ''} · mendaftar{' '}
-            {formatTanggal(data.createdAt)}
+            {data.phoneNumber ?? t.phoneNotFilled}
+            {data.businessName ? ` · ${data.businessName}` : ''} ·{' '}
+            {fill(t.registeredOn, { date: formatTanggal(data.createdAt, locale) })}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={data.status} jenis="pemilik" />
-          <StatusBadge status={data.accountStatus} jenis="akun" />
+          <StatusBadge status={data.status} jenis="pemilik" locale={locale} />
+          <StatusBadge status={data.accountStatus} jenis="akun" locale={locale} />
         </div>
       </header>
 
@@ -196,18 +196,18 @@ export default function AdminPemilikDetailPage() {
 
       {kurang.length > 0 && (
         <p className="mt-5 rounded-xl bg-amber-50 px-4 py-2.5 text-sm leading-relaxed text-amber-800 ring-1 ring-amber-200">
-          Dokumen wajib belum lengkap: {kurang.map((jenis) => jenis.label).join(', ')}. Pengajuan
-          seperti ini tidak bisa diputuskan.
+          {fill(t.missingDocs, {
+            list: kurang
+              .map((jenis) => panelDict[locale].verifikasi.docTypes[jenis.value].label)
+              .join(', '),
+          })}
         </p>
       )}
 
       <div className="mt-6">
-        <Panel
-          title="Dokumen"
-          description="Tautan dokumen berlaku sekitar lima menit, lalu harus dimuat ulang dari halaman ini."
-        >
+        <Panel title={t.documentsTitle} description={t.documentsDesc}>
           {data.documents.length === 0 ? (
-            <EmptyRow>Pemilik ini belum mengunggah dokumen apa pun.</EmptyRow>
+            <EmptyRow>{t.documentsEmpty}</EmptyRow>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {data.documents.map((doc) => (
@@ -216,10 +216,10 @@ export default function AdminPemilikDetailPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{doc.label}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Diunggah {formatTanggal(doc.createdAt)}
+                        {fill(t.uploadedOn, { date: formatTanggal(doc.createdAt, locale) })}
                       </p>
                     </div>
-                    <StatusBadge status={doc.verificationStatus} jenis="dokumen" />
+                    <StatusBadge status={doc.verificationStatus} jenis="dokumen" locale={locale} />
                   </div>
 
                   {doc.rejectionReason && (
@@ -236,15 +236,14 @@ export default function AdminPemilikDetailPage() {
                         rel="noreferrer"
                         className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                       >
-                        Buka dokumen
+                        {t.openDocument}
                       </a>
                     ) : (
                       /* Dokumen ada barisnya tetapi tautannya gagal dibuat:
                          yang perlu diketahui admin adalah hal itu, bukan gambar
                          rusak yang membuatnya menebak-nebak. */
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        Tautan dokumen tidak bisa dibuat. Muat ulang halaman, dan bila tetap
-                        begitu, penyimpanan berkas belum dikonfigurasi di server.
+                        {t.documentLinkFailed}
                       </p>
                     )}
                   </div>
@@ -256,14 +255,11 @@ export default function AdminPemilikDetailPage() {
       </div>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-sm font-semibold tracking-tight">Keputusan</h2>
+        <h2 className="text-sm font-semibold tracking-tight">{t.decisionTitle}</h2>
 
         {bisaPutuskan ? (
           <>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Pastikan nama dan wajah pada dokumen cocok, KTP-nya masih berlaku, dan swafotonya
-              orang yang sama dengan pemilik akun ini.
-            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.decisionGuide}</p>
 
             <div className="mt-4 flex flex-wrap gap-2">
               <button
@@ -275,7 +271,7 @@ export default function AdminPemilikDetailPage() {
                 {sibuk === 'VERIFIED' && (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 )}
-                Setujui verifikasi
+                {t.approveVerification}
               </button>
 
               <button
@@ -287,20 +283,20 @@ export default function AdminPemilikDetailPage() {
                 disabled={sibuk !== null || kurang.length > 0}
                 className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
               >
-                Tolak pengajuan
+                {t.rejectApplication}
               </button>
             </div>
 
             {menolak && (
               <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3">
                 <label className="block">
-                  <span className="text-xs font-medium">Alasan penolakan, minimal 10 karakter</span>
+                  <span className="text-xs font-medium">{t.rejectionReasonLabel}</span>
                   <textarea
                     value={catatan}
                     onChange={(event) => setCatatan(event.target.value)}
                     rows={3}
                     maxLength={1000}
-                    placeholder="Mis. Foto KTP buram, bagian nomor induk tidak terbaca."
+                    placeholder={t.rejectionPlaceholder}
                     className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </label>
@@ -315,30 +311,28 @@ export default function AdminPemilikDetailPage() {
                     {sibuk === 'REJECTED' && (
                       <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                     )}
-                    Kirim penolakan
+                    {t.sendRejection}
                   </button>
                   <button
                     type="button"
                     onClick={() => setMenolak(false)}
                     className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                   >
-                    Batal
+                    {t.cancel}
                   </button>
                 </div>
 
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Catatan ini dibaca pemiliknya, jadi tuliskan dokumen mana yang perlu diperbaiki.
-                </p>
+                <p className="mt-2 text-xs text-muted-foreground">{t.rejectionHint}</p>
               </div>
             )}
           </>
         ) : (
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {data.status === 'VERIFIED'
-              ? `Pemilik ini sudah terverifikasi sejak ${formatTanggal(data.verifiedAt)}.`
+              ? fill(t.alreadyVerifiedSince, { date: formatTanggal(data.verifiedAt, locale) })
               : data.status === 'NOT_SUBMITTED'
-                ? 'Pemilik ini belum mengirim pengajuan, jadi belum ada yang bisa diputuskan.'
-                : 'Pengajuan ini sudah diputuskan. Pemiliknya bisa mengirim ulang setelah mengganti dokumen.'}
+                ? t.notSubmitted
+                : t.alreadyDecided}
           </p>
         )}
       </section>

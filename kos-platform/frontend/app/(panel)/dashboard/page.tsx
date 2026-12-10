@@ -32,14 +32,14 @@ import {
   StatusBadge,
 } from '@/components/dashboard/kit'
 import { formatRupiah, formatRupiahRingkas, formatTanggal } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, type Locale } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
-/** Nama bulan pendek untuk sumbu grafik: "2026-11" menjadi "Nov". */
-const NAMA_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-
-const labelBulan = (bulan: string): string => {
+const labelBulan = (bulan: string, locale: Locale): string => {
   const bagian = bulan.split('-')
   const indeks = Number(bagian[1]) - 1
-  return NAMA_BULAN[indeks] ?? bulan
+  return panelDict[locale].calendar.monthsShort[indeks] ?? bulan
 }
 
 /**
@@ -76,16 +76,21 @@ const IKON_NOTIFIKASI: Record<string, LucideIcon> = {
 const progresKontrak = (
   mulai: string | null,
   selesai: string | null,
+  locale: Locale,
 ): { nilai: number; teks: string } => {
-  if (!mulai) return { nilai: 0, teks: 'Tanggal mulai belum ditetapkan' }
+  const teksProgres = panelDict[locale].dashboard.contractProgress
+  if (!mulai) return { nilai: 0, teks: teksProgres.startNotSet }
 
   const awal = new Date(mulai)
   const sekarang = new Date()
 
   if (!selesai) {
     return awal > sekarang
-      ? { nilai: 0, teks: `Mulai ${formatTanggal(mulai)}` }
-      : { nilai: 0, teks: `Berjalan sejak ${formatTanggal(mulai)}, selesai belum ditetapkan` }
+      ? { nilai: 0, teks: fill(teksProgres.startsOn, { date: formatTanggal(mulai, locale) }) }
+      : {
+          nilai: 0,
+          teks: fill(teksProgres.runningSince, { date: formatTanggal(mulai, locale) }),
+        }
   }
 
   const akhir = new Date(selesai)
@@ -97,7 +102,7 @@ const progresKontrak = (
 
   return {
     nilai: (jalan / total) * 100,
-    teks: `${jalan} dari ${total} bulan`,
+    teks: fill(teksProgres.monthsOf, { done: jalan, total }),
   }
 }
 
@@ -116,6 +121,8 @@ const progresKontrak = (
  */
 export default function DashboardPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboard
   const [tenant, setTenant] = useState<DashboardTenant | null>(null)
   const [owner, setOwner] = useState<DashboardOwner | null>(null)
   const [keuangan, setKeuangan] = useState<RingkasanKeuangan | null>(null)
@@ -188,16 +195,14 @@ export default function DashboardPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-24 text-center sm:px-6">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Masuk untuk membuka panel
+          {t.signInTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Panel berisi sewa, tagihan, dan permintaan perbaikan milik akun Anda.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -228,12 +233,10 @@ function TampilanPemilik({
   keuangan: RingkasanKeuangan | null
   aktivitas: Notifikasi[]
 }) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboard
   if (!data) {
-    return (
-      <EmptyRow>
-        Panel belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang halaman.
-      </EmptyRow>
-    )
+    return <EmptyRow>{t.loadError}</EmptyRow>
   }
 
   const r = data.ringkasan
@@ -241,7 +244,7 @@ function TampilanPemilik({
 
   const titikGrafik =
     keuangan?.bulanan.map((bulan) => ({
-      label: labelBulan(bulan.bulan),
+      label: labelBulan(bulan.bulan, locale),
       utama: bulan.pemasukan,
       pembanding: bulan.pengeluaran,
     })) ?? []
@@ -250,52 +253,53 @@ function TampilanPemilik({
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatKartu
-          label="Properti"
+          label={t.owner.properties}
           value={r.properti}
-          hint={`${r.propertiTerverifikasi} sudah terverifikasi`}
+          hint={fill(t.owner.verifiedHint, { count: r.propertiTerverifikasi })}
           icon={Building2}
         />
         <StatKartu
-          label="Kamar terisi"
+          label={t.owner.roomsOccupied}
           value={`${r.kamarTerisi}/${r.kamar}`}
-          hint={`${terisi}% terisi, ${r.kamarTersedia} kamar kosong`}
+          hint={fill(t.owner.occupiedHint, { pct: terisi, vacant: r.kamarTersedia })}
           icon={DoorOpen}
         />
         <StatKartu
-          label="Tagihan belum dibayar"
+          label={t.owner.unpaidBills}
           value={r.tagihanBelumDibayar}
           hint={
             r.totalTagihanBelumDibayar > 0
-              ? `${formatRupiah(r.totalTagihanBelumDibayar)} belum masuk`
-              : 'Tidak ada tunggakan'
+              ? fill(t.owner.unpaidHint, { amount: formatRupiah(r.totalTagihanBelumDibayar, locale) })
+              : t.owner.noArrears
           }
           icon={Receipt}
         />
         <StatKartu
-          label="Pendapatan bulan ini"
+          label={t.owner.incomeThisMonth}
           value={formatRupiahRingkas(r.pendapatanBulanIni)}
-          hint="Dari tagihan yang sudah lunas"
+          hint={t.owner.incomeHint}
           icon={HandCoins}
         />
       </div>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold tracking-tight">Uang masuk dan keluar</h2>
-          <p className="text-xs text-muted-foreground">Enam bulan terakhir</p>
+          <h2 className="text-base font-semibold tracking-tight">{t.owner.cashTitle}</h2>
+          <p className="text-xs text-muted-foreground">{t.owner.lastSixMonths}</p>
         </div>
 
         {titikGrafik.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            Ringkasan keuangan belum bisa dimuat, jadi grafiknya belum bisa digambar.
+            {t.owner.chartEmpty}
           </p>
         ) : (
           <div className="mt-4">
             <GrafikArea
               titik={titikGrafik}
-              labelUtama="Pemasukan"
-              labelPembanding="Pengeluaran"
+              labelUtama={t.owner.income}
+              labelPembanding={t.owner.expense}
               format={formatRupiahRingkas}
+              locale={locale}
             />
           </div>
         )}
@@ -303,16 +307,14 @@ function TampilanPemilik({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="text-base font-semibold tracking-tight">Kamar terisi per properti</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t.owner.roomsPerProperty}</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Berapa banyak kamar yang sudah berpenghuni di tiap kos Anda.
+            {t.owner.roomsPerPropertyDesc}
           </p>
 
           <div className="mt-5 flex flex-col gap-5">
             {data.properti.length === 0 ? (
-              <EmptyRow>
-                Belum ada properti. Properti muncul di sini setelah Anda mendaftarkannya.
-              </EmptyRow>
+              <EmptyRow>{t.owner.noProperties}</EmptyRow>
             ) : (
               data.properti.slice(0, 6).map((properti) => (
                 <ProgresBar
@@ -326,8 +328,11 @@ function TampilanPemilik({
                   }
                   teks={
                     properti.totalRooms > 0
-                      ? `${properti.occupiedRooms}/${properti.totalRooms} kamar`
-                      : 'Belum ada kamar'
+                      ? fill(t.owner.roomsCount, {
+                          occupied: properti.occupiedRooms,
+                          total: properti.totalRooms,
+                        })
+                      : t.owner.noRooms
                   }
                 />
               ))
@@ -338,7 +343,7 @@ function TampilanPemilik({
             href="/dashboard/kamar"
             className="mt-5 inline-flex text-sm font-medium text-primary transition-colors hover:text-primary-strong"
           >
-            Lihat status bayar tiap kamar
+            {t.owner.viewRoomPaymentStatus}
           </Link>
         </section>
 
@@ -358,12 +363,10 @@ function TampilanPenghuni({
   aktivitas: Notifikasi[]
   namaDepan: string
 }) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboard
   if (!data) {
-    return (
-      <EmptyRow>
-        Panel belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang halaman.
-      </EmptyRow>
-    )
+    return <EmptyRow>{t.loadError}</EmptyRow>
   }
 
   const r = data.ringkasan
@@ -371,53 +374,55 @@ function TampilanPenghuni({
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatKartu label="Sewa aktif" value={r.sewaAktif} hint="Kontrak yang sedang berjalan" icon={DoorOpen} />
+        <StatKartu label={t.tenant.activeLease} value={r.sewaAktif} hint={t.tenant.activeLeaseHint} icon={DoorOpen} />
         <StatKartu
-          label="Booking menunggu"
+          label={t.tenant.pendingBookings}
           value={r.bookingMenunggu}
-          hint="Menunggu keputusan pemilik"
+          hint={t.tenant.pendingBookingsHint}
           icon={ClipboardList}
         />
         <StatKartu
-          label="Tagihan belum dibayar"
+          label={t.tenant.unpaidBills}
           value={r.tagihanBelumDibayar}
           hint={
             r.totalTagihanBelumDibayar > 0
-              ? `${formatRupiah(r.totalTagihanBelumDibayar)} perlu dibayar`
-              : 'Tidak ada tagihan'
+              ? fill(t.tenant.unpaidHint, { amount: formatRupiah(r.totalTagihanBelumDibayar, locale) })
+              : t.tenant.noBills
           }
           icon={Receipt}
         />
         <StatKartu
-          label="Perbaikan terbuka"
+          label={t.tenant.openRepairs}
           value={r.perbaikanTerbuka}
-          hint="Laporan Anda yang belum selesai"
+          hint={t.tenant.openRepairsHint}
           icon={Wrench}
         />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="text-base font-semibold tracking-tight">Progres sewa Anda</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t.tenant.leaseProgress}</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Berjalan sejak tanggal masuk sampai akhir masa sewa.
+            {t.tenant.leaseProgressDesc}
           </p>
 
           <div className="mt-5 flex flex-col gap-5">
             {data.sewa.length === 0 ? (
-              <EmptyRow>
-                Belum ada sewa aktif, {namaDepan}. Kontrak muncul di sini setelah pemilik
-                menyetujui booking Anda.
-              </EmptyRow>
+              <EmptyRow>{fill(t.tenant.noActiveLease, { name: namaDepan })}</EmptyRow>
             ) : (
               data.sewa.map((item) => {
-                const progres = progresKontrak(item.startDate, item.endDate)
+                const progres = progresKontrak(item.startDate, item.endDate, locale)
 
                 return (
                   <ProgresBar
                     key={item.id}
-                    label={`${item.propertyName}, kamar ${item.roomNumber}`}
-                    keterangan={`${formatRupiah(item.monthlyRent)} per bulan`}
+                    label={fill(t.tenant.roomLine, {
+                      property: item.propertyName,
+                      room: item.roomNumber,
+                    })}
+                    keterangan={fill(t.tenant.perMonth, {
+                      amount: formatRupiah(item.monthlyRent, locale),
+                    })}
                     nilai={progres.nilai}
                     teks={progres.teks}
                   />
@@ -429,15 +434,15 @@ function TampilanPenghuni({
 
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold tracking-tight">Tagihan menunggu</h2>
+            <h2 className="text-base font-semibold tracking-tight">{t.tenant.pendingBills}</h2>
             <Link href="/tagihan" className="text-xs font-medium text-primary hover:text-primary-strong">
-              Semua tagihan
+              {t.tenant.allBills}
             </Link>
           </div>
 
           <div className="mt-4">
             {data.tagihan.length === 0 ? (
-              <EmptyRow>Tidak ada tagihan yang menunggu pembayaran.</EmptyRow>
+              <EmptyRow>{t.tenant.noPendingBills}</EmptyRow>
             ) : (
               <ul className="divide-y divide-border">
                 {data.tagihan.slice(0, 4).map((item) => (
@@ -445,16 +450,19 @@ function TampilanPenghuni({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{item.invoiceNumber}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.propertyName}, kamar {item.roomNumber} · jatuh tempo{' '}
-                        {formatTanggal(item.dueDate)}
+                        {fill(t.tenant.billLine, {
+                          property: item.propertyName,
+                          room: item.roomNumber,
+                          date: formatTanggal(item.dueDate, locale),
+                        })}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span className="text-sm font-semibold tabular-nums">
-                        {formatRupiah(item.totalAmount)}
+                        {formatRupiah(item.totalAmount, locale)}
                       </span>
-                      <StatusBadge status={item.status} jenis="invoice" />
+                      <StatusBadge status={item.status} jenis="invoice" locale={locale} />
                     </div>
                   </li>
                 ))}
@@ -473,18 +481,20 @@ function TampilanPenghuni({
 
 /** Kartu aktivitas terbaru dari notifikasi akun. */
 function Aktivitas({ items }: { items: Notifikasi[] }) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboard
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight">Aktivitas terbaru</h2>
+        <h2 className="text-base font-semibold tracking-tight">{t.activity.title}</h2>
         <Link href="/notifikasi" className="text-xs font-medium text-primary hover:text-primary-strong">
-          Semua notifikasi
+          {t.activity.allNotifications}
         </Link>
       </div>
 
       {items.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          Belum ada aktivitas. Pemberitahuan booking, tagihan, dan laporan akan muncul di sini.
+          {t.activity.empty}
         </p>
       ) : (
         <ol className="mt-5 flex flex-col gap-4">
@@ -493,7 +503,7 @@ function Aktivitas({ items }: { items: Notifikasi[] }) {
               key={item.id}
               judul={item.title}
               pesan={item.message}
-              waktu={formatTanggal(item.createdAt)}
+              waktu={formatTanggal(item.createdAt, locale)}
               icon={IKON_NOTIFIKASI[item.type] ?? Bell}
               belumDibaca={!item.isRead}
             />

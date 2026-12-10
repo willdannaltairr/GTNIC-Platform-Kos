@@ -8,6 +8,9 @@ import { EmptyRow, Panel, StatusBadge } from '@/components/dashboard/kit'
 import { fetchPemilikAdmin, type PemilikAdmin } from '@/lib/owner-verification'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Verifikasi pemilik kos di panel admin.
@@ -22,16 +25,19 @@ import { cn } from '@/lib/utils'
  * antara halaman pertama dan halaman berikutnya.
  */
 
-const TAB: { label: string; status?: string }[] = [
-  { label: 'Menunggu tinjauan', status: 'UNDER_REVIEW' },
-  { label: 'Ditolak', status: 'REJECTED' },
-  { label: 'Belum diajukan', status: 'NOT_SUBMITTED' },
-  { label: 'Terverifikasi', status: 'VERIFIED' },
-  { label: 'Semua' },
+const TAB_STATUS: (string | undefined)[] = [
+  'UNDER_REVIEW',
+  'REJECTED',
+  'NOT_SUBMITTED',
+  'VERIFIED',
+  undefined,
 ]
 
 export default function AdminPemilikPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].adminPemilik
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [cari, setCari] = useState('')
   const [kataKunci, setKataKunci] = useState('')
@@ -80,12 +86,12 @@ export default function AdminPemilikPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk meninjau pemilik</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -94,12 +100,12 @@ export default function AdminPemilikPage() {
   if (!admin) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk admin</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.adminOnlyTitle}</h1>
         <Link
           href="/admin"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke panel admin
+          {t.backToAdminPanel}
         </Link>
       </div>
     )
@@ -108,10 +114,8 @@ export default function AdminPemilikPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Verifikasi pemilik</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Dokumen identitas pemilik kos yang mengajukan verifikasi, menunggu keputusan Anda.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t.desc}</p>
       </header>
 
       <div className="mt-6 flex flex-wrap gap-2">
@@ -142,11 +146,11 @@ export default function AdminPemilikPage() {
       >
         <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 sm:max-w-sm">
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only">Cari nama atau email pemilik</span>
+          <span className="sr-only">{t.searchSr}</span>
           <input
             value={cari}
             onChange={(event) => setCari(event.target.value)}
-            placeholder="Nama atau email pemilik..."
+            placeholder={t.searchPlaceholder}
             className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </label>
@@ -154,16 +158,16 @@ export default function AdminPemilikPage() {
           type="submit"
           className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Cari
+          {t.searchButton}
         </button>
       </form>
 
       <div className="mt-6">
-        <Panel title="Daftar pemilik" description="Yang menunggu keputusan tampil lebih dulu.">
+        <Panel title={t.panelTitle} description={t.panelDesc}>
           {daftar === null ? (
-            <EmptyRow>Daftar pemilik belum bisa dimuat. Pastikan server API berjalan.</EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>Tidak ada pemilik pada saringan ini.</EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -173,18 +177,18 @@ export default function AdminPemilikPage() {
                       <p className="text-sm font-semibold">{item.fullName}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{item.email}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.totalDocuments} dokumen
+                        {fill(t.documentsCount, { count: item.totalDocuments })}
                         {item.businessName ? ` · ${item.businessName}` : ''}
                         {item.phoneNumber ? ` · ${item.phoneNumber}` : ''}
                       </p>
                       {item.verifiedAt && (
                         <p className="mt-0.5 text-xs text-muted-foreground/80">
-                          Terverifikasi {formatTanggal(item.verifiedAt)}
+                          {fill(t.verifiedOn, { date: formatTanggal(item.verifiedAt, locale) })}
                         </p>
                       )}
                     </div>
 
-                    <StatusBadge status={item.status} jenis="pemilik" />
+                    <StatusBadge status={item.status} jenis="pemilik" locale={locale} />
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -192,7 +196,7 @@ export default function AdminPemilikPage() {
                       href={`/admin/pemilik/${item.id}`}
                       className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                     >
-                      Periksa dokumen
+                      {t.inspectDocuments}
                     </Link>
                   </div>
                 </li>
@@ -209,7 +213,7 @@ export default function AdminPemilikPage() {
           className="inline-flex items-center gap-1.5 font-medium text-primary hover:text-primary-strong"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
-          Muat ulang daftar
+          {t.reloadList}
         </button>
       </p>
     </div>

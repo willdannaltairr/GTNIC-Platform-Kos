@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/session/session-provider'
+import { useLanguage } from '@/components/language/language-provider'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Gerbang halaman aplikasi.
@@ -38,6 +40,8 @@ import { useSession } from '@/components/session/session-provider'
  */
 export function PenjagaSesi({ children }: { children: React.ReactNode }) {
   const { status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].session
   const router = useRouter()
 
   /** Sesi pernah terbaca aktif di halaman ini, jadi tamunya bukan tamu baru. */
@@ -75,7 +79,7 @@ export function PenjagaSesi({ children }: { children: React.ReactNode }) {
         aria-busy="true"
         className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
       >
-        <span className="sr-only">Memeriksa sesi Anda</span>
+        <span className="sr-only">{t.checking}</span>
         <div className="h-8 w-64 animate-pulse rounded bg-muted" />
         <div className="mt-8 h-64 animate-pulse rounded-2xl bg-muted" />
       </div>

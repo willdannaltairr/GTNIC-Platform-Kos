@@ -17,6 +17,9 @@ import {
 } from '@/lib/owner-verification'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Verifikasi pemilik kos.
@@ -37,6 +40,8 @@ import { cn } from '@/lib/utils'
  */
 export default function VerifikasiPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].verifikasi
   const [data, setData] = useState<VerifikasiPemilik | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -78,7 +83,7 @@ export default function VerifikasiPage() {
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Perubahan tidak tersimpan',
+        teks: error instanceof Error ? error.message : t.changeNotSaved,
       })
     } finally {
       setSibuk(null)
@@ -97,15 +102,13 @@ export default function VerifikasiPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk memverifikasi akun</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Verifikasi pemilik berisi dokumen identitas, jadi hanya bisa dibuka oleh pemilik akunnya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -114,16 +117,13 @@ export default function VerifikasiPage() {
   if (user.role !== 'OWNER') {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk pemilik kos</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Verifikasi identitas pemilik dipakai untuk menerbitkan kos. Akun Anda terdaftar sebagai
-          pencari kos.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.ownerOnlyTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.ownerOnlyText}</p>
         <Link
           href="/dashboard"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke dashboard
+          {t.backToDashboard}
         </Link>
       </div>
     )
@@ -132,9 +132,7 @@ export default function VerifikasiPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <EmptyRow>
-          Status verifikasi belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-        </EmptyRow>
+        <EmptyRow>{t.loadError}</EmptyRow>
       </div>
     )
   }
@@ -148,36 +146,30 @@ export default function VerifikasiPage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Verifikasi pemilik</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Dokumen identitas dipakai untuk memastikan kos yang Anda daftarkan benar milik Anda.
-            Hanya admin platform yang bisa membukanya.
-          </p>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
         </div>
 
-        <StatusBadge status={data.status} jenis="pemilik" />
+        <StatusBadge status={data.status} jenis="pemilik" locale={locale} />
       </header>
 
       {data.status === 'VERIFIED' && (
         <p className="mt-5 rounded-2xl bg-emerald-50 px-4 py-3 text-sm leading-relaxed text-emerald-800 ring-1 ring-emerald-200">
-          Akun Anda terverifikasi sejak {formatTanggal(data.verifiedAt)}. Properti yang sudah lolos
-          moderasi bisa langsung diterbitkan.
+          {fill(t.verifiedNotice, { date: formatTanggal(data.verifiedAt, locale) })}
         </p>
       )}
 
       {data.status === 'UNDER_REVIEW' && (
         <p className="mt-5 rounded-2xl bg-sky-50 px-4 py-3 text-sm leading-relaxed text-sky-800 ring-1 ring-sky-200">
-          Pengajuan Anda sedang ditinjau admin. Dokumen tidak bisa diganti sampai keputusannya keluar.
+          {t.underReviewNotice}
         </p>
       )}
 
       {data.status === 'REJECTED' && data.rejectionReason && (
         <div className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 ring-1 ring-rose-200">
-          <p className="text-sm font-semibold text-rose-800">Pengajuan sebelumnya ditolak</p>
+          <p className="text-sm font-semibold text-rose-800">{t.rejectedTitle}</p>
           <p className="mt-1 text-sm leading-relaxed text-rose-700">{data.rejectionReason}</p>
-          <p className="mt-2 text-xs leading-relaxed text-rose-700/80">
-            Ganti dokumen yang dimaksud di bawah, lalu kirim ulang pengajuannya.
-          </p>
+          <p className="mt-2 text-xs leading-relaxed text-rose-700/80">{t.rejectedHint}</p>
         </div>
       )}
 
@@ -196,10 +188,7 @@ export default function VerifikasiPage() {
       )}
 
       <div className="mt-6">
-        <Panel
-          title="Dokumen"
-          description="Format JPEG, PNG, atau WebP, maksimal 8 MB per berkas. Data pada foto harus terbaca."
-        >
+        <Panel title={t.documentsTitle} description={t.documentsDesc}>
           <ul className="divide-y divide-border">
             {JENIS_DOKUMEN.map((jenis) => {
               const dokumen = data.documents.find((doc) => doc.documentType === jenis.value)
@@ -209,33 +198,35 @@ export default function VerifikasiPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">
-                        {jenis.label}
+                        {t.docTypes[jenis.value].label}
                         {jenis.wajib ? (
                           <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.1em] text-rose-600">
-                            wajib
+                            {t.required}
                           </span>
                         ) : (
                           <span className="ml-2 text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                            opsional
+                            {t.optional}
                           </span>
                         )}
                       </p>
                       <p className="mt-0.5 max-w-prose text-xs leading-relaxed text-muted-foreground">
-                        {jenis.hint}
+                        {t.docTypes[jenis.value].hint}
                       </p>
                       {dokumen?.createdAt && (
                         <p className="mt-1 text-xs text-muted-foreground/80">
-                          Diunggah {formatTanggal(dokumen.createdAt)}
-                          {dokumen.rejectionReason ? `, ditolak: ${dokumen.rejectionReason}` : ''}
+                          {fill(t.uploadedOn, { date: formatTanggal(dokumen.createdAt, locale) })}
+                          {dokumen.rejectionReason
+                            ? fill(t.rejectedReasonSuffix, { reason: dokumen.rejectionReason })
+                            : ''}
                         </p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       {dokumen ? (
-                        <StatusBadge status={dokumen.verificationStatus} jenis="dokumen" />
+                        <StatusBadge status={dokumen.verificationStatus} jenis="dokumen" locale={locale} />
                       ) : (
-                        <span className="text-xs text-muted-foreground">Belum ada</span>
+                        <span className="text-xs text-muted-foreground">{t.notYet}</span>
                       )}
                     </div>
                   </div>
@@ -249,20 +240,20 @@ export default function VerifikasiPage() {
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                       >
                         <ImageIcon className="size-3.5" aria-hidden="true" />
-                        Lihat dokumen
+                        {t.viewDocument}
                       </a>
                     )}
 
                     {!terkunci && (
                       <UnggahBerkas
                         jenis={jenis.value as JenisDokumen}
-                        label={dokumen ? 'Ganti berkas' : 'Unggah berkas'}
+                        label={dokumen ? t.replaceFile : t.uploadFile}
                         sibuk={sibuk === `unggah-${jenis.value}`}
                         onPilih={(file) =>
                           jalankan(
                             `unggah-${jenis.value}`,
                             () => unggahDokumen(jenis.value as JenisDokumen, file),
-                            `${jenis.label} tersimpan.`,
+                            fill(t.documentSaved, { label: t.docTypes[jenis.value].label }),
                           )
                         }
                       />
@@ -275,7 +266,7 @@ export default function VerifikasiPage() {
                           jalankan(
                             `hapus-${jenis.value}`,
                             () => hapusDokumen(dokumen.id),
-                            `${jenis.label} dihapus.`,
+                            fill(t.documentDeleted, { label: t.docTypes[jenis.value].label }),
                           )
                         }
                         disabled={sibuk !== null}
@@ -286,7 +277,7 @@ export default function VerifikasiPage() {
                         ) : (
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         )}
-                        Hapus
+                        {t.deleteLabel}
                       </button>
                     )}
                   </div>
@@ -299,11 +290,13 @@ export default function VerifikasiPage() {
 
       {bolehKirim && (
         <section className="mt-6 rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold tracking-tight">Kirim pengajuan</h2>
+          <h2 className="text-sm font-semibold tracking-tight">{t.submitTitle}</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {kurang.length === 0
-              ? 'Dokumen wajib sudah lengkap. Setelah dikirim, admin meninjau dan memberi keputusan.'
-              : `Lengkapi dulu: ${kurang.map((jenis) => jenis.label).join(', ')}.`}
+              ? t.submitReady
+              : fill(t.submitMissing, {
+                  list: kurang.map((jenis) => t.docTypes[jenis.value].label).join(', '),
+                })}
           </p>
 
           <button
@@ -312,23 +305,19 @@ export default function VerifikasiPage() {
               jalankan(
                 'kirim',
                 kirimPengajuanVerifikasi,
-                'Pengajuan terkirim. Keputusannya muncul di halaman ini.',
+                t.submittedSuccess,
               )
             }
             disabled={kurang.length > 0 || sibuk !== null}
             className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
           >
             {sibuk === 'kirim' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {sibuk === 'kirim' ? 'Mengirim...' : 'Kirim untuk ditinjau'}
+            {sibuk === 'kirim' ? t.sending : t.submitForReview}
           </button>
         </section>
       )}
 
-      <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
-        Dokumen disimpan di penyimpanan privat dan hanya dibuka lewat tautan bertanda tangan yang
-        berlaku beberapa menit. Setelah verifikasi selesai, dokumennya tidak dipakai lagi untuk hal
-        lain.
-      </p>
+      <p className="mt-6 text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
     </div>
   )
 }
@@ -352,6 +341,8 @@ function UnggahBerkas({
   sibuk: boolean
   onPilih: (file: File) => void
 }) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].verifikasi
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
@@ -381,8 +372,8 @@ function UnggahBerkas({
         ) : (
           <Upload className="size-3.5" aria-hidden="true" />
         )}
-        {sibuk ? 'Mengunggah...' : label}
-        <span className="sr-only">{`, jenis dokumen ${jenis}`}</span>
+        {sibuk ? t.uploading : label}
+        <span className="sr-only">{fill(t.srDocumentType, { type: jenis })}</span>
       </button>
     </>
   )

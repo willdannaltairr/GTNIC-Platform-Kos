@@ -27,6 +27,8 @@ import {
 import { Logo } from '@/components/landing/logo'
 import { NotificationBell } from '@/components/notifications/notification-bell'
 import { useSession } from '@/components/session/session-provider'
+import { useLanguage } from '@/components/language/language-provider'
+import { panelDict } from '@/lib/i18n-panel'
 import { cn } from '@/lib/utils'
 
 interface Tautan {
@@ -53,41 +55,30 @@ interface KelompokSidebar {
  * ditandai, sedangkan yang khusus pemilik diberi `peran` supaya penghuni tidak
  * melihat pintu ke halaman yang akan menolaknya.
  */
-const KELOMPOK: KelompokSidebar[] = [
-  {
-    judul: 'Hari ini',
-    tautan: [
-      { href: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-      { href: '/dashboard/kamar', label: 'Kamar dan penyewa', icon: Home, peran: ['OWNER', 'ADMIN'] },
-      { href: '/dashboard/kalender', label: 'Kalender bayar', icon: CalendarClock, peran: ['OWNER', 'ADMIN'] },
-      { href: '/perbaikan', label: 'Laporan kerusakan', icon: Wrench },
-    ],
-  },
-  {
-    judul: 'Pengelolaan',
-    tautan: [
-      { href: '/properti', label: 'Properti saya', icon: Building2, peran: ['OWNER', 'ADMIN'] },
-      { href: '/keuangan', label: 'Keuangan', icon: Calculator, peran: ['OWNER', 'ADMIN'] },
-      { href: '/tagihan', label: 'Tagihan', icon: FileText },
-      { href: '/kontrak', label: 'Kontrak sewa', icon: ClipboardCheck },
-      { href: '/booking', label: 'Booking', icon: CreditCard },
-    ],
-  },
-  {
-    judul: 'Komunikasi',
-    tautan: [
-      { href: '/pesan', label: 'Pesan', icon: MessageSquare },
-      { href: '/ulasan', label: 'Ulasan', icon: Star },
-      { href: '/notifikasi', label: 'Notifikasi', icon: Bell },
-    ],
-  },
-  {
-    judul: 'Akun',
-    tautan: [
-      { href: '/pencarian-tersimpan', label: 'Pencarian tersimpan', icon: Bookmark, peran: ['TENANT'] },
-      { href: '/verifikasi', label: 'Verifikasi pemilik', icon: BadgeCheck, peran: ['OWNER', 'ADMIN'] },
-    ],
-  },
+/** Rute, ikon, dan peran tiap tautan sidebar; labelnya dari kamus panel. */
+const STRUKTUR: { href: string; icon: LucideIcon; peran?: string[] }[][] = [
+  [
+    { href: '/dashboard', icon: LayoutDashboard },
+    { href: '/dashboard/kamar', icon: Home, peran: ['OWNER', 'ADMIN'] },
+    { href: '/dashboard/kalender', icon: CalendarClock, peran: ['OWNER', 'ADMIN'] },
+    { href: '/perbaikan', icon: Wrench },
+  ],
+  [
+    { href: '/properti', icon: Building2, peran: ['OWNER', 'ADMIN'] },
+    { href: '/keuangan', icon: Calculator, peran: ['OWNER', 'ADMIN'] },
+    { href: '/tagihan', icon: FileText },
+    { href: '/kontrak', icon: ClipboardCheck },
+    { href: '/booking', icon: CreditCard },
+  ],
+  [
+    { href: '/pesan', icon: MessageSquare },
+    { href: '/ulasan', icon: Star },
+    { href: '/notifikasi', icon: Bell },
+  ],
+  [
+    { href: '/pencarian-tersimpan', icon: Bookmark, peran: ['TENANT'] },
+    { href: '/verifikasi', icon: BadgeCheck, peran: ['OWNER', 'ADMIN'] },
+  ],
 ]
 
 /**
@@ -112,6 +103,18 @@ const aktif = (pathname: string, href: string): boolean =>
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { user, logout } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].shell
+
+  const KELOMPOK: KelompokSidebar[] = STRUKTUR.map((tautan, indeksKelompok) => ({
+    judul: t.groups[indeksKelompok].title,
+    tautan: tautan.map((item, indeksTautan) => ({
+      href: item.href,
+      icon: item.icon,
+      peran: item.peran,
+      label: t.groups[indeksKelompok].links[indeksTautan],
+    })),
+  }))
   const [terbuka, setTerbuka] = useState(false)
   const [keluar, setKeluar] = useState(false)
 
@@ -141,13 +144,13 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-5">
       <Link
         href="/beranda"
-        aria-label="HuniKos, beranda"
+        aria-label={t.homeAria}
         className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Logo />
       </Link>
 
-      <nav aria-label="Navigasi panel" className="flex flex-1 flex-col gap-6">
+      <nav aria-label={t.navAria} className="flex flex-1 flex-col gap-6">
         {kelompok.map((item) => (
           <div key={item.judul}>
             <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
@@ -188,7 +191,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Home className="size-4 shrink-0" aria-hidden="true" />
-          Kembali ke situs
+          {t.backToSite}
         </Link>
 
         <button
@@ -198,7 +201,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
         >
           <LogOut className="size-4 shrink-0" aria-hidden="true" />
-          {keluar ? 'Keluar…' : 'Keluar'}
+          {keluar ? t.signingOut : t.signOut}
         </button>
       </div>
     </div>
@@ -218,7 +221,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setTerbuka((nilai) => !nilai)}
             aria-expanded={terbuka}
-            aria-label={terbuka ? 'Tutup navigasi' : 'Buka navigasi'}
+            aria-label={terbuka ? t.closeNav : t.openNav}
             className="grid size-10 place-items-center rounded-full border border-border lg:hidden"
           >
             {terbuka ? (
@@ -229,9 +232,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <p className="truncate text-sm font-medium text-muted-foreground">
-            {user?.role === 'OWNER' || user?.role === 'ADMIN'
-              ? 'Panel pemilik kos'
-              : 'Panel pengguna'}
+            {user?.role === 'OWNER' || user?.role === 'ADMIN' ? t.ownerPanel : t.userPanel}
           </p>
 
           <div className="ml-auto flex items-center gap-2">
@@ -252,7 +253,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
                   .map((bagian) => bagian[0]?.toUpperCase() ?? '')
                   .join('')}
               </span>
-              <span className="truncate">{user?.full_name ?? 'Akun'}</span>
+              <span className="truncate">{user?.full_name ?? t.accountFallback}</span>
             </Link>
           </div>
         </header>
@@ -264,7 +265,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            aria-label="Tutup navigasi"
+            aria-label={t.closeNav}
             onClick={() => setTerbuka(false)}
             className="absolute inset-0 bg-forest/40 backdrop-blur-sm"
           />

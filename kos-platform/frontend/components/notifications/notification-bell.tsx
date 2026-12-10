@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
 import { fetchNotifications } from '@/lib/notifications'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Lonceng notifikasi di navbar.
@@ -20,6 +23,8 @@ import { fetchNotifications } from '@/lib/notifications'
  */
 export function NotificationBell() {
   const { status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].bell
   const [belum, setBelum] = useState(0)
 
   useEffect(() => {
@@ -41,7 +46,7 @@ export function NotificationBell() {
 
   if (status !== 'masuk') return null
 
-  const label = belum > 0 ? `Notifikasi, ${belum} belum dibaca` : 'Notifikasi'
+  const label = belum > 0 ? fill(t.labelUnread, { count: belum }) : t.labelNone
 
   return (
     <Link

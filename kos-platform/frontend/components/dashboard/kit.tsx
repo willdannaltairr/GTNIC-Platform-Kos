@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { fill, intlLocale, type Locale } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Perkakas tampilan dashboard.
@@ -233,8 +235,18 @@ export type JenisStatus = keyof typeof KAMUS
  * baru dari database tidak pernah terlihat, padahal itu yang perlu ditambah ke
  * kamus.
  */
-export function StatusBadge({ status, jenis }: { status: string; jenis: JenisStatus }) {
+export function StatusBadge({
+  status,
+  jenis,
+  locale = 'id',
+}: {
+  status: string
+  jenis: JenisStatus
+  /** Bahasa label; halaman panel meneruskan locale aktifnya. Bawaan Indonesia. */
+  locale?: Locale
+}) {
   const item: Label = KAMUS[jenis][status] ?? { label: status, nada: 'netral' }
+  const label = panelDict[locale].kit[jenis][status] ?? item.label
 
   return (
     <span
@@ -243,7 +255,7 @@ export function StatusBadge({ status, jenis }: { status: string; jenis: JenisSta
         TONE[item.nada],
       )}
     >
-      {item.label}
+      {label}
     </span>
   )
 }
@@ -408,12 +420,15 @@ export function GrafikArea({
   labelUtama,
   labelPembanding,
   format,
+  locale = 'id',
 }: {
   titik: TitikGrafik[]
   labelUtama: string
   labelPembanding: string
   /** Pemformat angka untuk keterangan; bawaan rupiah ringkas. */
   format?: (nilai: number) => string
+  /** Bahasa label aria dan pemformat bawaan; bawaan Indonesia. */
+  locale?: Locale
 }) {
   const LEBAR = 640
   const TINGGI = 200
@@ -431,7 +446,7 @@ export function GrafikArea({
 
   const bidang = `${garis((item) => item.utama)} L ${x(titik.length - 1)} ${BAWAH} L 0 ${BAWAH} Z`
 
-  const cetak = format ?? ((nilai: number) => nilai.toLocaleString('id-ID'))
+  const cetak = format ?? ((nilai: number) => nilai.toLocaleString(intlLocale(locale)))
 
   const totalUtama = titik.reduce((jumlah, item) => jumlah + item.utama, 0)
   const totalPembanding = titik.reduce((jumlah, item) => jumlah + item.pembanding, 0)
@@ -462,7 +477,10 @@ export function GrafikArea({
         viewBox={`0 0 ${LEBAR} ${TINGGI}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Grafik ${labelUtama} dan ${labelPembanding} per bulan`}
+        aria-label={fill(panelDict[locale].kit.grafikAria, {
+          utama: labelUtama,
+          pembanding: labelPembanding,
+        })}
         className="mt-4 h-44 w-full sm:h-52"
       >
         <defs>

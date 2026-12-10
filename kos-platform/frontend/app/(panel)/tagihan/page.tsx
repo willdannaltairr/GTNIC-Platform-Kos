@@ -8,6 +8,9 @@ import { EmptyRow, Panel, StatCard, StatusBadge } from '@/components/dashboard/k
 import { fetchTagihan, kirimTagihan, type InvoiceStatus, type Tagihan } from '@/lib/invoices'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar tagihan sewa.
@@ -22,17 +25,20 @@ import { cn } from '@/lib/utils'
  * pengguna ini, bukan hanya halaman yang sedang tampil.
  */
 
-const TAB: { label: string; status?: InvoiceStatus }[] = [
-  { label: 'Semua' },
-  { label: 'Belum dibayar', status: 'UNPAID' },
-  { label: 'Dibayar sebagian', status: 'PARTIALLY_PAID' },
-  { label: 'Lunas', status: 'PAID' },
-  { label: 'Draf', status: 'DRAFT' },
-  { label: 'Dibatalkan', status: 'CANCELLED' },
+const TAB_STATUS: (InvoiceStatus | undefined)[] = [
+  undefined,
+  'UNPAID',
+  'PARTIALLY_PAID',
+  'PAID',
+  'DRAFT',
+  'CANCELLED',
 ]
 
 export default function TagihanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].tagihanList
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<Tagihan[] | null>(null)
   const [ringkas, setRingkas] = useState({ belum: 0, terbayar: 0 })
@@ -90,7 +96,7 @@ export default function TagihanPage() {
       await kirimTagihan(id)
       await muat(TAB[tab].status)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Tagihan tidak terkirim')
+      setPesan(error instanceof Error ? error.message : t.sendFailed)
     } finally {
       setSibuk(null)
     }
@@ -108,15 +114,13 @@ export default function TagihanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk melihat tagihan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Tagihan terikat ke akun penyewanya, jadi hanya bisa dibuka setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -128,23 +132,25 @@ export default function TagihanPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          {pemilik ? 'Tagihan sewa' : 'Tagihan saya'}
+          {pemilik ? t.ownerTitle : t.tenantTitle}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {pemilik
-            ? 'Tagihan yang Anda terbitkan untuk penghuni, dan yang belum masuk.'
-            : 'Tagihan sewa Anda beserta sisa yang perlu dibayar.'}
+          {pemilik ? t.ownerDesc : t.tenantDesc}
         </p>
       </header>
 
       {pemilik && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <StatCard
-            label="Belum masuk"
-            value={formatRupiah(ringkas.belum)}
-            hint="Sisa dari tagihan yang belum lunas"
+            label={t.notReceived}
+            value={formatRupiah(ringkas.belum, locale)}
+            hint={t.notReceivedHint}
           />
-          <StatCard label="Sudah masuk" value={formatRupiah(ringkas.terbayar)} hint="Tagihan lunas" />
+          <StatCard
+            label={t.received}
+            value={formatRupiah(ringkas.terbayar, locale)}
+            hint={t.receivedHint}
+          />
         </div>
       )}
 
@@ -177,16 +183,12 @@ export default function TagihanPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar tagihan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Tagihan belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
             <EmptyRow>
-              {pemilik
-                ? 'Belum ada tagihan pada filter ini. Tagihan diterbitkan dari halaman kontrak.'
-                : 'Belum ada tagihan pada filter ini.'}
+              {pemilik ? t.emptyOwner : t.emptyTenant}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -201,12 +203,14 @@ export default function TagihanPage() {
                           href={`/tagihan/${item.id}`}
                           className="text-sm font-semibold hover:underline"
                         >
-                          {item.invoiceNumber} · {item.propertyName ?? 'Sewa'}
+                          {item.invoiceNumber} · {item.propertyName ?? t.rentFallback}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {pemilik ? `${item.tenantName} · ` : ''}
-                          {formatRupiah(item.totalAmount)}
-                          {item.dueDate ? ` · jatuh tempo ${formatTanggal(item.dueDate)}` : ''}
+                          {formatRupiah(item.totalAmount, locale)}
+                          {item.dueDate
+                            ? fill(t.dueSuffix, { date: formatTanggal(item.dueDate, locale) })
+                            : ''}
                         </p>
 
                         {/* Sisa hanya ditulis ketika memang masih ada, dan
@@ -215,12 +219,15 @@ export default function TagihanPage() {
                             angka yang tidak perlu dibaca. */}
                         {sisa > 0 && sisa !== item.totalAmount && (
                           <p className="mt-1 text-xs font-medium text-amber-700">
-                            Sisa {formatRupiah(sisa)} dari {formatRupiah(item.totalAmount)}
+                            {fill(t.remaining, {
+                              remaining: formatRupiah(sisa, locale),
+                              total: formatRupiah(item.totalAmount, locale),
+                            })}
                           </p>
                         )}
                       </div>
 
-                      <StatusBadge status={item.status} jenis="invoice" />
+                      <StatusBadge status={item.status} jenis="invoice" locale={locale} />
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -228,7 +235,7 @@ export default function TagihanPage() {
                         href={`/tagihan/${item.id}`}
                         className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                       >
-                        {pemilik && item.status === 'DRAFT' ? 'Periksa' : 'Lihat detail'}
+                        {pemilik && item.status === 'DRAFT' ? t.review : t.viewDetail}
                       </Link>
 
                       {pemilik && item.status === 'DRAFT' && (
@@ -241,7 +248,7 @@ export default function TagihanPage() {
                           {sibuk === item.id && (
                             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                           )}
-                          Kirim ke penghuni
+                          {t.sendToTenant}
                         </button>
                       )}
                     </div>
@@ -255,9 +262,9 @@ export default function TagihanPage() {
 
       {pemilik && (
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Tagihan dibuat dari halaman kontrak:{' '}
+          {t.ownerNotePrefix}{' '}
           <Link href="/kontrak" className="font-medium text-primary hover:text-primary-strong">
-            buka kontrak sewa
+            {t.ownerNoteLink}
           </Link>
           .
         </p>

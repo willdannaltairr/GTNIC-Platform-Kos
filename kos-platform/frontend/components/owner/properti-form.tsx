@@ -4,6 +4,9 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { LOCATIONS } from '@/lib/constants'
 import type { PropertiInput } from '@/lib/my-properties'
+import { useLanguage } from '@/components/language/language-provider'
+import { propertyTypeLabel } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 interface PropertiFormProps {
   /** Nilai awal saat mengubah properti yang sudah ada. */
@@ -29,6 +32,8 @@ const KOTA = Array.from(new Set(LOCATIONS.map((location) => location.city)))
  * kapan saja.
  */
 export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
+  const { locale } = useLanguage()
+  const t = panelDict[locale].propertiForm
   const [name, setName] = useState(awal?.name ?? '')
   const [description, setDescription] = useState(awal?.description ?? '')
   const [address, setAddress] = useState(awal?.address ?? '')
@@ -53,7 +58,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
     event.preventDefault()
 
     if (koordinatSetengah) {
-      setGalat('Isi lintang dan bujur bersamaan, atau kosongkan keduanya.')
+      setGalat(t.coordinateError)
       return
     }
 
@@ -76,7 +81,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
         genderPolicy,
       })
     } catch (error) {
-      setGalat(error instanceof Error ? error.message : 'Properti tidak tersimpan')
+      setGalat(error instanceof Error ? error.message : t.notSaved)
     } finally {
       setSibuk(false)
     }
@@ -84,61 +89,61 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Isian label="Nama properti" wajib>
+      <Isian label={t.name} wajib>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
           minLength={3}
           maxLength={120}
-          placeholder="Mis. Kos Melati Putri"
+          placeholder={t.namePlaceholder}
           className={ISIAN}
         />
       </Isian>
 
-      <Isian label="Deskripsi" keterangan="Pilih-pilih layak disebut di sini, misalnya suasana dan aturan yang khas.">
+      <Isian label={t.description} keterangan={t.descriptionHint}>
         <textarea
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           rows={4}
           maxLength={2000}
-          placeholder="Ceritakan singkat tentang kos ini"
+          placeholder={t.descriptionPlaceholder}
           className={`${ISIAN} h-auto py-3`}
         />
       </Isian>
 
-      <Isian label="Alamat" wajib>
+      <Isian label={t.address} wajib>
         <input
           value={address}
           onChange={(event) => setAddress(event.target.value)}
           required
           minLength={5}
           maxLength={300}
-          placeholder="Jalan, nomor, RT/RW"
+          placeholder={t.addressPlaceholder}
           className={ISIAN}
         />
       </Isian>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Isian label="Provinsi" wajib>
+        <Isian label={t.province} wajib>
           <input
             value={province}
             onChange={(event) => setProvince(event.target.value)}
             required
             maxLength={80}
-            placeholder="Mis. Jawa Barat"
+            placeholder={t.provincePlaceholder}
             className={ISIAN}
           />
         </Isian>
 
-        <Isian label="Kota atau kabupaten" wajib>
+        <Isian label={t.city} wajib>
           <input
             value={city}
             onChange={(event) => setCity(event.target.value)}
             required
             maxLength={80}
             list="daftar-kota"
-            placeholder="Mis. Bandung"
+            placeholder={t.cityPlaceholder}
             className={ISIAN}
           />
           <datalist id="daftar-kota">
@@ -148,18 +153,18 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
           </datalist>
         </Isian>
 
-        <Isian label="Kecamatan" wajib>
+        <Isian label={t.district} wajib>
           <input
             value={district}
             onChange={(event) => setDistrict(event.target.value)}
             required
             maxLength={80}
-            placeholder="Mis. Coblong"
+            placeholder={t.districtPlaceholder}
             className={ISIAN}
           />
         </Isian>
 
-        <Isian label="Kelurahan">
+        <Isian label={t.subdistrict}>
           <input
             value={subdistrict}
             onChange={(event) => setSubdistrict(event.target.value)}
@@ -170,7 +175,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Isian label="Kode pos">
+        <Isian label={t.postalCode}>
           <input
             value={postalCode}
             onChange={(event) => setPostalCode(event.target.value)}
@@ -180,7 +185,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
           />
         </Isian>
 
-        <Isian label="Lintang" keterangan="Mis. -6.8901">
+        <Isian label={t.latitude} keterangan={t.latitudeHint}>
           <input
             value={latitude}
             onChange={(event) => setLatitude(event.target.value)}
@@ -189,7 +194,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
           />
         </Isian>
 
-        <Isian label="Bujur" keterangan="Mis. 107.6108">
+        <Isian label={t.longitude} keterangan={t.longitudeHint}>
           <input
             value={longitude}
             onChange={(event) => setLongitude(event.target.value)}
@@ -200,34 +205,34 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Isian label="Jenis kos" wajib>
+        <Isian label={t.propertyType} wajib>
           <select
             value={propertyType}
             onChange={(event) => setPropertyType(event.target.value)}
             className={ISIAN}
           >
-            <option value="KOS_PUTRA">Kos Putra</option>
-            <option value="KOS_PUTRI">Kos Putri</option>
-            <option value="KOS_CAMPUR">Kos Campur</option>
+            <option value="KOS_PUTRA">{propertyTypeLabel('KOS_PUTRA', locale)}</option>
+            <option value="KOS_PUTRI">{propertyTypeLabel('KOS_PUTRI', locale)}</option>
+            <option value="KOS_CAMPUR">{propertyTypeLabel('KOS_CAMPUR', locale)}</option>
           </select>
         </Isian>
 
-        <Isian label="Kebijakan penghuni" wajib>
+        <Isian label={t.genderPolicy} wajib>
           <select
             value={genderPolicy}
             onChange={(event) => setGenderPolicy(event.target.value)}
             className={ISIAN}
           >
-            <option value="putra">Hanya putra</option>
-            <option value="putri">Hanya putri</option>
-            <option value="campur">Campur</option>
+            <option value="putra">{t.genderPutra}</option>
+            <option value="putri">{t.genderPutri}</option>
+            <option value="campur">{t.genderCampur}</option>
           </select>
         </Isian>
       </div>
 
       {koordinatSetengah && (
         <p className="text-sm text-rose-700">
-          Isi lintang dan bujur bersamaan, atau kosongkan keduanya.
+          {t.coordinateError}
         </p>
       )}
 
@@ -247,7 +252,7 @@ export function PropertiForm({ awal, labelKirim, onKirim }: PropertiFormProps) {
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
         >
           {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          {sibuk ? 'Menyimpan...' : labelKirim}
+          {sibuk ? t.saving : labelKirim}
         </button>
       </div>
     </form>

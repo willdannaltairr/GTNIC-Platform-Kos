@@ -13,6 +13,9 @@ import {
 } from '@/lib/conversations'
 import { formatTanggalJam } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Satu percakapan.
@@ -32,6 +35,8 @@ const JEDA_SEGAR_MS = 20_000
 export default function PesanDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].pesanDetail
   const [data, setData] = useState<PercakapanDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [isi, setIsi] = useState('')
@@ -94,7 +99,7 @@ export default function PesanDetailPage() {
     } catch (error) {
       // Pesan server menyebutkan sebabnya (kosong, terlalu panjang), dan itu
       // yang perlu dibaca pengirimnya.
-      setPesan(error instanceof Error ? error.message : 'Pesan tidak terkirim')
+      setPesan(error instanceof Error ? error.message : t.sendFailed)
     } finally {
       setSibuk(false)
     }
@@ -112,15 +117,13 @@ export default function PesanDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membaca pesan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Percakapan hanya bisa dibuka dua pihak yang ada di dalamnya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -134,13 +137,10 @@ export default function PesanDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Kembali ke daftar pesan
+          {t.backToList}
         </Link>
         <div className="mt-6">
-          <EmptyRow>
-            Percakapan tidak bisa dimuat. Percakapannya mungkin tidak ada, atau sudah tidak bisa
-            Anda buka.
-          </EmptyRow>
+          <EmptyRow>{t.loadError}</EmptyRow>
         </div>
       </div>
     )
@@ -158,7 +158,7 @@ export default function PesanDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Semua pesan
+          {t.allMessages}
         </Link>
 
         <div className="mt-3">
@@ -174,9 +174,7 @@ export default function PesanDetailPage() {
       <div className="mt-6 flex-1">
         <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
           {data.pesan.length === 0 ? (
-            <EmptyRow>
-              Belum ada pesan di percakapan ini. Tulis pertanyaan pertama Anda di bawah.
-            </EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="space-y-4">
               {data.pesan.map((item) => {
@@ -188,8 +186,8 @@ export default function PesanDetailPage() {
                     className={cn('flex flex-col', milikSendiri ? 'items-end' : 'items-start')}
                   >
                     <span className="text-[11px] text-muted-foreground">
-                      {milikSendiri ? 'Anda' : item.senderName} ·{' '}
-                      {formatTanggalJam(item.createdAt)}
+                      {milikSendiri ? t.you : item.senderName} ·{' '}
+                      {formatTanggalJam(item.createdAt, locale)}
                     </span>
 
                     <p
@@ -224,14 +222,14 @@ export default function PesanDetailPage() {
       {bolehKirim ? (
         <form onSubmit={kirimPesanBaru} className="mt-4 flex items-end gap-2">
           <label className="grid flex-1 gap-1.5">
-            <span className="sr-only">Tulis pesan</span>
+            <span className="sr-only">{t.writeLabel}</span>
             <textarea
               value={isi}
               onChange={(event) => setIsi(event.target.value)}
               rows={2}
               maxLength={2000}
               required
-              placeholder={`Tulis pesan untuk ${data.lawanBicara}`}
+              placeholder={fill(t.writePlaceholder, { name: data.lawanBicara })}
               className="resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
@@ -246,19 +244,18 @@ export default function PesanDetailPage() {
             ) : (
               <Send className="size-4" aria-hidden="true" />
             )}
-            Kirim
+            {t.send}
           </button>
         </form>
       ) : (
         <p className="mt-4 rounded-xl bg-muted px-4 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          Admin dapat membaca percakapan untuk menengahi sengketa, tetapi tidak mengirim pesan atas
-          nama siapa pun.
+          {t.adminNote}
         </p>
       )}
 
       <p className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>{data.pesan.length} pesan dimuat.</span>
-        <span className="hidden sm:inline">Diperbarui otomatis tiap 20 detik.</span>
+        <span>{fill(t.loadedCount, { count: data.pesan.length })}</span>
+        <span className="hidden sm:inline">{t.autoRefresh}</span>
       </p>
     </div>
   )

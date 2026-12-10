@@ -16,6 +16,9 @@ import { useSession } from '@/components/session/session-provider'
 import { EmptyRow, Panel, ProgresBar, StatKartu } from '@/components/dashboard/kit'
 import { fetchRencanaSurvei, type RencanaSurvei } from '@/lib/visits'
 import { formatTanggal, formatTanggalJam } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Rencana survei kos.
@@ -32,6 +35,8 @@ import { formatTanggal, formatTanggalJam } from '@/lib/format'
  */
 export default function RencanaSurveiPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].rencana
   const [data, setData] = useState<RencanaSurvei | null>(null)
   const [siap, setSiap] = useState(false)
 
@@ -74,17 +79,14 @@ export default function RencanaSurveiPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Masuk untuk membuka rencana survei
+          {t.signInTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Jadwal dan catatan survei melekat pada akun Anda, jadi bisa dibuka lagi dari perangkat
-          lain.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -99,68 +101,61 @@ export default function RencanaSurveiPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Jadwal kunjungan
+        {t.backLink}
       </Link>
 
       <header className="mt-4">
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          Rencana survei
+          {t.title}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {pemilik
-            ? 'Jadwal kunjungan calon penghuni ke properti Anda, beserta temuan dari kunjungan yang sudah selesai.'
-            : 'Jadwal survei yang akan datang, berdampingan dengan temuan dari kos yang sudah Anda datangi. Butir yang belum tercentang adalah hal yang perlu ditanyakan lagi sebelum memutuskan.'}
+          {pemilik ? t.ownerDesc : t.tenantDesc}
         </p>
       </header>
 
       {data === null ? (
         <div className="mt-6">
-          <EmptyRow>
-            Rencana survei belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang
-            halaman.
-          </EmptyRow>
+          <EmptyRow>{t.loadError}</EmptyRow>
         </div>
       ) : (
         <div className="mt-6 space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatKartu
-              label="Akan datang"
+              label={t.stats.upcoming}
               value={data.meta.akanDatang}
-              hint="Jadwal yang belum berlangsung."
+              hint={t.stats.upcomingHint}
               icon={CalendarClock}
             />
             <StatKartu
-              label="Sudah disurvei"
+              label={t.stats.surveyed}
               value={data.meta.sudahDisurvei}
-              hint="Kunjungan yang selesai."
+              hint={t.stats.surveyedHint}
               icon={ClipboardCheck}
             />
             <StatKartu
-              label="Dibatalkan"
+              label={t.stats.cancelled}
               value={data.meta.dibatalkan}
-              hint="Jadwal yang batal sebelum datang."
+              hint={t.stats.cancelledHint}
               icon={XCircle}
             />
             <StatKartu
-              label="Tidak hadir"
+              label={t.stats.noShow}
               value={data.meta.tidakHadir}
-              hint="Jadwal yang terlewat begitu saja."
+              hint={t.stats.noShowHint}
               icon={TriangleAlert}
             />
           </div>
 
           <Panel
-            title="Agenda survei"
+            title={t.agendaTitle}
             description={
               data.agenda.length > 0
-                ? `${data.agenda.length} jadwal, terdekat lebih dulu.`
-                : 'Belum ada jadwal yang akan datang.'
+                ? fill(t.agendaDescFilled, { count: data.agenda.length })
+                : t.agendaDescEmpty
             }
           >
             {data.agenda.length === 0 ? (
-              <EmptyRow>
-                Belum ada jadwal survei. Buka detail sebuah kos untuk menjadwalkan kunjungan.
-              </EmptyRow>
+              <EmptyRow>{t.agendaEmpty}</EmptyRow>
             ) : (
               <ol className="space-y-2">
                 {data.agenda.map((item, urutan) => (
@@ -184,8 +179,8 @@ export default function RencanaSurveiPage() {
                       </Link>
 
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                        {formatTanggalJam(item.scheduledAt)}
-                        {item.roomNumber ? ` · kamar ${item.roomNumber}` : ''}
+                        {formatTanggalJam(item.scheduledAt, locale)}
+                        {item.roomNumber ? fill(t.roomSuffix, { room: item.roomNumber }) : ''}
                         {pemilik ? ` · ${item.tenantName}` : ''}
                       </p>
 
@@ -200,7 +195,7 @@ export default function RencanaSurveiPage() {
                       href={`/kunjungan/${item.id}`}
                       className="inline-flex h-9 shrink-0 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                     >
-                      Buka
+                      {t.open}
                     </Link>
                   </li>
                 ))}
@@ -209,18 +204,11 @@ export default function RencanaSurveiPage() {
           </Panel>
 
           <Panel
-            title="Ringkasan hasil survei"
-            description={
-              data.ringkasan.length > 0
-                ? 'Yang belum tercentang adalah hal yang tidak ditemukan di kos itu.'
-                : 'Belum ada survei yang selesai.'
-            }
+            title={t.summaryTitle}
+            description={data.ringkasan.length > 0 ? t.summaryDescFilled : t.summaryDescEmpty}
           >
             {data.ringkasan.length === 0 ? (
-              <EmptyRow>
-                Belum ada survei yang selesai. Isi daftar periksa saat berkunjung, lalu tandai
-                kunjungannya selesai supaya temuannya masuk ke sini.
-              </EmptyRow>
+              <EmptyRow>{t.summaryEmpty}</EmptyRow>
             ) : (
               <ul className="space-y-4">
                 {data.ringkasan.map((item) => {
@@ -240,8 +228,10 @@ export default function RencanaSurveiPage() {
                             {item.propertyName}
                           </Link>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            Disurvei {formatTanggal(item.scheduledAt ?? item.createdAt)}
-                            {item.roomNumber ? ` · kamar ${item.roomNumber}` : ''}
+                            {fill(t.surveyedOn, {
+                              date: formatTanggal(item.scheduledAt ?? item.createdAt, locale),
+                            })}
+                            {item.roomNumber ? fill(t.roomSuffix, { room: item.roomNumber }) : ''}
                           </p>
                         </div>
 
@@ -249,21 +239,24 @@ export default function RencanaSurveiPage() {
                           href={`/kunjungan/${item.id}`}
                           className="inline-flex h-9 shrink-0 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                         >
-                          Detail
+                          {t.detail}
                         </Link>
                       </div>
 
                       <div className="mt-4">
                         {item.daftarPeriksa.total === 0 ? (
-                          <p className="text-xs text-muted-foreground">
-                            Daftar periksa belum diisi untuk kunjungan ini.
-                          </p>
+                          <p className="text-xs text-muted-foreground">{t.checklistNotFilled}</p>
                         ) : (
                           <ProgresBar
-                            label="Daftar periksa"
-                            keterangan={`${item.daftarPeriksa.total - item.daftarPeriksa.tercentang} butir belum tercentang`}
+                            label={t.checklistLabel}
+                            keterangan={fill(t.uncheckedItems, {
+                              count: item.daftarPeriksa.total - item.daftarPeriksa.tercentang,
+                            })}
                             nilai={persen}
-                            teks={`${item.daftarPeriksa.tercentang} dari ${item.daftarPeriksa.total}`}
+                            teks={fill(t.ofTotal, {
+                              checked: item.daftarPeriksa.tercentang,
+                              total: item.daftarPeriksa.total,
+                            })}
                           />
                         )}
                       </div>
@@ -272,7 +265,7 @@ export default function RencanaSurveiPage() {
                         <div className="mt-4">
                           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                             <ListChecks className="size-3.5 shrink-0" aria-hidden="true" />
-                            Perlu ditanyakan lagi
+                            {t.askAgain}
                           </p>
                           <ul className="mt-2 flex flex-wrap gap-1.5">
                             {item.daftarPeriksa.belum.map((butir) => (
@@ -291,9 +284,12 @@ export default function RencanaSurveiPage() {
                         <div className="mt-4 border-t border-border pt-3">
                           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                             <NotebookPen className="size-3.5 shrink-0" aria-hidden="true" />
-                            Catatan
+                            {t.notes}
                             {item.jumlahCatatan > item.catatan.length
-                              ? `, ${item.catatan.length} dari ${item.jumlahCatatan} terbaru`
+                              ? fill(t.notesOf, {
+                                  shown: item.catatan.length,
+                                  total: item.jumlahCatatan,
+                                })
                               : ''}
                           </p>
                           <ul className="mt-2 space-y-2">
@@ -311,7 +307,7 @@ export default function RencanaSurveiPage() {
 
                       {item.catatan.length === 0 && item.daftarPeriksa.total > 0 && (
                         <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-                          Belum ada catatan tertulis untuk kunjungan ini.
+                          {t.noNotes}
                         </p>
                       )}
                     </li>
@@ -321,10 +317,7 @@ export default function RencanaSurveiPage() {
             )}
           </Panel>
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Daftar periksa diisi saat berkunjung, dari halaman detail tiap kunjungan. Ringkasan di
-            atas membaca hasilnya supaya beberapa kos bisa dibandingkan dengan ukuran yang sama.
-          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
         </div>
       )}
     </div>

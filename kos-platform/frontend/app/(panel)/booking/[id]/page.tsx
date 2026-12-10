@@ -10,6 +10,9 @@ import { fetchBooking, updateBookingStatus, type BookingDetail, type BookingStat
 import { buatKontrak, fetchKontrak, type Kontrak } from '@/lib/contracts'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Detail satu pengajuan sewa beserta perjalanan statusnya.
@@ -25,6 +28,8 @@ import { cn } from '@/lib/utils'
 export default function BookingDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].bookingDetail
   const [data, setData] = useState<BookingDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState(false)
@@ -77,7 +82,7 @@ export default function BookingDetailPage() {
     } catch (error) {
       // Sebab penolakan dari server spesifik, misalnya perpindahan status yang
       // tidak diizinkan untuk peran ini, jadi pesannya ditampilkan apa adanya.
-      setPesan(error instanceof Error ? error.message : 'Status tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(false)
     }
@@ -98,11 +103,9 @@ export default function BookingDetailPage() {
     try {
       const hasil = await buatKontrak({ bookingId: params.id })
       setKontrak(hasil)
-      setSukses(
-        `Kontrak ${hasil.contractNumber} dibuat sebagai draf. Buka kontraknya untuk meminta tanda tangan penghuni.`,
-      )
+      setSukses(fill(t.contractCreated, { number: hasil.contractNumber }))
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Kontrak tidak terbentuk')
+      setPesan(error instanceof Error ? error.message : t.contractNotFormed)
     } finally {
       setSibuk(false)
     }
@@ -120,15 +123,13 @@ export default function BookingDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka booking</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Rincian pengajuan sewa terikat ke akun, jadi hanya bisa dibuka setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -137,15 +138,13 @@ export default function BookingDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Booking tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pengajuan ini mungkin sudah dihapus, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/booking"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke daftar booking
+          {t.backToList}
         </Link>
       </div>
     )
@@ -162,9 +161,9 @@ export default function BookingDetailPage() {
    * menjawabnya.
    */
   const biaya = [
-    { label: 'Sewa bulan pertama', nilai: data.monthlyPrice },
-    { label: 'Deposit', nilai: data.depositAmount },
-    { label: 'Biaya lain', nilai: data.additionalCost },
+    { label: t.costs.firstMonthRent, nilai: data.monthlyPrice },
+    { label: t.costs.deposit, nilai: data.depositAmount },
+    { label: t.costs.other, nilai: data.additionalCost },
   ].filter((baris) => baris.nilai > 0)
 
   return (
@@ -174,18 +173,18 @@ export default function BookingDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar booking
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.propertyName}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Kamar {data.roomNumber} · {data.bookingCode}
+            {fill(t.roomLine, { room: data.roomNumber, code: data.bookingCode })}
             {pemilik ? ` · ${data.tenantName}` : ''}
           </p>
         </div>
-        <StatusBadge status={data.status} jenis="booking" />
+        <StatusBadge status={data.status} jenis="booking" locale={locale} />
       </header>
 
       {pesan && (
@@ -207,12 +206,15 @@ export default function BookingDetailPage() {
       )}
 
       <div className="mt-6 space-y-6">
-        <Panel title="Rincian sewa">
+        <Panel title={t.rentalDetails}>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            <Baris label="Mulai masuk" nilai={formatTanggal(data.startDate)} />
-            <Baris label="Berakhir" nilai={data.endDate ? formatTanggal(data.endDate) : 'Belum ditentukan'} />
-            <Baris label="Diajukan" nilai={formatTanggal(data.createdAt)} />
-            <Baris label="Kos" nilai={data.propertyName} />
+            <Baris label={t.labels.start} nilai={formatTanggal(data.startDate, locale)} />
+            <Baris
+              label={t.labels.end}
+              nilai={data.endDate ? formatTanggal(data.endDate, locale) : t.labels.notSet}
+            />
+            <Baris label={t.labels.submitted} nilai={formatTanggal(data.createdAt, locale)} />
+            <Baris label={t.labels.kos} nilai={data.propertyName} />
           </dl>
 
           {biaya.length > 0 && (
@@ -221,13 +223,13 @@ export default function BookingDetailPage() {
                 {biaya.map((baris) => (
                   <li key={baris.label} className="flex items-baseline justify-between gap-4 text-sm">
                     <span className="text-muted-foreground">{baris.label}</span>
-                    <span>{formatRupiah(baris.nilai)}</span>
+                    <span>{formatRupiah(baris.nilai, locale)}</span>
                   </li>
                 ))}
               </ul>
               <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-border pt-3 text-sm font-semibold">
-                <span>Total</span>
-                <span>{formatRupiah(data.totalAmount)}</span>
+                <span>{t.costs.total}</span>
+                <span>{formatRupiah(data.totalAmount, locale)}</span>
               </div>
             </div>
           )}
@@ -237,29 +239,29 @@ export default function BookingDetailPage() {
               href={`/kos/${data.propertySlug}`}
               className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
             >
-              Lihat halaman kos
+              {t.viewKosPage}
             </Link>
 
             {pemilik && data.status === 'PENDING' && (
               <>
                 <Tombol onClick={() => ubah('APPROVED')} sibuk={sibuk} utama>
-                  Setujui
+                  {t.approve}
                 </Tombol>
                 <Tombol onClick={() => ubah('REJECTED')} sibuk={sibuk}>
-                  Tolak
+                  {t.reject}
                 </Tombol>
               </>
             )}
 
             {pemilik && data.status === 'APPROVED' && (
               <Tombol onClick={() => ubah('CONFIRMED')} sibuk={sibuk} utama>
-                Konfirmasi sewa
+                {t.confirmLease}
               </Tombol>
             )}
 
             {pemilik && data.status === 'CONFIRMED' && (
               <Tombol onClick={() => ubah('COMPLETED')} sibuk={sibuk}>
-                Tandai selesai
+                {t.markComplete}
               </Tombol>
             )}
 
@@ -270,13 +272,13 @@ export default function BookingDetailPage() {
                 href={`/kontrak/${kontrak.id}`}
                 className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
               >
-                Lihat kontrak sewa
+                {t.viewContract}
               </Link>
             ) : (
               pemilik &&
               data.status === 'CONFIRMED' && (
                 <Tombol onClick={bikinKontrak} sibuk={sibuk} utama>
-                  Buat kontrak sewa
+                  {t.createContract}
                 </Tombol>
               )
             )}
@@ -284,18 +286,18 @@ export default function BookingDetailPage() {
             {!pemilik &&
               ['PENDING', 'APPROVED', 'AWAITING_PAYMENT', 'CONFIRMED'].includes(data.status) && (
                 <Tombol onClick={() => ubah('CANCELLED')} sibuk={sibuk}>
-                  Batalkan pengajuan
+                  {t.cancelApplication}
                 </Tombol>
               )}
           </div>
         </Panel>
 
         {(data.tenantNotes || data.ownerNotes) && (
-          <Panel title="Catatan">
+          <Panel title={t.notesTitle}>
             {data.tenantNotes && (
               <div className="pb-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Dari penghuni
+                  {t.fromTenant}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">{data.tenantNotes}</p>
               </div>
@@ -303,7 +305,7 @@ export default function BookingDetailPage() {
             {data.ownerNotes && (
               <div className={cn(data.tenantNotes && 'border-t border-border pt-3')}>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Dari pemilik
+                  {t.fromOwner}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">{data.ownerNotes}</p>
               </div>
@@ -311,9 +313,9 @@ export default function BookingDetailPage() {
           </Panel>
         )}
 
-        <Panel title="Perjalanan pengajuan" description="Terbaru di atas.">
+        <Panel title={t.journeyTitle} description={t.journeyDesc}>
           {data.riwayat.length === 0 ? (
-            <EmptyRow>Belum ada perubahan status yang tercatat.</EmptyRow>
+            <EmptyRow>{t.journeyEmpty}</EmptyRow>
           ) : (
             <ol className="space-y-0">
               {data.riwayat.map((langkah, index) => (
@@ -334,16 +336,16 @@ export default function BookingDetailPage() {
                     <p className="flex flex-wrap items-center gap-2 text-sm">
                       {langkah.previousStatus ? (
                         <>
-                          <StatusBadge status={langkah.previousStatus} jenis="booking" />
+                          <StatusBadge status={langkah.previousStatus} jenis="booking" locale={locale} />
                           <span aria-hidden="true" className="text-muted-foreground">
-                            ke
+                            {t.to}
                           </span>
                         </>
                       ) : null}
-                      <StatusBadge status={langkah.newStatus} jenis="booking" />
+                      <StatusBadge status={langkah.newStatus} jenis="booking" locale={locale} />
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {formatTanggal(langkah.createdAt)}
+                      {formatTanggal(langkah.createdAt, locale)}
                     </p>
                     {langkah.reason && (
                       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

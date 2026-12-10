@@ -15,6 +15,9 @@ import {
 } from '@/lib/reviews'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Moderasi ulasan oleh admin.
@@ -31,16 +34,19 @@ import { cn } from '@/lib/utils'
  * di dua tempat dengan sengaja.
  */
 
-const TAB: { label: string; status?: UlasanStatus }[] = [
-  { label: 'Menunggu tinjauan', status: 'PENDING_MODERATION' },
-  { label: 'Tayang', status: 'APPROVED' },
-  { label: 'Ditolak', status: 'REJECTED' },
-  { label: 'Disembunyikan', status: 'HIDDEN' },
-  { label: 'Semua' },
+const TAB_STATUS: (UlasanStatus | undefined)[] = [
+  'PENDING_MODERATION',
+  'APPROVED',
+  'REJECTED',
+  'HIDDEN',
+  undefined,
 ]
 
 export default function AdminUlasanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].adminUlasan
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<Ulasan[] | null>(null)
   const [siap, setSiap] = useState(false)
@@ -79,7 +85,7 @@ export default function AdminUlasanPage() {
     const alasan = (catatan[id] ?? '').trim()
 
     if (keputusan !== 'APPROVED' && alasan.length < 10) {
-      setPesan('Alasan minimal 10 karakter, supaya penulisnya tahu apa yang perlu diperbaiki.')
+      setPesan(t.reasonTooShort)
       return
     }
 
@@ -91,7 +97,7 @@ export default function AdminUlasanPage() {
       await muat(TAB[tab].status)
       setCatatan((lama) => ({ ...lama, [id]: '' }))
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Keputusan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.decisionNotSaved)
     } finally {
       setSibuk(null)
     }
@@ -109,12 +115,12 @@ export default function AdminUlasanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk meninjau ulasan</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -123,15 +129,13 @@ export default function AdminUlasanPage() {
   if (!admin) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk admin</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Akun Anda bukan admin platform. Ulasan yang Anda tulis sendiri ada di halaman Ulasan saya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.adminOnlyTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.adminOnlyText}</p>
         <Link
           href="/ulasan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Buka ulasan saya
+          {t.openMyReviews}
         </Link>
       </div>
     )
@@ -141,18 +145,15 @@ export default function AdminUlasanPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Moderasi ulasan</h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Ulasan tayang di halaman kos setelah disetujui. Yang ditolak dan disembunyikan wajib
-            disertai alasan, dan alasannya dikirim ke penulisnya.
-          </p>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
         </div>
 
         <Link
           href="/admin"
           className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Panel admin
+          {t.adminPanelLink}
         </Link>
       </header>
 
@@ -185,13 +186,11 @@ export default function AdminUlasanPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar ulasan" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Ulasan belum bisa dimuat. Periksa koneksi ke layanan API, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>Tidak ada ulasan pada filter ini.</EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -203,21 +202,21 @@ export default function AdminUlasanPage() {
                           href={`/kos/${item.propertySlug}`}
                           className="text-sm font-semibold hover:underline"
                         >
-                          {item.propertyName ?? 'Kos'}
+                          {item.propertyName ?? t.kosFallback}
                         </Link>
                       ) : (
-                        <p className="text-sm font-semibold">{item.propertyName ?? 'Kos'}</p>
+                        <p className="text-sm font-semibold">{item.propertyName ?? t.kosFallback}</p>
                       )}
 
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {item.tenantName} · {formatTanggal(item.createdAt)}
+                        {item.tenantName} · {formatTanggal(item.createdAt, locale)}
                         {item.bookingCode ? ` · ${item.bookingCode}` : ''}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <Bintang nilai={item.rating} ukuran="sm" sertakanAngka />
-                      {item.status && <StatusBadge status={item.status} jenis="ulasan" />}
+                      {item.status && <StatusBadge status={item.status} jenis="ulasan" locale={locale} />}
                     </div>
                   </div>
 
@@ -227,19 +226,21 @@ export default function AdminUlasanPage() {
                     </p>
                   )}
 
-                  {[
-                    ['Kebersihan', item.cleanlinessRating],
-                    ['Lokasi', item.locationRating],
-                    ['Fasilitas', item.facilitiesRating],
-                    ['Layanan pemilik', item.ownerServiceRating],
-                  ].some(([, nilai]) => nilai != null) && (
+                  {(
+                    [
+                      [t.aspects.cleanliness, item.cleanlinessRating],
+                      [t.aspects.location, item.locationRating],
+                      [t.aspects.facilities, item.facilitiesRating],
+                      [t.aspects.ownerService, item.ownerServiceRating],
+                    ] as const
+                  ).some(([, nilai]) => nilai != null) && (
                     <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                       {(
                         [
-                          ['Kebersihan', item.cleanlinessRating],
-                          ['Lokasi', item.locationRating],
-                          ['Fasilitas', item.facilitiesRating],
-                          ['Layanan pemilik', item.ownerServiceRating],
+                          [t.aspects.cleanliness, item.cleanlinessRating],
+                          [t.aspects.location, item.locationRating],
+                          [t.aspects.facilities, item.facilitiesRating],
+                          [t.aspects.ownerService, item.ownerServiceRating],
                         ] as const
                       ).map(([label, nilai]) =>
                         nilai == null ? null : (
@@ -256,8 +257,12 @@ export default function AdminUlasanPage() {
 
                   {item.moderationNotes && (
                     <p className="mt-3 rounded-xl bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                      Catatan keputusan{item.moderatedByName ? ` oleh ${item.moderatedByName}` : ''}:{' '}
-                      {item.moderationNotes}
+                      {item.moderatedByName
+                        ? fill(t.decisionNoteBy, {
+                            name: item.moderatedByName,
+                            notes: item.moderationNotes,
+                          })
+                        : fill(t.decisionNote, { notes: item.moderationNotes })}
                     </p>
                   )}
 
@@ -272,7 +277,7 @@ export default function AdminUlasanPage() {
                         {sibuk === item.id && (
                           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                         )}
-                        Setujui dan tayangkan
+                        {t.approveAndPublish}
                       </button>
                     )}
 
@@ -283,7 +288,7 @@ export default function AdminUlasanPage() {
                         disabled={sibuk === item.id}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
                       >
-                        Tolak
+                        {t.reject}
                       </button>
                     )}
 
@@ -294,7 +299,7 @@ export default function AdminUlasanPage() {
                         disabled={sibuk === item.id}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
                       >
-                        Sembunyikan
+                        {t.hide}
                       </button>
                     )}
                   </div>
@@ -303,16 +308,14 @@ export default function AdminUlasanPage() {
                       Menyembunyikannya sampai tombolnya ditekan berarti admin
                       menemukan kewajibannya setelah menekan, bukan sebelumnya. */}
                   <label className="mt-2 block">
-                    <span className="text-xs font-medium">
-                      Alasan untuk penolakan atau penyembunyian, minimal 10 karakter
-                    </span>
+                    <span className="text-xs font-medium">{t.reasonLabel}</span>
                     <input
                       value={catatan[item.id] ?? ''}
                       onChange={(event) =>
                         setCatatan((lama) => ({ ...lama, [item.id]: event.target.value }))
                       }
                       maxLength={1000}
-                      placeholder="Mis. menyebut nama orang dan menuduh tanpa bukti yang bisa diperiksa"
+                      placeholder={t.reasonPlaceholder}
                       className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </label>
@@ -323,10 +326,7 @@ export default function AdminUlasanPage() {
         </Panel>
       </div>
 
-      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Menyetujui ulasan tidak mengirim alasan; yang dikirim ke penulisnya hanya keputusan dan
-        alasan penolakan atau penyembunyian.
-      </p>
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
     </div>
   )
 }

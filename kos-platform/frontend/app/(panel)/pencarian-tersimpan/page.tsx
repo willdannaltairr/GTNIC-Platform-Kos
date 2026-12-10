@@ -9,10 +9,12 @@ import {
   fetchPencarianTersimpan,
   hapusPencarian,
   keKueriKos,
-  ringkasPenyaring,
   type PencarianTersimpan,
 } from '@/lib/saved-searches'
-import { formatTanggal } from '@/lib/format'
+import { formatTanggal, formatRupiah } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, type Locale } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar pencarian tersimpan.
@@ -27,8 +29,48 @@ import { formatTanggal } from '@/lib/format'
  * Halaman ini tempat mengelola pencariannya: melihat, membuka hasilnya lagi, dan
  * menghapus yang sudah tidak dipakai.
  */
+/** Ringkasan penyaring terlokalisasi; logikanya mengikuti ringkasPenyaring di lib. */
+const ringkasT = (
+  filters: Record<string, string | number | undefined>,
+  locale: Locale,
+): string[] => {
+  const s = panelDict[locale].savedSearches.summary
+  const bagian: string[] = []
+  const teks = (nilai: unknown): string => (nilai === undefined || nilai === '' ? '' : String(nilai))
+  const q = teks(filters.q)
+  if (q) bagian.push(`"${q}"`)
+  const city = teks(filters.city)
+  if (city) bagian.push(city)
+  const district = teks(filters.district)
+  if (district) bagian.push(district)
+  const type = teks(filters.type)
+  if (type) {
+    bagian.push(type === 'KOS_PUTRA' ? s.typePutra : type === 'KOS_PUTRI' ? s.typePutri : s.typeCampur)
+  }
+  const bathroom = teks(filters.bathroom)
+  if (bathroom) bagian.push(bathroom === 'private' ? s.bathroomPrivate : s.bathroomShared)
+  const min = Number(filters.minPrice)
+  const max = Number(filters.maxPrice)
+  const rupiah = (nilai: number): string => formatRupiah(nilai, locale)
+  if (Number.isFinite(min) && min > 0 && Number.isFinite(max) && max > 0) {
+    bagian.push(fill(s.range, { min: rupiah(min), max: rupiah(max) }))
+  } else if (Number.isFinite(max) && max > 0) {
+    bagian.push(fill(s.under, { max: rupiah(max) }))
+  } else if (Number.isFinite(min) && min > 0) {
+    bagian.push(fill(s.above, { min: rupiah(min) }))
+  }
+  const fasilitas = teks(filters.facilities)
+  if (fasilitas) {
+    const jumlah = fasilitas.split(',').filter(Boolean).length
+    bagian.push(fill(s.facilities, { count: jumlah }))
+  }
+  return bagian
+}
+
 export default function PencarianTersimpanPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].savedSearches
   const [daftar, setDaftar] = useState<PencarianTersimpan[] | null>(null)
   const [siap, setSiap] = useState(false)
   const [sedangHapus, setSedangHapus] = useState<string | null>(null)
@@ -66,10 +108,10 @@ export default function PencarianTersimpanPage() {
     const berhasil = await hapusPencarian(item.id)
 
     if (berhasil) {
-      setPesan(`Pencarian "${item.name}" dihapus.`)
+      setPesan(fill(t.deleted, { name: item.name }))
       await muat()
     } else {
-      setPesan(`Pencarian "${item.name}" tidak bisa dihapus sekarang. Coba lagi.`)
+      setPesan(fill(t.deleteFailed, { name: item.name }))
     }
 
     setSedangHapus(null)
@@ -91,17 +133,15 @@ export default function PencarianTersimpanPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Masuk untuk melihat pencarian tersimpan
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
+          {t.signInTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pencarian tersimpan melekat pada akun Anda, jadi bisa dibuka lagi dari perangkat lain.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -111,12 +151,9 @@ export default function PencarianTersimpanPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          Pencarian tersimpan
+          {t.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Setiap pencarian di bawah diawasi: begitu ada kos baru terbit yang cocok dengan
-          penyaringnya, Anda menerima pemberitahuan di halaman notifikasi.
-        </p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
       </header>
 
       {pesan && (
@@ -127,31 +164,27 @@ export default function PencarianTersimpanPage() {
 
       <div className="mt-6">
         {daftar === null ? (
-          <EmptyRow>
-            Daftar pencarian belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang
-            halaman.
-          </EmptyRow>
+          <EmptyRow>{t.loadError}</EmptyRow>
         ) : daftar.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border px-5 py-12 text-center">
             <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent text-accent-foreground">
               <Bookmark className="size-6" aria-hidden="true" />
             </span>
-            <p className="mt-4 text-sm font-medium">Belum ada pencarian yang disimpan.</p>
+            <p className="mt-4 text-sm font-medium">{t.emptyTitle}</p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-              Buka halaman cari kos, isi penyaringnya, lalu tekan "Simpan pencarian ini". Pencarian
-              yang disimpan akan memberi tahu Anda saat ada kos baru yang cocok.
+              {t.emptyText}
             </p>
             <Link
               href="/kos"
               className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
             >
-              Cari kos
+              {t.emptyCta}
             </Link>
           </div>
         ) : (
           <ul className="space-y-3">
             {daftar.map((item) => {
-              const bagian = ringkasPenyaring(item.filters)
+              const bagian = ringkasT(item.filters, locale)
 
               return (
                 <li
@@ -173,15 +206,17 @@ export default function PencarianTersimpanPage() {
                             </span>
                           ))
                         ) : (
-                          <span>Tanpa penyaring</span>
+                          <span>{t.noFilters}</span>
                         )}
                       </p>
 
                       <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                         <BellRing className="size-3 shrink-0" aria-hidden="true" />
                         {item.lastNotifiedAt === null
-                          ? `Disimpan ${formatTanggal(item.createdAt)}, belum ada kos baru yang cocok`
-                          : `Terakhir diberitakan ${formatTanggal(item.lastNotifiedAt)}`}
+                          ? fill(t.savedOnNoMatch, { date: formatTanggal(item.createdAt, locale) })
+                          : fill(t.lastNotified, {
+                              date: formatTanggal(item.lastNotifiedAt, locale),
+                            })}
                       </p>
                     </div>
 
@@ -190,7 +225,7 @@ export default function PencarianTersimpanPage() {
                         href={`/kos?${keKueriKos(item.filters)}`}
                         className="inline-flex h-9 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-accent/40"
                       >
-                        Buka hasilnya
+                        {t.openResults}
                       </Link>
 
                       <button
@@ -204,7 +239,7 @@ export default function PencarianTersimpanPage() {
                         ) : (
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         )}
-                        Hapus
+                        {t.deleteLabel}
                       </button>
                     </div>
                   </div>
@@ -215,11 +250,7 @@ export default function PencarianTersimpanPage() {
         )}
       </div>
 
-      <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
-        Pemberitahuan dikirim sekali untuk setiap kos baru yang cocok, tepat saat kosnya pertama
-        kali terbit. Kos yang ditarik pemiliknya lalu diterbitkan ulang tidak diberitakan lagi,
-        karena bagi Anda kos itu bukan kos baru.
-      </p>
+      <p className="mt-8 text-xs leading-relaxed text-muted-foreground">{t.footer}</p>
     </div>
   )
 }

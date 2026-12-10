@@ -8,6 +8,9 @@ import { EmptyRow, Panel, StatusBadge } from '@/components/dashboard/kit'
 import { fetchPenggunaAdmin, ubahStatusPengguna, type PenggunaAdmin } from '@/lib/admin'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Pengelolaan pengguna oleh admin.
@@ -22,16 +25,18 @@ import { cn } from '@/lib/utils'
  * masuk yang tidak perlu ke setiap akun.
  */
 
-const TAB: { label: string; role?: string; status?: string }[] = [
-  { label: 'Semua' },
-  { label: 'Pencari kos', role: 'TENANT' },
-  { label: 'Pemilik kos', role: 'OWNER' },
-  { label: 'Diblokir', status: 'BANNED' },
-  { label: 'Ditangguhkan', status: 'SUSPENDED' },
-]
+const TAB_ROLE: (string | undefined)[] = [undefined, 'TENANT', 'OWNER', undefined, undefined]
+const TAB_STATUS: (string | undefined)[] = [undefined, undefined, undefined, 'BANNED', 'SUSPENDED']
 
 export default function AdminPenggunaPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].adminPengguna
+  const TAB = t.tabs.map((label, index) => ({
+    label,
+    role: TAB_ROLE[index],
+    status: TAB_STATUS[index],
+  }))
   const [tab, setTab] = useState(0)
   const [cari, setCari] = useState('')
   const [kataKunci, setKataKunci] = useState('')
@@ -93,7 +98,7 @@ export default function AdminPenggunaPage() {
       setUbah(null)
       setAlasan('')
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Status akun tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -111,12 +116,12 @@ export default function AdminPenggunaPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk mengelola pengguna</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -125,12 +130,12 @@ export default function AdminPenggunaPage() {
   if (!admin) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Halaman ini untuk admin</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.adminOnlyTitle}</h1>
         <Link
           href="/admin"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke panel admin
+          {t.backToAdminPanel}
         </Link>
       </div>
     )
@@ -139,11 +144,8 @@ export default function AdminPenggunaPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Pengguna</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Akun pencari kos dan pemilik kos di platform. Setiap perubahan status wajib beralasan dan
-          tercatat.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t.desc}</p>
       </header>
 
       <form
@@ -158,11 +160,11 @@ export default function AdminPenggunaPage() {
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
-          <span className="sr-only">Cari pengguna</span>
+          <span className="sr-only">{t.searchSr}</span>
           <input
             value={cari}
             onChange={(event) => setCari(event.target.value)}
-            placeholder="Cari nama atau email"
+            placeholder={t.searchPlaceholder}
             className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </label>
@@ -170,7 +172,7 @@ export default function AdminPenggunaPage() {
           type="submit"
           className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Cari
+          {t.searchButton}
         </button>
       </form>
 
@@ -203,11 +205,11 @@ export default function AdminPenggunaPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar pengguna" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>Daftar pengguna belum bisa dimuat. Pastikan server API berjalan.</EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
-            <EmptyRow>Tidak ada pengguna pada saringan ini.</EmptyRow>
+            <EmptyRow>{t.empty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {daftar.map((item) => (
@@ -220,16 +222,18 @@ export default function AdminPenggunaPage() {
                         {item.phoneNumber ? ` · ${item.phoneNumber}` : ''}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Terdaftar {formatTanggal(item.createdAt)}
+                        {fill(t.registeredLine, { date: formatTanggal(item.createdAt, locale) })}
                         {item.lastLoginAt
-                          ? ` · masuk terakhir ${formatTanggal(item.lastLoginAt)}`
-                          : ' · belum pernah masuk'}
+                          ? fill(t.lastLoginSuffix, {
+                              date: formatTanggal(item.lastLoginAt, locale),
+                            })
+                          : t.neverLoggedInSuffix}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge status={item.role} jenis="peran" />
-                      <StatusBadge status={item.accountStatus} jenis="akun" />
+                      <StatusBadge status={item.role} jenis="peran" locale={locale} />
+                      <StatusBadge status={item.accountStatus} jenis="akun" locale={locale} />
                     </div>
                   </div>
 
@@ -241,11 +245,11 @@ export default function AdminPenggunaPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       {item.accountStatus !== 'ACTIVE' && (
                         <Tombol
-                          onClick={() => tetapkan(item.id, 'ACTIVE', 'Dipulihkan oleh admin')}
+                          onClick={() => tetapkan(item.id, 'ACTIVE', panelDict.id.adminPengguna.restoredNote)}
                           sibuk={sibuk === item.id}
                           utama
                         >
-                          Aktifkan
+                          {t.activate}
                         </Tombol>
                       )}
 
@@ -257,7 +261,7 @@ export default function AdminPenggunaPage() {
                           }}
                           sibuk={sibuk === item.id}
                         >
-                          Ubah status
+                          {t.changeStatus}
                         </Tombol>
                       )}
                     </div>
@@ -266,12 +270,12 @@ export default function AdminPenggunaPage() {
                   {ubah === item.id && (
                     <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
                       <label className="block">
-                        <span className="text-xs font-medium">Alasan, minimal 5 karakter</span>
+                        <span className="text-xs font-medium">{t.reasonLabel}</span>
                         <input
                           value={alasan}
                           onChange={(event) => setAlasan(event.target.value)}
                           maxLength={500}
-                          placeholder="Mis. Laporan berulang dari penghuni lain"
+                          placeholder={t.reasonPlaceholder}
                           className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
                       </label>
@@ -282,24 +286,21 @@ export default function AdminPenggunaPage() {
                           sibuk={sibuk === item.id}
                           mati={alasan.trim().length < 5}
                         >
-                          Tangguhkan
+                          {t.suspend}
                         </Tombol>
                         <Tombol
                           onClick={() => tetapkan(item.id, 'BANNED', alasan.trim())}
                           sibuk={sibuk === item.id}
                           mati={alasan.trim().length < 5}
                         >
-                          Blokir
+                          {t.block}
                         </Tombol>
                         <Tombol onClick={() => setUbah(null)} sibuk={false}>
-                          Batal
+                          {t.cancel}
                         </Tombol>
                       </div>
 
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Akun yang diblokir tidak bisa masuk sama sekali. Penangguhan masih bisa
-                        dipulihkan tanpa menghubungi platform.
-                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">{t.statusChangeHint}</p>
                     </div>
                   )}
                 </li>

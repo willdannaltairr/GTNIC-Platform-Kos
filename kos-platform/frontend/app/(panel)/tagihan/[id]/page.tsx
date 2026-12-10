@@ -17,6 +17,9 @@ import {
 } from '@/lib/payments'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Detail satu tagihan, beserta pembayarannya.
@@ -33,6 +36,8 @@ import { cn } from '@/lib/utils'
 export default function TagihanDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].tagihanDetail
   const [data, setData] = useState<TagihanDetail | null>(null)
   const [pembayaran, setPembayaran] = useState<Pembayaran[] | null>(null)
   const [konfig, setKonfig] = useState<KonfigurasiPembayaran | null>(null)
@@ -114,20 +119,18 @@ export default function TagihanDetailPage() {
         setTautan(hasil.redirectUrl)
         setPesan({
           nada: 'info',
-          teks: 'Pembayaran dibuat. Lanjutkan ke halaman pembayaran untuk menyelesaikannya.',
+          teks: t.paymentCreatedContinue,
         })
       } else {
         setPesan({
           nada: 'info',
-          teks:
-            hasil.pesan ??
-            'Pembayaran dibuat. Tautan pembayaran belum tersedia, coba lagi sebentar lagi.',
+          teks: hasil.pesan ?? t.paymentCreatedNoLink,
         })
       }
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Pembayaran tidak terbentuk',
+        teks: error instanceof Error ? error.message : t.paymentNotFormed,
       })
     } finally {
       setSibuk(null)
@@ -141,11 +144,11 @@ export default function TagihanDetailPage() {
     try {
       await simulasiLunas(id)
       await muat()
-      setPesan({ nada: 'sukses', teks: 'Pembayaran ditandai berhasil lewat simulasi pengembangan.' })
+      setPesan({ nada: 'sukses', teks: t.simulatedSuccess })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Pembayaran tidak berubah',
+        teks: error instanceof Error ? error.message : t.paymentUnchanged,
       })
     } finally {
       setSibuk(null)
@@ -163,11 +166,11 @@ export default function TagihanDetailPage() {
       await muat()
       setBatal(false)
       setAlasan('')
-      setPesan({ nada: 'sukses', teks: 'Tagihan dibatalkan.' })
+      setPesan({ nada: 'sukses', teks: t.invoiceCancelled })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Tagihan tidak dibatalkan',
+        teks: error instanceof Error ? error.message : t.invoiceNotCancelled,
       })
     } finally {
       setSibuk(null)
@@ -186,12 +189,12 @@ export default function TagihanDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka tagihan</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -200,15 +203,13 @@ export default function TagihanDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Tagihan tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Tagihan ini mungkin masih draf, sudah dibatalkan, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/tagihan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke daftar tagihan
+          {t.backToList}
         </Link>
       </div>
     )
@@ -225,19 +226,19 @@ export default function TagihanDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar tagihan
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.invoiceNumber}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data.propertyName ?? 'Sewa'}
-            {data.contractNumber ? ` · kontrak ${data.contractNumber}` : ''}
+            {data.propertyName ?? t.rentFallback}
+            {data.contractNumber ? fill(t.contractSuffix, { number: data.contractNumber }) : ''}
             {pemilik ? ` · ${data.tenantName}` : ''}
           </p>
         </div>
-        <StatusBadge status={data.status} jenis="invoice" />
+        <StatusBadge status={data.status} jenis="invoice" locale={locale} />
       </header>
 
       {pesan && (
@@ -264,24 +265,24 @@ export default function TagihanDetailPage() {
           className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
           <CreditCard className="size-4" aria-hidden="true" />
-          Lanjutkan ke halaman pembayaran
+          {t.continuePayment}
         </a>
       )}
 
       <div className="mt-6 space-y-6">
-        <Panel title="Rincian tagihan">
+        <Panel title={t.detailsTitle}>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             <Baris
-              label="Periode"
+              label={t.labels.period}
               nilai={
                 data.billingPeriodStart && data.billingPeriodEnd
-                  ? `${formatTanggal(data.billingPeriodStart)} – ${formatTanggal(data.billingPeriodEnd)}`
-                  : 'Tidak disebutkan'
+                  ? `${formatTanggal(data.billingPeriodStart, locale)} – ${formatTanggal(data.billingPeriodEnd, locale)}`
+                  : t.labels.periodNotMentioned
               }
             />
-            <Baris label="Terbit" nilai={formatTanggal(data.issueDate)} />
-            <Baris label="Jatuh tempo" nilai={formatTanggal(data.dueDate)} />
-            <Baris label="Kontrak" nilai={data.contractNumber ?? data.bookingCode ?? '-'} />
+            <Baris label={t.labels.issued} nilai={formatTanggal(data.issueDate, locale)} />
+            <Baris label={t.labels.due} nilai={formatTanggal(data.dueDate, locale)} />
+            <Baris label={t.labels.contract} nilai={data.contractNumber ?? data.bookingCode ?? '-'} />
           </dl>
 
           <ul className="mt-4 space-y-1.5 border-t border-border pt-4">
@@ -291,41 +292,41 @@ export default function TagihanDetailPage() {
                   {baris.description}
                   {baris.quantity !== 1 ? ` × ${baris.quantity}` : ''}
                 </span>
-                <span>{formatRupiah(baris.subtotal)}</span>
+                <span>{formatRupiah(baris.subtotal, locale)}</span>
               </li>
             ))}
           </ul>
 
           <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
             <div className="flex items-baseline justify-between gap-4">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span>{formatRupiah(data.subtotal)}</span>
+              <span className="text-muted-foreground">{t.subtotal}</span>
+              <span>{formatRupiah(data.subtotal, locale)}</span>
             </div>
 
             {data.discountAmount > 0 && (
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-muted-foreground">Potongan</span>
-                <span>-{formatRupiah(data.discountAmount)}</span>
+                <span className="text-muted-foreground">{t.discount}</span>
+                <span>-{formatRupiah(data.discountAmount, locale)}</span>
               </div>
             )}
 
             <div className="flex items-baseline justify-between gap-4 font-semibold">
-              <span>Total</span>
-              <span>{formatRupiah(data.totalAmount)}</span>
+              <span>{t.total}</span>
+              <span>{formatRupiah(data.totalAmount, locale)}</span>
             </div>
 
             {data.paidAmount > 0 && (
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-muted-foreground">Sudah dibayar</span>
-                <span>{formatRupiah(data.paidAmount)}</span>
+                <span className="text-muted-foreground">{t.paid}</span>
+                <span>{formatRupiah(data.paidAmount, locale)}</span>
               </div>
             )}
 
             {/* Sisa selalu ditulis, termasuk ketika nol: inilah angka yang
                 dicari penghuni saat membuka halaman ini. */}
             <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2 text-base font-bold">
-              <span>Sisa yang perlu dibayar</span>
-              <span>{formatRupiah(data.remainingAmount)}</span>
+              <span>{t.remaining}</span>
+              <span>{formatRupiah(data.remainingAmount, locale)}</span>
             </div>
           </div>
 
@@ -337,9 +338,9 @@ export default function TagihanDetailPage() {
         </Panel>
 
         {bolehBayar && (
-          <Panel title="Bayar" description="Pembayaran sebagian diperbolehkan untuk tagihan ini.">
+          <Panel title={t.payTitle} description={t.payDesc}>
             <label className="grid gap-1.5 sm:max-w-xs">
-              <span className="text-xs font-medium">Jumlah yang dibayar, opsional</span>
+              <span className="text-xs font-medium">{t.amountLabel}</span>
               <input
                 value={nominal}
                 onChange={(event) => setNominal(event.target.value)}
@@ -348,7 +349,7 @@ export default function TagihanDetailPage() {
                 className="h-11 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="text-[11px] leading-relaxed text-muted-foreground">
-                Kosongkan untuk membayar penuh {formatRupiah(data.remainingAmount)}.
+                {fill(t.amountHint, { amount: formatRupiah(data.remainingAmount, locale) })}
               </span>
             </label>
 
@@ -359,24 +360,22 @@ export default function TagihanDetailPage() {
               className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
             >
               {sibuk === 'bayar' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {sibuk === 'bayar' ? 'Menyiapkan...' : 'Bayar tagihan ini'}
+              {sibuk === 'bayar' ? t.preparing : t.payInvoice}
             </button>
 
             {konfig && !konfig.ready && (
               <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-                Penyedia pembayaran belum dikonfigurasi pengelola, jadi pembayaran daring belum
-                bisa diselesaikan. Pembayarannya tetap tercatat dan bisa dilanjutkan setelah
-                kuncinya diisi.
+                {t.providerNotConfigured}
               </p>
             )}
           </Panel>
         )}
 
-        <Panel title="Pembayaran" description="Terbaru lebih dulu.">
+        <Panel title={t.paymentsTitle} description={panelDict[locale].common.newestFirst}>
           {pembayaran === null ? (
-            <EmptyRow>Riwayat pembayaran belum bisa dimuat.</EmptyRow>
+            <EmptyRow>{t.paymentsLoadError}</EmptyRow>
           ) : pembayaran.length === 0 ? (
-            <EmptyRow>Belum ada pembayaran untuk tagihan ini.</EmptyRow>
+            <EmptyRow>{t.paymentsEmpty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {pembayaran.map((item) => (
@@ -385,11 +384,14 @@ export default function TagihanDetailPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium">{item.paymentCode}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatRupiah(item.amount)} · dibuat {formatTanggal(item.createdAt)}
-                        {item.paidAt ? ` · dibayar ${formatTanggal(item.paidAt)}` : ''}
+                        {formatRupiah(item.amount, locale)} ·{' '}
+                        {fill(t.createdLine, { date: formatTanggal(item.createdAt, locale) })}
+                        {item.paidAt
+                          ? fill(t.paidAtSuffix, { date: formatTanggal(item.paidAt, locale) })
+                          : ''}
                       </p>
                     </div>
-                    <StatusBadge status={item.status} jenis="pembayaran" />
+                    <StatusBadge status={item.status} jenis="pembayaran" locale={locale} />
                   </div>
 
                   {/* Simulasi pelunasan sengaja tidak disembunyikan di balik
@@ -405,7 +407,7 @@ export default function TagihanDetailPage() {
                       {sibuk === item.id && (
                         <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                       )}
-                      Tandai berhasil (simulasi)
+                      {t.simulateSuccessButton}
                     </button>
                   )}
                 </li>
@@ -416,21 +418,18 @@ export default function TagihanDetailPage() {
 
         {pemilik && data.status !== 'CANCELLED' && data.status !== 'PAID' && (
           <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold tracking-tight">Batalkan tagihan</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Tagihan yang sudah ada pembayaran berhasilnya tidak bisa dibatalkan di sini; uangnya
-              sudah masuk dan pembatalannya harus lewat pengembalian dana.
-            </p>
+            <h2 className="text-sm font-semibold tracking-tight">{t.cancelTitle}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.cancelText}</p>
 
             {batal ? (
               <>
                 <label className="mt-3 block">
-                  <span className="text-xs font-medium">Alasan pembatalan, minimal 5 karakter</span>
+                  <span className="text-xs font-medium">{t.cancelReasonLabel}</span>
                   <input
                     value={alasan}
                     onChange={(event) => setAlasan(event.target.value)}
                     maxLength={500}
-                    placeholder="Mis. salah periode penagihan, diganti tagihan berikutnya"
+                    placeholder={t.cancelReasonPlaceholder}
                     className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </label>
@@ -443,14 +442,14 @@ export default function TagihanDetailPage() {
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
                   >
                     {sibuk === 'batal' && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-                    Kirim pembatalan
+                    {t.submitCancellation}
                   </button>
                   <button
                     type="button"
                     onClick={() => setBatal(false)}
                     className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                   >
-                    Batal
+                    {t.cancel}
                   </button>
                 </div>
               </>
@@ -460,7 +459,7 @@ export default function TagihanDetailPage() {
                 onClick={() => setBatal(true)}
                 className="mt-3 inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
               >
-                Batalkan tagihan
+                {t.cancelInvoice}
               </button>
             )}
           </section>

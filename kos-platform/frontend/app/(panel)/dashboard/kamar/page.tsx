@@ -9,15 +9,18 @@ import { fetchDashboardOwner, type DashboardOwner, type KamarPemilik } from '@/l
 import { ingatkanTagihan } from '@/lib/invoices'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, type Locale } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /** Status tagihan yang masih menunggu uang; yang lain tidak perlu diingatkan. */
 const BELUM_LUNAS = ['UNPAID', 'PARTIALLY_PAID', 'OVERDUE']
 
-/** Sebutan keadaan bayar untuk kolom status. */
-const labelBayar = (kamar: KamarPemilik): string => {
-  if (!kamar.tenantName) return 'Belum ada penghuni'
-  if (!kamar.invoiceId) return 'Belum ada tagihan'
-  return 'Ada tagihan'
+const labelBayar = (kamar: KamarPemilik, locale: Locale): string => {
+  const keadaan = panelDict[locale].dashboardKamar.payStates
+  if (!kamar.tenantName) return keadaan.noTenant
+  if (!kamar.invoiceId) return keadaan.noInvoice
+  return keadaan.hasInvoice
 }
 
 /**
@@ -37,6 +40,8 @@ const labelBayar = (kamar: KamarPemilik): string => {
  */
 export default function KamarPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboardKamar
   const [data, setData] = useState<DashboardOwner | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -109,12 +114,12 @@ export default function KamarPage() {
       const hasil = await ingatkanTagihan(item.invoiceId)
       setPesan({
         nada: 'sukses',
-        teks: `Pengingat terkirim ke ${hasil.ke} untuk kamar ${item.roomNumber}.`,
+        teks: fill(t.reminderSent, { target: hasil.ke, room: item.roomNumber }),
       })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Pengingat tidak terkirim.',
+        teks: error instanceof Error ? error.message : t.reminderFailed,
       })
     } finally {
       setSibuk(null)
@@ -133,13 +138,13 @@ export default function KamarPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-24 text-center sm:px-6">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Masuk untuk melihat kamar
+          {t.signInTitle}
         </h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -149,16 +154,14 @@ export default function KamarPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-24 text-center sm:px-6">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Halaman ini untuk pemilik kos
+          {t.ownerOnlyTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Daftar kamar beserta penyewanya hanya terbuka untuk akun pemilik kos.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.ownerOnlyText}</p>
         <Link
           href="/dashboard"
           className="mt-6 inline-flex h-11 items-center rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:border-primary/40"
         >
-          Kembali ke ringkasan
+          {t.backToSummary}
         </Link>
       </div>
     )
@@ -167,9 +170,7 @@ export default function KamarPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <EmptyRow>
-          Data kamar belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang halaman.
-        </EmptyRow>
+        <EmptyRow>{t.loadError}</EmptyRow>
       </div>
     )
   }
@@ -187,40 +188,39 @@ export default function KamarPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-            Kamar dan penyewa
+            {t.title}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Status tiap kamar: siapa penghuninya, sampai kapan kontraknya, dan apakah tagihan
-            periode ini sudah dibayar. Pengingat dikirim ke penghuni lewat notifikasi akunnya.
-          </p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
         </div>
 
         <Link
           href="/dashboard/kalender"
           className="inline-flex h-11 shrink-0 items-center rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:border-primary/40 hover:bg-accent/40"
         >
-          Lihat kalender bayar
+          {t.viewPaymentCalendar}
         </Link>
       </header>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatKartu label="Total kamar" value={kamar.length} icon={DoorOpen} />
+        <StatKartu label={t.stats.totalRooms} value={kamar.length} icon={DoorOpen} />
         <StatKartu
-          label="Terisi"
+          label={t.stats.occupied}
           value={kamar.filter((item) => item.tenantName !== null).length}
-          hint={`${kamar.filter((item) => item.tenantName === null).length} kamar kosong`}
+          hint={fill(t.stats.vacantHint, {
+            count: kamar.filter((item) => item.tenantName === null).length,
+          })}
           icon={DoorOpen}
         />
         <StatKartu
-          label="Belum bayar"
+          label={t.stats.unpaid}
           value={belumBayar.length}
-          hint={`${formatRupiah(totalTunggakan)} belum masuk`}
+          hint={fill(t.stats.unpaidHint, { amount: formatRupiah(totalTunggakan, locale) })}
           icon={TriangleAlert}
         />
         <StatKartu
-          label="Pengingat tersedia"
+          label={t.stats.remindersAvailable}
           value={belumBayar.filter((item) => item.invoiceId).length}
-          hint="Tagihan yang bisa diingatkan hari ini"
+          hint={t.stats.remindersHint}
           icon={BellRing}
         />
       </div>
@@ -239,10 +239,10 @@ export default function KamarPage() {
         </p>
       )}
 
-      <Panel title="Daftar kamar" description="Diurutkan per properti, lalu nomor kamar.">
+      <Panel title={t.panelTitle} description={t.panelDesc}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative flex-1">
-            <span className="sr-only">Cari kamar, properti, atau penghuni</span>
+            <span className="sr-only">{t.searchSr}</span>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -250,20 +250,15 @@ export default function KamarPage() {
             <input
               value={cari}
               onChange={(event) => setCari(event.target.value)}
-              placeholder="Cari kamar, properti, atau nama penghuni"
+              placeholder={t.searchPlaceholder}
               className="h-10 w-full rounded-full border border-border bg-background pl-9 pr-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </label>
 
           <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ['semua', 'Semua'],
-                ['terisi', 'Terisi'],
-                ['kosong', 'Kosong'],
-                ['belum-bayar', 'Belum bayar'],
-              ] as const
-            ).map(([nilai, teks]) => (
+            {(['semua', 'terisi', 'kosong', 'belum-bayar'] as const).map((nilai) => {
+              const teks = t.filters[nilai]
+              return (
               <button
                 key={nilai}
                 type="button"
@@ -278,26 +273,23 @@ export default function KamarPage() {
               >
                 {teks}
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         <div className="mt-4 overflow-x-auto">
           {tersaring.length === 0 ? (
-            <EmptyRow>
-              {kamar.length === 0
-                ? 'Belum ada kamar. Tambahkan kamar dari halaman properti Anda.'
-                : 'Tidak ada kamar yang cocok dengan pencarian atau saringan ini.'}
-            </EmptyRow>
+            <EmptyRow>{kamar.length === 0 ? t.emptyNoRooms : t.emptyNoMatch}</EmptyRow>
           ) : (
             <table className="w-full min-w-[46rem] border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  <th className="py-2.5 pr-3 font-semibold">Kamar</th>
-                  <th className="py-2.5 pr-3 font-semibold">Penghuni</th>
-                  <th className="py-2.5 pr-3 font-semibold">Sewa</th>
-                  <th className="py-2.5 pr-3 font-semibold">Tagihan</th>
-                  <th className="py-2.5 pr-3 font-semibold">Jatuh tempo</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.columns.room}</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.columns.tenant}</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.columns.lease}</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.columns.invoice}</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.columns.due}</th>
                   <th className="py-2.5 font-semibold" />
                 </tr>
               </thead>
@@ -325,22 +317,22 @@ export default function KamarPage() {
                           <>
                             <p className="text-sm">{item.tenantName}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {formatRupiah(item.monthlyPrice)} per bulan
+                              {fill(t.perMonth, { amount: formatRupiah(item.monthlyPrice, locale) })}
                             </p>
                           </>
                         ) : (
-                          <span className="text-sm text-muted-foreground">Belum ada penghuni</span>
+                          <span className="text-sm text-muted-foreground">{t.noTenant}</span>
                         )}
                       </td>
 
                       <td className="py-3 pr-3">
                         {item.contractEndDate ? (
                           <span className="text-xs text-muted-foreground">
-                            sampai {formatTanggal(item.contractEndDate)}
+                            {fill(t.until, { date: formatTanggal(item.contractEndDate, locale) })}
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            {item.contractId ? 'selesai belum ditetapkan' : '-'}
+                            {item.contractId ? t.endNotSet : '-'}
                           </span>
                         )}
                       </td>
@@ -348,20 +340,20 @@ export default function KamarPage() {
                       <td className="py-3 pr-3">
                         {item.invoiceStatus ? (
                           <div className="flex flex-col gap-1">
-                            <StatusBadge status={item.invoiceStatus} jenis="invoice" />
+                            <StatusBadge status={item.invoiceStatus} jenis="invoice" locale={locale} />
                             <span className="text-xs tabular-nums text-muted-foreground">
                               {item.invoiceNumber}
-                              {belumLunas && sisa > 0 ? ` · sisa ${formatRupiah(sisa)}` : ''}
+                              {belumLunas && sisa > 0 ? fill(t.remainingSuffix, { amount: formatRupiah(sisa, locale) }) : ''}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">{labelBayar(item)}</span>
+                          <span className="text-xs text-muted-foreground">{labelBayar(item, locale)}</span>
                         )}
                       </td>
 
                       <td className="py-3 pr-3">
                         <span className="text-xs text-muted-foreground">
-                          {item.dueDate ? formatTanggal(item.dueDate) : '-'}
+                          {item.dueDate ? formatTanggal(item.dueDate, locale) : '-'}
                         </span>
                       </td>
 
@@ -378,7 +370,7 @@ export default function KamarPage() {
                             ) : (
                               <BellRing className="size-3.5" aria-hidden="true" />
                             )}
-                            Ingatkan
+                            {t.remind}
                           </button>
                         )}
                       </td>
@@ -393,9 +385,7 @@ export default function KamarPage() {
         {/* Ringkasannya ditaruh di bawah tabel supaya angkanya dibaca setelah
             daftarnya, bukan sebagai janji sebelum bukti. */}
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Menampilkan {tersaring.length} dari {kamar.length} kamar. Pengingat hanya bisa dikirim
-          untuk tagihan yang belum lunas, dan server menolak tagihan yang masih draf atau sudah
-          dibatalkan.
+          {fill(t.footer, { shown: tersaring.length, total: kamar.length })}
         </p>
       </Panel>
 
@@ -405,7 +395,7 @@ export default function KamarPage() {
           onClick={() => void muat()}
           className="text-sm font-medium text-primary transition-colors hover:text-primary-strong"
         >
-          Muat ulang data
+          {t.reloadData}
         </button>
       </div>
     </div>

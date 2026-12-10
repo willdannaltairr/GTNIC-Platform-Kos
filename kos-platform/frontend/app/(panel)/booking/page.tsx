@@ -13,6 +13,9 @@ import {
 } from '@/lib/bookings'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Daftar booking milik pengunjung atau pemilik kos.
@@ -25,17 +28,20 @@ import { cn } from '@/lib/utils'
  * tampil di sini hanya kemudahan, bukan batas keamanan.
  */
 
-const TAB: { label: string; status?: BookingStatus }[] = [
-  { label: 'Semua' },
-  { label: 'Menunggu', status: 'PENDING' },
-  { label: 'Disetujui', status: 'APPROVED' },
-  { label: 'Dikonfirmasi', status: 'CONFIRMED' },
-  { label: 'Selesai', status: 'COMPLETED' },
-  { label: 'Dibatalkan', status: 'CANCELLED' },
+const TAB_STATUS: (BookingStatus | undefined)[] = [
+  undefined,
+  'PENDING',
+  'APPROVED',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
 ]
 
 export default function BookingPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].bookingList
+  const TAB = t.tabs.map((label, index) => ({ label, status: TAB_STATUS[index] }))
   const [tab, setTab] = useState(0)
   const [daftar, setDaftar] = useState<Booking[] | null>(null)
   const [siap, setSiap] = useState(false)
@@ -79,7 +85,7 @@ export default function BookingPage() {
       // Pesan dari server ditampilkan apa adanya: sebab penolakannya spesifik
       // (mis. perpindahan status yang tidak diizinkan) dan pengunjung perlu
       // tahu yang mana.
-      setPesan(error instanceof Error ? error.message : 'Status tidak berubah')
+      setPesan(error instanceof Error ? error.message : t.statusUnchanged)
     } finally {
       setSibuk(null)
     }
@@ -97,15 +103,13 @@ export default function BookingPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk melihat booking</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Pengajuan sewa terikat ke akun, jadi riwayatnya hanya bisa dibuka setelah masuk.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -117,12 +121,10 @@ export default function BookingPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header>
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          {pemilik ? 'Pengajuan sewa' : 'Booking saya'}
+          {pemilik ? t.ownerTitle : t.tenantTitle}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {pemilik
-            ? 'Pengajuan dari calon penghuni ke properti Anda.'
-            : 'Pengajuan sewa yang Anda kirim dan keputusannya.'}
+          {pemilik ? t.ownerDesc : t.tenantDesc}
         </p>
       </header>
 
@@ -155,16 +157,12 @@ export default function BookingPage() {
       )}
 
       <div className="mt-6">
-        <Panel title="Daftar booking" description="Terbaru lebih dulu.">
+        <Panel title={t.panelTitle} description={panelDict[locale].common.newestFirst}>
           {daftar === null ? (
-            <EmptyRow>
-              Booking belum bisa dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
-            </EmptyRow>
+            <EmptyRow>{t.loadError}</EmptyRow>
           ) : daftar.length === 0 ? (
             <EmptyRow>
-              {pemilik
-                ? 'Belum ada pengajuan sewa pada filter ini.'
-                : 'Belum ada booking pada filter ini. Buka detail kos untuk mengajukan sewa.'}
+              {pemilik ? t.emptyOwner : t.emptyTenant}
             </EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
@@ -179,24 +177,26 @@ export default function BookingPage() {
                         {item.propertyName}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Kamar {item.roomNumber} · {item.bookingCode}
+                        {fill(t.roomLine, { room: item.roomNumber, code: item.bookingCode })}
                         {pemilik ? ` · ${item.tenantName}` : ''}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Masuk {formatTanggal(item.startDate)}
-                        {item.endDate ? ` sampai ${formatTanggal(item.endDate)}` : ''} ·{' '}
-                        {formatRupiah(item.totalAmount)}
+                        {fill(t.moveInLine, { date: formatTanggal(item.startDate, locale) })}
+                        {item.endDate
+                          ? fill(t.untilSuffix, { date: formatTanggal(item.endDate, locale) })
+                          : ''}{' '}
+                        · {formatRupiah(item.totalAmount, locale)}
                       </p>
                     </div>
 
-                    <StatusBadge status={item.status} jenis="booking" />
+                    <StatusBadge status={item.status} jenis="booking" locale={locale} />
                   </div>
 
                   <Link
                     href={`/booking/${item.id}`}
                     className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-strong"
                   >
-                    Lihat detail dan perjalanan pengajuan
+                    {t.detailLink}
                   </Link>
 
                   {/* Tombol perpanjangan status, bukan peta aturan lengkap.
@@ -210,23 +210,23 @@ export default function BookingPage() {
                           sibuk={sibuk === item.id}
                           utama
                         >
-                          Setujui
+                          {t.approve}
                         </Aksi>
                         <Aksi onClick={() => ubah(item, 'REJECTED')} sibuk={sibuk === item.id}>
-                          Tolak
+                          {t.reject}
                         </Aksi>
                       </>
                     )}
 
                     {pemilik && item.status === 'APPROVED' && (
                       <Aksi onClick={() => ubah(item, 'CONFIRMED')} sibuk={sibuk === item.id} utama>
-                        Konfirmasi sewa
+                        {t.confirmLease}
                       </Aksi>
                     )}
 
                     {pemilik && item.status === 'CONFIRMED' && (
                       <Aksi onClick={() => ubah(item, 'COMPLETED')} sibuk={sibuk === item.id}>
-                        Tandai selesai
+                        {t.markComplete}
                       </Aksi>
                     )}
 
@@ -235,7 +235,7 @@ export default function BookingPage() {
                         item.status,
                       ) && (
                         <Aksi onClick={() => ubah(item, 'CANCELLED')} sibuk={sibuk === item.id}>
-                          Batalkan
+                          {t.cancelBooking}
                         </Aksi>
                       )}
                   </div>

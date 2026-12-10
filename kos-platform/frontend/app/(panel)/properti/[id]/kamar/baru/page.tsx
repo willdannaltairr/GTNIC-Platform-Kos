@@ -8,6 +8,8 @@ import { useSession } from '@/components/session/session-provider'
 import { KamarForm } from '@/components/owner/kamar-form'
 import { fetchMyProperty, type PropertiKelolaDetail } from '@/lib/my-properties'
 import { createRoom, type KamarInput } from '@/lib/rooms'
+import { useLanguage } from '@/components/language/language-provider'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Penambahan kamar pada satu properti.
@@ -21,6 +23,8 @@ export default function KamarBaruPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kamarBaru
   const [properti, setProperti] = useState<PropertiKelolaDetail | null>(null)
   const [siap, setSiap] = useState(false)
 
@@ -67,12 +71,12 @@ export default function KamarBaruPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk menambah kamar</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -81,15 +85,13 @@ export default function KamarBaruPage() {
   if (!properti) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Properti tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Properti ini mungkin sudah dihapus, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/properti"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke properti saya
+          {t.backToList}
         </Link>
       </div>
     )
@@ -106,15 +108,16 @@ export default function KamarBaruPage() {
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Tambah kamar</h1>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Kamar baru untuk <span className="font-medium text-foreground">{properti.name}</span>.
-          Foto bisa ditambahkan setelah kamarnya tersimpan.
+          {t.descPrefix}
+          <span className="font-medium text-foreground">{properti.name}</span>
+          {t.descSuffix}
         </p>
       </header>
 
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <KamarForm propertyId={properti.id} labelKirim="Simpan kamar" onKirim={simpan} />
+        <KamarForm propertyId={properti.id} labelKirim={t.submitLabel} onKirim={simpan} />
       </div>
     </div>
   )

@@ -15,6 +15,9 @@ import {
 } from '@/lib/visits'
 import { formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Butir periksa baku untuk survei kos.
@@ -27,22 +30,24 @@ import { cn } from '@/lib/utils'
  * tiap centang satu per satu berarti jaringan yang buruk memutus pengisian di
  * tengah jalan dengan separuh butir tersimpan.
  */
-const BUTIR_BAKU = [
-  'Kebersihan kamar',
-  'Kondisi kamar mandi',
-  'Ventilasi dan sirkulasi udara',
-  'Pencahayaan alami',
-  'Keamanan dan akses masuk',
-  'Kekuatan sinyal internet',
-  'Fasilitas sesuai keterangan',
-  'Tingkat kebisingan',
-  'Kondisi lingkungan sekitar',
-  'Kesesuaian harga dengan kesepakatan',
-]
 
 export default function KunjunganDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kunjunganDetail
+
+  // Butir baku disimpan ke server selalu dalam teks kanonis Bahasa Indonesia:
+  // teks itulah yang dibandingkan saat dedupe, jadi teks terlokalisasi yang
+  // ikut terkirim akan menggandakan butir setiap kali pengguna berganti
+  // bahasa. Pelokalan hanya untuk tampilan, lewat pemetaan indeks di bawah.
+  const BUTIR_BAKU = panelDict.id.kunjunganDetail.standardItems
+  const labelButir = (item: string): string => {
+    const kanonis = panelDict.id.kunjunganDetail
+    if (item === kanonis.otherNoteItem) return t.otherNoteItem
+    const indeks = kanonis.standardItems.indexOf(item)
+    return indeks >= 0 ? t.standardItems[indeks] : item
+  }
   const [data, setData] = useState<KunjunganDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [centang, setCentang] = useState<Record<string, boolean>>({})
@@ -97,7 +102,7 @@ export default function KunjunganDetailPage() {
     if (hasil) {
       setData(hasil)
     } else {
-      setPesan('Butir periksa tidak tersimpan.')
+      setPesan(t.itemNotSaved)
     }
 
     setSibuk(false)
@@ -111,7 +116,7 @@ export default function KunjunganDetailPage() {
     const belum = BUTIR_BAKU.filter((butir) => !sudahAda.has(butir))
 
     if (belum.length === 0) {
-      setPesan('Semua butir baku sudah ada di daftar.')
+      setPesan(t.allStandardItemsExist)
       setSibuk(false)
       return
     }
@@ -127,7 +132,7 @@ export default function KunjunganDetailPage() {
       for (const butir of hasil.checklist) keadaan[butir.id] = butir.checked
       setCentang(keadaan)
     } else {
-      setPesan('Daftar periksa tidak tersimpan.')
+      setPesan(t.checklistNotSaved)
     }
 
     setSibuk(false)
@@ -157,7 +162,7 @@ export default function KunjunganDetailPage() {
       setCatatanBaru('')
       await muat()
     } else {
-      setPesan('Catatan tidak tersimpan.')
+      setPesan(t.noteNotSaved)
     }
 
     setSibuk(false)
@@ -175,12 +180,12 @@ export default function KunjunganDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka kunjungan</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -189,15 +194,13 @@ export default function KunjunganDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Kunjungan tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Jadwal ini mungkin sudah dihapus, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/kunjungan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke daftar kunjungan
+          {t.backToList}
         </Link>
       </div>
     )
@@ -212,18 +215,18 @@ export default function KunjunganDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Daftar kunjungan
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.propertyName}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {formatTanggal(data.scheduledAt)}
-            {data.roomNumber ? ` · kamar ${data.roomNumber}` : ''} · {data.tenantName}
+            {formatTanggal(data.scheduledAt, locale)}
+            {data.roomNumber ? fill(t.roomSuffix, { room: data.roomNumber }) : ''} · {data.tenantName}
           </p>
         </div>
-        <StatusBadge status={data.status} jenis="kunjungan" />
+        <StatusBadge status={data.status} jenis="kunjungan" locale={locale} />
       </header>
 
       {data.notes && (
@@ -243,18 +246,15 @@ export default function KunjunganDetailPage() {
 
       <div className="mt-6 space-y-6">
         <Panel
-          title="Daftar periksa"
+          title={t.checklistTitle}
           description={
             data.checklist.length > 0
-              ? `${terisi} dari ${data.checklist.length} butir tercentang.`
-              : 'Belum ada butir periksa.'
+              ? fill(t.checklistDescFilled, { checked: terisi, total: data.checklist.length })
+              : t.checklistDescEmpty
           }
         >
           {data.checklist.length === 0 ? (
-            <EmptyRow>
-              Belum ada butir periksa. Isi daftar bakunya supaya kondisinya bisa dibandingkan dengan
-              kos lain.
-            </EmptyRow>
+            <EmptyRow>{t.checklistEmpty}</EmptyRow>
           ) : (
             <ul className="space-y-1">
               {data.checklist.map((butir) => (
@@ -272,7 +272,7 @@ export default function KunjunganDetailPage() {
                         centang[butir.id] ? 'text-foreground' : 'text-muted-foreground',
                       )}
                     >
-                      {butir.item}
+                      {labelButir(butir.item)}
                     </span>
                   </label>
                 </li>
@@ -292,45 +292,45 @@ export default function KunjunganDetailPage() {
               ) : (
                 <Plus className="size-3.5" aria-hidden="true" />
               )}
-              Isi butir periksa baku
+              {t.fillStandardItems}
             </button>
 
             <button
               type="button"
-              onClick={() => simpanButir('Catatan lain')}
+              onClick={() => simpanButir(panelDict.id.kunjunganDetail.otherNoteItem)}
               disabled={sibuk}
               className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
             >
-              Tambah butir kosong
+              {t.addEmptyItem}
             </button>
           </div>
         </Panel>
 
-        <Panel title="Catatan temuan" description="Ditulis saat atau sesudah kunjungan.">
+        <Panel title={t.notesTitle} description={t.notesDesc}>
           <form onSubmit={kirimCatatan} className="space-y-3">
             <div className="flex flex-col gap-3 sm:flex-row">
               <label className="grid gap-1.5 sm:w-48">
-                <span className="text-xs font-medium">Kategori</span>
+                <span className="text-xs font-medium">{t.category}</span>
                 <select
                   value={kategori}
                   onChange={(event) => setKategori(event.target.value)}
                   className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <option value="harga">Harga dan biaya</option>
-                  <option value="fasilitas">Fasilitas</option>
-                  <option value="kebersihan">Kebersihan</option>
-                  <option value="keamanan">Keamanan</option>
-                  <option value="lingkungan">Lingkungan</option>
-                  <option value="lainnya">Lainnya</option>
+                  <option value="harga">{t.categories.harga}</option>
+                  <option value="fasilitas">{t.categories.fasilitas}</option>
+                  <option value="kebersihan">{t.categories.kebersihan}</option>
+                  <option value="keamanan">{t.categories.keamanan}</option>
+                  <option value="lingkungan">{t.categories.lingkungan}</option>
+                  <option value="lainnya">{t.categories.lainnya}</option>
                 </select>
               </label>
 
               <label className="grid flex-1 gap-1.5">
-                <span className="text-xs font-medium">Catatan</span>
+                <span className="text-xs font-medium">{t.noteLabel}</span>
                 <input
                   value={catatanBaru}
                   onChange={(event) => setCatatanBaru(event.target.value)}
-                  placeholder="Mis. air panas hanya sampai jam sepuluh malam"
+                  placeholder={t.notePlaceholder}
                   className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </label>
@@ -346,7 +346,7 @@ export default function KunjunganDetailPage() {
               ) : (
                 <Check className="size-4" aria-hidden="true" />
               )}
-              Simpan catatan
+              {t.saveNote}
             </button>
 
             {data.catatan.length > 0 && (
@@ -354,11 +354,11 @@ export default function KunjunganDetailPage() {
                 {data.catatan.map((catatan) => (
                   <li key={catatan.id} className="py-2.5">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      {catatan.category}
+                      {t.categories[catatan.category] ?? catatan.category}
                     </p>
                     <p className="mt-1 text-sm leading-relaxed">{catatan.content}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground/80">
-                      {formatTanggal(catatan.createdAt)}
+                      {formatTanggal(catatan.createdAt, locale)}
                     </p>
                   </li>
                 ))}

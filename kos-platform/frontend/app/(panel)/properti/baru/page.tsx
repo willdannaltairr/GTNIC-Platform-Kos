@@ -7,6 +7,8 @@ import { ArrowLeft } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
 import { PropertiForm } from '@/components/owner/properti-form'
 import { createProperty, type PropertiInput } from '@/lib/my-properties'
+import { useLanguage } from '@/components/language/language-provider'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Pendaftaran properti baru.
@@ -19,6 +21,8 @@ import { createProperty, type PropertiInput } from '@/lib/my-properties'
 export default function PropertiBaruPage() {
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].propertiBaru
   const [siap, setSiap] = useState(false)
 
   useEffect(() => {
@@ -44,12 +48,12 @@ export default function PropertiBaruPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk menambah properti</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -58,16 +62,13 @@ export default function PropertiBaruPage() {
   if (user.role !== 'OWNER' && user.role !== 'ADMIN') {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Akun ini bukan akun pemilik</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Mendaftarkan kos membutuhkan akun pemilik. Daftar ulang dengan peran pemilik kos,
-          atau masuk dengan akun pemilik Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notOwnerTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notOwnerText}</p>
         <Link
           href="/properti"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali
+          {t.back}
         </Link>
       </div>
     )
@@ -80,19 +81,16 @@ export default function PropertiBaruPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Properti saya
+        {t.backToList}
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Tambah properti</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Isi alamat dan jenis kosnya. Setelah tersimpan, tambahkan kamar lalu ajukan verifikasi
-          supaya kos ini bisa muncul di pencarian.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
       </header>
 
       <div className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <PropertiForm labelKirim="Simpan sebagai draf" onKirim={simpan} />
+        <PropertiForm labelKirim={t.submitLabel} onKirim={simpan} />
       </div>
     </div>
   )

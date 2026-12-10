@@ -15,12 +15,10 @@ import {
   type PropertiInput,
   type PropertiKelolaDetail,
 } from '@/lib/my-properties'
-import {
-  BATHROOM_LABEL,
-  PROPERTY_TYPE_LABEL,
-  ROOM_STATUS_LABEL,
-  formatRupiah,
-} from '@/lib/format'
+import { formatRupiah } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, propertyTypeLabel, roomStatusLabel } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 import { cn } from '@/lib/utils'
 
 /**
@@ -38,6 +36,8 @@ import { cn } from '@/lib/utils'
 export default function PropertiDetailPage() {
   const params = useParams<{ id: string }>()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].propertiDetail
   const [data, setData] = useState<PropertiKelolaDetail | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState(false)
@@ -79,7 +79,7 @@ export default function PropertiDetailPage() {
       await muat()
       setSukses(pesanSukses)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Perubahan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.changeNotSaved)
     } finally {
       setSibuk(false)
     }
@@ -97,12 +97,12 @@ export default function PropertiDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka properti</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -111,15 +111,13 @@ export default function PropertiDetailPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Properti tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Properti ini mungkin sudah dihapus, atau bukan milik akun Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href="/properti"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke properti saya
+          {t.backToList}
         </Link>
       </div>
     )
@@ -132,7 +130,7 @@ export default function PropertiDetailPage() {
   const simpanUbah = async (input: PropertiInput): Promise<void> => {
     await updateProperty(data.id, input)
     await muat()
-    setSukses('Perubahan tersimpan')
+    setSukses(t.saved)
   }
 
   return (
@@ -142,20 +140,20 @@ export default function PropertiDetailPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Properti saya
+        {t.backLink}
       </Link>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{data.name}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {data.district}, {data.city} · {PROPERTY_TYPE_LABEL[data.propertyType] ?? data.propertyType}
+            {data.district}, {data.city} · {propertyTypeLabel(data.propertyType, locale)}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={data.verificationStatus} jenis="verifikasi" />
-          <StatusBadge status={data.publicationStatus} jenis="publikasi" />
+          <StatusBadge status={data.verificationStatus} jenis="verifikasi" locale={locale} />
+          <StatusBadge status={data.publicationStatus} jenis="publikasi" locale={locale} />
         </div>
       </header>
 
@@ -178,12 +176,12 @@ export default function PropertiDetailPage() {
         {bisaDiajukan && (
           <Tombol
             onClick={() =>
-              jalankan(() => submitPropertyForReview(data.id), 'Properti diajukan untuk ditinjau admin')
+              jalankan(() => submitPropertyForReview(data.id), t.submittedForReview)
             }
             sibuk={sibuk}
             utama
           >
-            Ajukan verifikasi
+            {t.submitVerification}
           </Tombol>
         )}
 
@@ -192,13 +190,13 @@ export default function PropertiDetailPage() {
             onClick={() =>
               jalankan(
                 () => setPropertyPublication(data.id, 'PUBLISHED'),
-                'Properti terbit di daftar pencarian',
+                t.publishedSuccess,
               )
             }
             sibuk={sibuk}
             utama
           >
-            Terbitkan
+            {t.publish}
           </Tombol>
         )}
 
@@ -208,18 +206,18 @@ export default function PropertiDetailPage() {
               href={`/kos/${data.slug}`}
               className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
             >
-              Lihat halaman kos
+              {t.viewKosPage}
             </Link>
             <Tombol
               onClick={() =>
                 jalankan(
                   () => setPropertyPublication(data.id, 'UNPUBLISHED'),
-                  'Properti ditarik dari daftar publik',
+                  t.unpublishedSuccess,
                 )
               }
               sibuk={sibuk}
             >
-              Tarik dari daftar
+              {t.unpublish}
             </Tombol>
           </>
         )}
@@ -227,24 +225,23 @@ export default function PropertiDetailPage() {
 
       {data.verificationStatus === 'PENDING' && data.rooms.length === 0 && (
         <p className="mt-4 rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Tambahkan kamar lebih dulu sebelum mengajukan verifikasi. Properti tanpa kamar tidak bisa
-          dipesan siapa pun, jadi belum ada yang bisa ditinjau admin.
+          {t.noRoomsWarning}
         </p>
       )}
 
       {data.verificationStatus === 'REJECTED' && (
         <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800 ring-1 ring-amber-200">
-          Properti ini ditolak admin. Perbaiki isinya sesuai catatan peninjauan, lalu ajukan ulang.
+          {t.rejectedWarning}
         </p>
       )}
 
       <div className="mt-6 space-y-6">
-        <Panel title="Kamar" description={`${data.rooms.length} kamar terdaftar.`}>
+        <Panel
+          title={t.roomsTitle}
+          description={fill(t.roomsDesc, { count: data.rooms.length })}
+        >
           {data.rooms.length === 0 ? (
-            <EmptyRow>
-              Belum ada kamar. Kamar ditambahkan lewat halaman detail kos, karena harga dan
-              fasilitasnya melekat ke kamar, bukan ke bangunannya.
-            </EmptyRow>
+            <EmptyRow>{t.roomsEmpty}</EmptyRow>
           ) : (
             <ul className="divide-y divide-border">
               {data.rooms.map((kamar) => (
@@ -258,13 +255,20 @@ export default function PropertiDetailPage() {
                       {kamar.roomName ? ` · ${kamar.roomName}` : ''}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {formatRupiah(kamar.monthlyPrice)} per bulan ·{' '}
-                      {BATHROOM_LABEL[kamar.bathroomType] ?? kamar.bathroomType} · maksimal{' '}
-                      {kamar.maximumOccupants} orang
+                      {fill(t.perMonthMax, {
+                        amount: formatRupiah(kamar.monthlyPrice, locale),
+                        bathroom:
+                          kamar.bathroomType === 'private'
+                            ? panelDict[locale].kamarForm.bathroomPrivate
+                            : kamar.bathroomType === 'shared'
+                              ? panelDict[locale].kamarForm.bathroomShared
+                              : kamar.bathroomType,
+                        count: kamar.maximumOccupants,
+                      })}
                     </p>
                   </div>
                   <span className="text-xs font-medium text-muted-foreground">
-                    {ROOM_STATUS_LABEL[kamar.availabilityStatus] ?? kamar.availabilityStatus}
+                    {roomStatusLabel(kamar.availabilityStatus, locale)}
                   </span>
                 </li>
               ))}
@@ -277,31 +281,31 @@ export default function PropertiDetailPage() {
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Tambah kamar
+              {t.addRoom}
             </Link>
           </div>
         </Panel>
 
         {data.costs.length > 0 && (
-          <Panel title="Komponen biaya" description="Yang tampil di halaman kos sebagai rincian biaya.">
+          <Panel title={t.costsTitle} description={t.costsDesc}>
             <ul className="divide-y divide-border">
               {data.costs.map((biaya) => (
                 <li key={biaya.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm">{biaya.name}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {biaya.isMandatory ? 'Wajib' : 'Opsional'}
-                      {biaya.isRefundable ? ' · dapat dikembalikan' : ''}
+                      {biaya.isMandatory ? t.mandatory : t.optional}
+                      {biaya.isRefundable ? t.refundableSuffix : ''}
                     </p>
                   </div>
-                  <span className="text-sm font-semibold">{formatRupiah(biaya.amount)}</span>
+                  <span className="text-sm font-semibold">{formatRupiah(biaya.amount, locale)}</span>
                 </li>
               ))}
             </ul>
           </Panel>
         )}
 
-        <Panel title="Ubah data properti" description="Perubahan langsung tersimpan, tanpa draf terpisah.">
+        <Panel title={t.editTitle} description={t.editDesc}>
           <PropertiForm
             awal={{
               name: data.name,
@@ -317,7 +321,7 @@ export default function PropertiDetailPage() {
               latitude: data.latitude ?? undefined,
               longitude: data.longitude ?? undefined,
             }}
-            labelKirim="Simpan perubahan"
+            labelKirim={t.submitLabel}
             onKirim={simpanUbah}
           />
         </Panel>

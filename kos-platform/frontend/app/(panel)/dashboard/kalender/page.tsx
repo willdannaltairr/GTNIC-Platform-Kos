@@ -9,26 +9,13 @@ import { fetchDashboardOwner, type DashboardOwner, type KamarPemilik } from '@/l
 import { ingatkanTagihan } from '@/lib/invoices'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /** Status tagihan yang masih menunggu uang. */
 const BELUM_LUNAS = ['UNPAID', 'PARTIALLY_PAID', 'OVERDUE']
 
-/** Nama hari dan bulan dalam bahasa Indonesia, dipakai menyusun kalender. */
-const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
-const BULAN = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-]
 
 /** Kunci tanggal lokal "YYYY-MM-DD", bukan ISO UTC. */
 const kunciTanggal = (tanggal: Date): string => {
@@ -86,6 +73,10 @@ const kisiBulan = (tahun: number, bulan: number): Date[] => {
  */
 export default function KalenderPage() {
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].dashboardKalender
+  const BULAN = panelDict[locale].calendar.monthsLong
+  const HARI = panelDict[locale].calendar.weekdaysShort
   const [data, setData] = useState<DashboardOwner | null>(null)
   const [siap, setSiap] = useState(false)
   const [sibuk, setSibuk] = useState<string | null>(null)
@@ -149,12 +140,12 @@ export default function KalenderPage() {
       const hasil = await ingatkanTagihan(kamar.invoiceId)
       setPesan({
         nada: 'sukses',
-        teks: `Pengingat terkirim ke ${hasil.ke} untuk kamar ${kamar.roomNumber}.`,
+        teks: fill(t.reminderSent, { target: hasil.ke, room: kamar.roomNumber }),
       })
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Pengingat tidak terkirim.',
+        teks: error instanceof Error ? error.message : t.reminderFailed,
       })
     } finally {
       setSibuk(null)
@@ -180,13 +171,13 @@ export default function KalenderPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-24 text-center sm:px-6">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Masuk untuk membuka kalender
+          {t.signInTitle}
         </h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -196,16 +187,14 @@ export default function KalenderPage() {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-24 text-center sm:px-6">
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Halaman ini untuk pemilik kos
+          {t.ownerOnlyTitle}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Kalender jatuh tempo berisi tagihan penghuni, jadi hanya terbuka untuk pemilik kos.
-        </p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.ownerOnlyText}</p>
         <Link
           href="/dashboard"
           className="mt-6 inline-flex h-11 items-center rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:border-primary/40"
         >
-          Kembali ke ringkasan
+          {t.backToSummary}
         </Link>
       </div>
     )
@@ -214,9 +203,7 @@ export default function KalenderPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <EmptyRow>
-          Data tagihan belum bisa dimuat. Pastikan layanan API berjalan, lalu muat ulang halaman.
-        </EmptyRow>
+        <EmptyRow>{t.loadError}</EmptyRow>
       </div>
     )
   }
@@ -246,31 +233,28 @@ export default function KalenderPage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <header>
         <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">
-          Kalender jatuh tempo
+          {t.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Tanggal jatuh tempo tiap tagihan kamar. Klik satu tanggal untuk melihat kamar mana yang
-          jatuh tempo di hari itu, lalu kirim pengingat ke penghuninya.
-        </p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
       </header>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatKartu
-          label={`Tagihan ${BULAN[bulan]}`}
+          label={fill(t.stats.billsMonth, { month: BULAN[bulan] })}
           value={bulanIni.length}
-          hint="Tagihan yang jatuh tempo bulan ini"
+          hint={t.stats.billsMonthHint}
           icon={CalendarClock}
         />
         <StatKartu
-          label="Belum lunas"
+          label={t.stats.outstanding}
           value={belumLunasBulanIni.length}
-          hint={`${formatRupiah(nilaiBulanIni)} masih berjalan`}
+          hint={fill(t.stats.outstandingHint, { amount: formatRupiah(nilaiBulanIni, locale) })}
           icon={BellRing}
         />
         <StatKartu
-          label="Hari ini"
+          label={t.stats.today}
           value={perTanggal.get(kunciHariIni)?.length ?? 0}
-          hint={`Jatuh tempo ${formatTanggal(sekarang.toISOString())}`}
+          hint={fill(t.stats.todayHint, { date: formatTanggal(sekarang.toISOString(), locale) })}
           icon={CalendarClock}
         />
       </div>
@@ -290,12 +274,12 @@ export default function KalenderPage() {
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel title={`${BULAN[bulan]} ${tahun}`} description="Kalender dimulai hari Senin.">
+        <Panel title={`${BULAN[bulan]} ${tahun}`} description={t.panelDesc}>
           <div className="flex items-center justify-between gap-3 pb-3">
             <button
               type="button"
               onClick={() => geserBulan(-1)}
-              aria-label="Bulan sebelumnya"
+              aria-label={t.previousMonth}
               className="grid size-9 place-items-center rounded-full border border-border transition-colors hover:bg-muted"
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
@@ -308,7 +292,7 @@ export default function KalenderPage() {
             <button
               type="button"
               onClick={() => geserBulan(1)}
-              aria-label="Bulan berikutnya"
+              aria-label={t.nextMonth}
               className="grid size-9 place-items-center rounded-full border border-border transition-colors hover:bg-muted"
             >
               <ChevronRight className="size-4" aria-hidden="true" />
@@ -340,7 +324,7 @@ export default function KalenderPage() {
                   type="button"
                   onClick={() => setDitunjuk(terpilih ? null : kunci)}
                   aria-pressed={terpilih}
-                  aria-label={`${formatTanggal(tanggal.toISOString())}, ${daftar.length} tagihan jatuh tempo`}
+                  aria-label={fill(t.dayAria, { date: formatTanggal(tanggal.toISOString(), locale), count: daftar.length })}
                   className={cn(
                     'flex aspect-square flex-col items-center justify-start gap-1 rounded-xl border p-1.5 text-xs transition-colors',
                     bulanIniSendiri ? 'text-foreground' : 'text-muted-foreground/50',
@@ -381,31 +365,30 @@ export default function KalenderPage() {
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-rose-500" />
-              Ada yang belum dibayar
+              {t.legendUnpaid}
             </span>
             <span className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
-              Semua sudah lunas
+              {t.legendPaid}
             </span>
-            <span>Kotak bertanda angka memuat jumlah kamar yang jatuh tempo.</span>
+            <span>{t.legendNote}</span>
           </div>
         </Panel>
 
         <Panel
-          title={ditunjuk ? `Jatuh tempo ${formatTanggal(new Date(`${ditunjuk}T00:00:00`).toISOString())}` : 'Pilih satu tanggal'}
-          description={
+          title={
             ditunjuk
-              ? 'Klik "Ingatkan" untuk mengirim notifikasi ke penghuni kamar itu.'
-              : 'Tanggal yang punya tagihan ditandai titik berwarna.'
+              ? fill(t.detailTitleDue, {
+                  date: formatTanggal(new Date(`${ditunjuk}T00:00:00`).toISOString(), locale),
+                })
+              : t.detailTitleChoose
           }
+          description={ditunjuk ? t.detailDescDue : t.detailDescChoose}
         >
           {!ditunjuk ? (
-            <EmptyRow>
-              Belum ada tanggal yang dipilih. Klik salah satu tanggal di kalender untuk melihat
-              tagihan yang jatuh tempo hari itu.
-            </EmptyRow>
+            <EmptyRow>{t.detailEmptyChoose}</EmptyRow>
           ) : daftarDitunjuk.length === 0 ? (
-            <EmptyRow>Tidak ada tagihan yang jatuh tempo pada tanggal ini.</EmptyRow>
+            <EmptyRow>{t.detailEmptyNone}</EmptyRow>
           ) : (
             <ul className="flex flex-col gap-3">
               {daftarDitunjuk.map((kamar) => {
@@ -418,10 +401,10 @@ export default function KalenderPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                          {kamar.propertyName}, kamar {kamar.roomNumber}
+                          {fill(t.roomLine, { property: kamar.propertyName, room: kamar.roomNumber })}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {kamar.tenantName ?? 'Belum ada penghuni'}
+                          {kamar.tenantName ?? t.noTenant}
                         </p>
                       </div>
 
@@ -433,13 +416,13 @@ export default function KalenderPage() {
                             : 'bg-emerald-50 text-emerald-700',
                         )}
                       >
-                        {belumLunas ? `Sisa ${formatRupiah(sisa)}` : 'Lunas'}
+                        {belumLunas ? fill(t.remaining, { amount: formatRupiah(sisa, locale) }) : t.paidOff}
                       </span>
                     </div>
 
                     <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                      {kamar.invoiceNumber ?? 'Belum ada tagihan'}
-                      {kamar.totalAmount !== null ? ` · ${formatRupiah(kamar.totalAmount)}` : ''}
+                      {kamar.invoiceNumber ?? t.noInvoice}
+                      {kamar.totalAmount !== null ? ` · ${formatRupiah(kamar.totalAmount, locale)}` : ''}
                     </p>
 
                     {belumLunas && kamar.invoiceId && (
@@ -454,7 +437,7 @@ export default function KalenderPage() {
                         ) : (
                           <BellRing className="size-3.5" aria-hidden="true" />
                         )}
-                        Ingatkan
+                        {t.remind}
                       </button>
                     )}
                   </li>
@@ -468,7 +451,7 @@ export default function KalenderPage() {
             onClick={() => void muat()}
             className="mt-4 text-xs font-medium text-primary transition-colors hover:text-primary-strong"
           >
-            Muat ulang data tagihan
+            {t.reloadInvoices}
           </button>
         </Panel>
       </div>

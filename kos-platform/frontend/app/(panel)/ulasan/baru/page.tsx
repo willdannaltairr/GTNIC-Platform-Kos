@@ -8,6 +8,9 @@ import { useSession } from '@/components/session/session-provider'
 import { PilihBintang } from '@/components/ulasan/bintang'
 import { fetchKontrak, type Kontrak } from '@/lib/contracts'
 import { ASPEK_ULASAN, fetchUlasanSaya, tulisUlasan, type AspekUlasan } from '@/lib/reviews'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 
 /**
  * Formulir ulasan baru.
@@ -24,6 +27,8 @@ import { ASPEK_ULASAN, fetchUlasanSaya, tulisUlasan, type AspekUlasan } from '@/
 export default function UlasanBaruPage() {
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].ulasanBaru
   const [sewa, setSewa] = useState<Kontrak[]>([])
   const [kontrakId, setKontrakId] = useState('')
   const [nilai, setNilai] = useState<Record<AspekUlasan, number>>({
@@ -74,12 +79,12 @@ export default function UlasanBaruPage() {
     event.preventDefault()
 
     if (!kontrakId) {
-      setPesan('Pilih dulu sewa yang ingin Anda nilai.')
+      setPesan(t.chooseLeaseError)
       return
     }
 
     if (nilai.rating < 1) {
-      setPesan('Beri nilai keseluruhan dulu, minimal satu bintang.')
+      setPesan(t.ratingRequiredError)
       return
     }
 
@@ -102,7 +107,7 @@ export default function UlasanBaruPage() {
       router.push('/ulasan')
       router.refresh()
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Ulasan tidak terkirim')
+      setPesan(error instanceof Error ? error.message : t.notSent)
       setSibuk(false)
     }
   }
@@ -119,15 +124,13 @@ export default function UlasanBaruPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk menulis ulasan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Ulasan hanya bisa ditulis penghuni yang pernah atau sedang menempati kamarnya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.signInText}</p>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -136,16 +139,13 @@ export default function UlasanBaruPage() {
   if (user.role !== 'TENANT') {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Ulasan ditulis penghuni</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Yang menilai kos adalah orang yang pernah tinggal di dalamnya. Pemilik properti membacanya
-          di halaman kosnya.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.tenantOnlyTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.tenantOnlyText}</p>
         <Link
           href="/ulasan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Buka daftar ulasan
+          {t.openList}
         </Link>
       </div>
     )
@@ -154,17 +154,13 @@ export default function UlasanBaruPage() {
   if (sewa.length === 0) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Belum ada sewa yang bisa dinilai</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Ulasan bisa ditulis untuk sewa yang sedang berjalan atau yang sudah selesai, dan setiap
-          sewa hanya mekar sekali. Kalau Anda sudah menilai semuanya, ulasannya ada di halaman
-          ulasan.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.noLeaseTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.noLeaseText}</p>
         <Link
           href="/ulasan"
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke ulasan saya
+          {t.backToReviews}
         </Link>
       </div>
     )
@@ -177,15 +173,12 @@ export default function UlasanBaruPage() {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Ulasan saya
+        {t.backLink}
       </Link>
 
       <header className="mt-4">
-        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Tulis ulasan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Ceritakan pengalaman Anda selama menempati kosnya. Ulasan ditayangkan di halaman kos
-          setelah ditinjau admin, dan setelah itu masih bisa Anda ubah.
-        </p>
+        <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
       </header>
 
       {pesan && (
@@ -202,7 +195,7 @@ export default function UlasanBaruPage() {
         className="mt-6 space-y-6 rounded-2xl border border-border bg-card p-5 sm:p-6"
       >
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Sewa yang dinilai</span>
+          <span className="text-xs font-medium">{t.leaseLabel}</span>
           <select
             value={kontrakId}
             onChange={(event) => setKontrakId(event.target.value)}
@@ -210,21 +203,19 @@ export default function UlasanBaruPage() {
           >
             {sewa.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.propertyName} · kamar {item.roomNumber}
+                {fill(t.leaseOption, { property: item.propertyName, room: item.roomNumber })}
               </option>
             ))}
           </select>
-          <span className="text-xs text-muted-foreground">
-            Hanya sewa Anda yang sudah berjalan atau selesai, dan yang belum pernah Anda nilai.
-          </span>
+          <span className="text-xs text-muted-foreground">{t.leaseHint}</span>
         </label>
 
         <div className="space-y-5 border-t border-border pt-5">
           {ASPEK_ULASAN.map((aspek) => (
             <PilihBintang
               key={aspek.kunci}
-              label={aspek.label}
-              hint={aspek.hint}
+              label={t.aspects[aspek.kunci].label}
+              hint={t.aspects[aspek.kunci].hint}
               nilai={nilai[aspek.kunci]}
               onChange={(baru) => setNilai((lama) => ({ ...lama, [aspek.kunci]: baru }))}
             />
@@ -232,19 +223,16 @@ export default function UlasanBaruPage() {
         </div>
 
         <label className="grid gap-1.5 border-t border-border pt-5">
-          <span className="text-xs font-medium">Cerita Anda (opsional)</span>
+          <span className="text-xs font-medium">{t.storyLabel}</span>
           <textarea
             value={content}
             onChange={(event) => setContent(event.target.value)}
             rows={5}
             maxLength={2000}
-            placeholder="Mis. Air panas stabil, tapi parkir motor sempit saat malam. Pemilik cepat menanggapi saat lampu kamar mati."
+            placeholder={t.storyPlaceholder}
             className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <span className="text-xs text-muted-foreground">
-            Tulis hal yang bisa diperiksa pembaca berikutnya. Nama orang, tuduhan, dan hal yang tidak
-            Anda alami sendiri bisa membuat ulasan ditolak admin.
-          </span>
+          <span className="text-xs text-muted-foreground">{t.storyHint}</span>
         </label>
 
         <button
@@ -257,7 +245,7 @@ export default function UlasanBaruPage() {
           ) : (
             <Send className="size-4" aria-hidden="true" />
           )}
-          Kirim ulasan
+          {t.submit}
         </button>
       </form>
     </div>

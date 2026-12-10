@@ -18,7 +18,9 @@ import {
   type KamarDetail,
   type KamarUbahInput,
 } from '@/lib/rooms'
-import { BATHROOM_LABEL, ROOM_STATUS_LABEL } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill, roomStatusLabel } from '@/lib/i18n'
+import { panelDict } from '@/lib/i18n-panel'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,6 +34,8 @@ export default function KamarDetailPage() {
   const params = useParams<{ id: string; roomId: string }>()
   const router = useRouter()
   const { user, status } = useSession()
+  const { locale } = useLanguage()
+  const t = panelDict[locale].kamarDetail
   const [properti, setProperti] = useState<PropertiKelolaDetail | null>(null)
   const [kamar, setKamar] = useState<KamarDetail | null>(null)
   const [siap, setSiap] = useState(false)
@@ -80,7 +84,7 @@ export default function KamarDetailPage() {
       await muat()
       setSukses(pesanSukses)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Perubahan tidak tersimpan')
+      setPesan(error instanceof Error ? error.message : t.changeNotSaved)
     } finally {
       setSibuk(false)
     }
@@ -108,12 +112,12 @@ export default function KamarDetailPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Masuk untuk membuka kamar</h1>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.signInTitle}</h1>
         <Link
           href="/masuk"
           className="mt-6 inline-flex h-11 items-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk
+          {panelDict[locale].common.signIn}
         </Link>
       </div>
     )
@@ -122,15 +126,13 @@ export default function KamarDetailPage() {
   if (!kamar || !properti) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-20 text-center sm:px-6 lg:px-8">
-        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">Kamar tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Kamar ini mungkin sudah dihapus, atau bukan milik properti Anda.
-        </p>
+        <h1 className="text-balance font-heading text-2xl font-semibold tracking-[-0.03em]">{t.notFoundTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.notFoundText}</p>
         <Link
           href={`/properti/${params.id}`}
           className="mt-6 inline-flex h-11 items-center rounded-xl border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Kembali ke properti
+          {t.backToProperty}
         </Link>
       </div>
     )
@@ -139,7 +141,7 @@ export default function KamarDetailPage() {
   const simpanUbah = async (input: KamarUbahInput): Promise<void> => {
     await updateRoom(kamar.id, input)
     await muat()
-    setSukses('Perubahan kamar tersimpan')
+    setSukses(t.roomSaved)
   }
 
   return (
@@ -154,7 +156,7 @@ export default function KamarDetailPage() {
 
       <header className="mt-4">
         <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          Kamar {kamar.roomNumber}
+          {fill(t.roomTitle, { room: kamar.roomNumber })}
           {kamar.roomName ? ` · ${kamar.roomName}` : ''}
         </h1>
         {/* Harga sengaja tidak diulang di sini: nomor kamar adalah identitas
@@ -162,8 +164,12 @@ export default function KamarDetailPage() {
             penyuntingan di bawah. Dua angka rupiah di satu layar membuat
             yang mana bisa diubah jadi tidak jelas. */}
         <p className="mt-2 text-sm text-muted-foreground">
-          {BATHROOM_LABEL[kamar.bathroomType] ?? kamar.bathroomType} ·{' '}
-          {ROOM_STATUS_LABEL[kamar.availabilityStatus] ?? kamar.availabilityStatus}
+          {kamar.bathroomType === 'private'
+            ? panelDict[locale].kamarForm.bathroomPrivate
+            : kamar.bathroomType === 'shared'
+              ? panelDict[locale].kamarForm.bathroomShared
+              : kamar.bathroomType}{' '}
+          · {roomStatusLabel(kamar.availabilityStatus, locale)}
         </p>
       </header>
 
@@ -184,15 +190,15 @@ export default function KamarDetailPage() {
 
       <div className="mt-6 space-y-6">
         <Panel
-          title="Foto kamar"
+          title={t.photosTitle}
           description={
             kamar.photos.length === 0
-              ? 'Belum ada foto. Kamar tanpa foto jarang dibuka calon penghuni.'
-              : `${kamar.photos.length} foto. Foto pertama jadi wajah kamar ini.`
+              ? t.photosDescEmpty
+              : fill(t.photosDesc, { count: kamar.photos.length })
           }
         >
           {kamar.photos.length === 0 ? (
-            <EmptyRow>Belum ada foto untuk kamar ini.</EmptyRow>
+            <EmptyRow>{t.photosEmpty}</EmptyRow>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {kamar.photos.map((foto) => (
@@ -201,21 +207,21 @@ export default function KamarDetailPage() {
                     {foto.url ? (
                       <Image
                         src={foto.url}
-                        alt={foto.alt ?? `Kamar ${kamar.roomNumber}`}
+                        alt={foto.alt ?? fill(t.photoAlt, { room: kamar.roomNumber })}
                         fill
                         sizes="(min-width: 640px) 33vw, 50vw"
                         className="object-cover"
                       />
                     ) : (
                       <span className="grid h-full place-items-center text-xs text-muted-foreground">
-                        Foto tidak bisa dimuat
+                        {t.photoLoadFailed}
                       </span>
                     )}
                   </div>
 
                   {foto.isPrimary && (
                     <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                      Utama
+                      {t.primary}
                     </span>
                   )}
 
@@ -223,9 +229,9 @@ export default function KamarDetailPage() {
                     type="button"
                     disabled={sibuk}
                     onClick={() =>
-                      jalankan(() => deleteRoomPhoto(kamar.id, foto.id), 'Foto dihapus')
+                      jalankan(() => deleteRoomPhoto(kamar.id, foto.id), t.photoDeleted)
                     }
-                    aria-label={`Hapus foto kamar ${kamar.roomNumber}`}
+                    aria-label={fill(t.deletePhotoAria, { room: kamar.roomNumber })}
                     className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-rose-600/90 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40"
                   >
                     {sibuk ? (
@@ -242,13 +248,13 @@ export default function KamarDetailPage() {
           <div className="mt-4 border-t border-border pt-4">
             <label className="block">
               <span className="text-xs font-medium text-muted-foreground">
-                Keterangan foto untuk pembaca layar
+                {t.photoAltLabel}
               </span>
               <input
                 value={alt}
                 onChange={(event) => setAlt(event.target.value)}
                 maxLength={200}
-                placeholder="Mis. Kamar dengan tempat tidur dan meja belajar"
+                placeholder={t.photoAltPlaceholder}
                 className="mt-1.5 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </label>
@@ -262,7 +268,7 @@ export default function KamarDetailPage() {
                 const berkas = event.target.files?.[0]
                 if (!berkas) return
                 setAlt('')
-                void jalankan(() => kirimFoto(berkas), 'Foto terunggah')
+                void jalankan(() => kirimFoto(berkas), t.photoUploaded)
                 event.target.value = ''
               }}
             />
@@ -278,16 +284,14 @@ export default function KamarDetailPage() {
               ) : (
                 <Camera className="size-4" aria-hidden="true" />
               )}
-              Unggah foto
+              {t.uploadPhoto}
             </button>
 
-            <p className="mt-2 text-xs text-muted-foreground">
-              JPEG, PNG, atau WebP, maksimal 8 MB per foto.
-            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{t.photoFormatNote}</p>
           </div>
         </Panel>
 
-        <Panel title="Ubah data kamar" description="Perubahan langsung tersimpan.">
+        <Panel title={t.editTitle} description={t.editDesc}>
           <KamarForm
             propertyId={properti.id}
             awal={{
@@ -304,17 +308,16 @@ export default function KamarDetailPage() {
               availabilityStatus: kamar.availabilityStatus,
               facilityNames: kamar.facilities,
             }}
-            labelKirim="Simpan perubahan"
+            labelKirim={t.submitLabel}
             onKirim={simpanUbah}
           />
         </Panel>
 
-        <Panel title="Hapus kamar" description="Penghapusan tidak bisa dibatalkan.">
+        <Panel title={t.deleteTitle} description={t.deleteDesc}>
           {konfirmasiHapus ? (
             <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
               <p className="text-sm leading-relaxed text-rose-800">
-                Hapus kamar {kamar.roomNumber} beserta fotonya? Riwayat sewa yang pernah menunjuk
-                kamar ini akan kehilangan kamarnya.
+                {fill(t.deleteConfirm, { room: kamar.roomNumber })}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -325,21 +328,21 @@ export default function KamarDetailPage() {
                       await deleteRoom(kamar.id)
                       router.push(`/properti/${properti.id}`)
                       router.refresh()
-                    }, 'Kamar dihapus')
+                    }, t.roomDeleted)
                   }
                   className={cn(
                     'inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-sm font-medium text-white transition-colors hover:bg-rose-700 disabled:opacity-60',
                   )}
                 >
                   {sibuk && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-                  Ya, hapus kamar ini
+                  {t.deleteYes}
                 </button>
                 <button
                   type="button"
                   onClick={() => setKonfirmasiHapus(false)}
                   className="inline-flex h-9 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted"
                 >
-                  Batal
+                  {panelDict[locale].common.cancel}
                 </button>
               </div>
             </div>
@@ -350,7 +353,7 @@ export default function KamarDetailPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 px-3 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
-              Hapus kamar ini
+              {t.deleteButton}
             </button>
           )}
         </Panel>
