@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { PropertyCard } from '@/components/property-card'
 import { fetchProperties } from '@/lib/api'
+import { dictionaries, fill } from '@/lib/i18n'
+import { getLocale } from '@/lib/i18n-server'
 
 /**
  * Kos terbaru dari API.
@@ -15,6 +17,8 @@ import { fetchProperties } from '@/lib/api'
  * sampai pengunjung punya akun.
  */
 export async function RecommendedSection() {
+  const locale = await getLocale()
+  const dict = dictionaries[locale]
   const result = await fetchProperties({ limit: 6, sort: 'newest' })
 
   return (
@@ -24,19 +28,18 @@ export async function RecommendedSection() {
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-foreground/70 ring-1 ring-black/5">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-              Kos terverifikasi
+              {dict.recommended.badge}
             </p>
 
             <h2
               id="kos-terbaru-title"
               className="mt-5 text-balance font-heading text-[2.15rem] font-light leading-[1.08] tracking-[-0.035em] text-foreground sm:text-5xl"
             >
-              Kos terbaru di platform.
+              {dict.recommended.title}
             </h2>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Properti yang sudah lolos verifikasi admin. Status ketersediaan mengikuti konfirmasi
-              terakhir dari pemilik, termasuk kamar yang perlu dikonfirmasi ulang.
+              {dict.recommended.description}
             </p>
           </div>
 
@@ -44,7 +47,7 @@ export async function RecommendedSection() {
             href="/masuk"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full text-sm font-medium text-primary transition-colors hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
           >
-            Lihat semua kos
+            {dict.recommended.viewAll}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
@@ -53,26 +56,25 @@ export async function RecommendedSection() {
           <>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {result.items.map((property) => (
-                <PropertyCard key={property.id} property={property} gated />
+                <PropertyCard key={property.id} property={property} gated locale={locale} />
               ))}
             </div>
 
             <p className="mt-5 text-xs text-muted-foreground">
-              Menampilkan {result.items.length} dari {result.meta.total} properti terverifikasi.
+              {fill(dict.recommended.showing, {
+                shown: result.items.length,
+                total: result.meta.total,
+              })}
             </p>
           </>
         ) : (
           <div className="mt-12 rounded-[1.75rem] border border-dashed border-border bg-white/60 p-10 text-center">
             <p className="text-sm font-medium text-foreground">
-              {result === null
-                ? 'Daftar properti belum dapat dimuat.'
-                : 'Belum ada properti terverifikasi yang dipublikasikan.'}
+              {result === null ? dict.recommended.loadErrorTitle : dict.recommended.emptyTitle}
             </p>
 
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-              {result === null
-                ? 'Server API tidak merespons saat halaman ini dirender. Periksa koneksi ke layanan API lalu muat ulang halaman.'
-                : 'Properti akan tampil di sini setelah pemilik melengkapi data dan admin memverifikasinya.'}
+              {result === null ? dict.recommended.loadErrorText : dict.recommended.emptyText}
             </p>
           </div>
         )}

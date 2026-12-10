@@ -3,6 +3,8 @@ import type { FC, ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import Magnetic from '@/components/motion/magnetic'
+import { getLocale } from '@/lib/i18n-server'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Ajakan terakhir.
@@ -11,7 +13,10 @@ import Magnetic from '@/components/motion/magnetic'
  * pemilik. Tanpa formulir, karena formulir hanya menarik kalau tujuannya sudah
  * pasti, di sini tujuannya masih bercabang.
  */
-const CtaSection: FC = (): ReactNode => {
+const CtaSection: FC = async (): Promise<ReactNode> => {
+  const locale = await getLocale()
+  const dict = landingDict[locale].cta
+
   return (
     <section
       id="mulai"
@@ -36,12 +41,11 @@ const CtaSection: FC = (): ReactNode => {
             id="mulai-title"
             className="mx-auto max-w-3xl text-balance font-heading text-4xl font-light leading-[1.05] tracking-[-0.045em] text-white sm:text-6xl lg:text-7xl"
           >
-            Mulai dari angka yang jelas, bukan dari kira-kira.
+            {dict.title}
           </h2>
 
           <p className="reveal mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-forest-foreground/80 sm:text-lg">
-            Cari kos, bandingkan biaya totalnya, lalu datang survei membawa daftar pertanyaan yang tepat.
-            Gratis untuk pencari kos.
+            {dict.description}
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -50,7 +54,7 @@ const CtaSection: FC = (): ReactNode => {
                 href="/masuk"
                 className="inline-flex h-12 items-center gap-2 rounded-full bg-leaf px-7 text-[15px] font-semibold text-forest transition-colors hover:bg-leaf/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-forest"
               >
-                Cari kos sekarang
+                {dict.primary}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </Magnetic>
@@ -59,7 +63,7 @@ const CtaSection: FC = (): ReactNode => {
               href="/masuk"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-7 text-[15px] font-medium text-white ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-forest"
             >
-              Daftar sebagai pemilik
+              {dict.owner}
             </Link>
           </div>
         </div>

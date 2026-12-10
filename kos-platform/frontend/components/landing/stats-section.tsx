@@ -3,7 +3,8 @@ import type { FC, ReactNode } from 'react'
 import { Quote, ShieldCheck } from 'lucide-react'
 import SectionHeading from '@/components/landing/section-heading'
 import CountUp from '@/components/motion/count-up'
-import { LANDING_STATS, LANDING_TRUST } from '@/lib/landing'
+import { getLocale } from '@/lib/i18n-server'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Angka yang bisa diperiksa, lalu janji yang menopangnya.
@@ -12,19 +13,22 @@ import { LANDING_STATS, LANDING_TRUST } from '@/lib/landing'
  * proyeksi biaya, jumlah label biaya), bukan hasil survei yang tidak bisa
  * ditelusuri asalnya.
  */
-const StatsSection: FC = (): ReactNode => {
+const StatsSection: FC = async (): Promise<ReactNode> => {
+  const locale = await getLocale()
+  const dict = landingDict[locale]
+
   return (
     <section id="angka" aria-labelledby="angka-title" className="scroll-mt-20 bg-background py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="angka-title"
-          eyebrow="Terbuka"
-          title="Angkanya berasal dari cara kerja, bukan dari klaim."
-          description="Bobot rekomendasi, rentang proyeksi biaya, dan tingkat kepercayaan informasi semuanya bisa Anda periksa sendiri di dalam produk."
+          eyebrow={dict.statsSection.eyebrow}
+          title={dict.statsSection.title}
+          description={dict.statsSection.description}
         />
 
         <dl className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {LANDING_STATS.map((stat) => (
+          {dict.landingStats.map((stat) => (
             <div key={stat.label} className="reveal flex flex-col border-t border-border pt-6">
               <dt className="mt-3 text-sm font-medium text-foreground">{stat.label}</dt>
 
@@ -49,10 +53,7 @@ const StatsSection: FC = (): ReactNode => {
             <Quote className="size-8 text-leaf" aria-hidden="true" />
 
             <blockquote className="mt-8 font-heading text-2xl font-light leading-snug tracking-[-0.02em] text-white sm:text-3xl">
-              <p>
-                Kami lebih memilih menyampaikan apa yang belum diketahui daripada menampilkan angka yang
-                terlihat pasti padahal belum dikonfirmasi.
-              </p>
+              <p>{dict.statsSection.quote}</p>
             </blockquote>
 
             <figcaption className="mt-10 flex items-center gap-3">
@@ -64,15 +65,15 @@ const StatsSection: FC = (): ReactNode => {
               </span>
 
               <span>
-                <span className="block text-sm font-medium text-white">Prinsip HuniKos</span>
+                <span className="block text-sm font-medium text-white">{dict.statsSection.principleName}</span>
 
-                <span className="block text-sm text-forest-foreground/65">Transparansi sebelum persuasi</span>
+                <span className="block text-sm text-forest-foreground/65">{dict.statsSection.principleTagline}</span>
               </span>
             </figcaption>
           </figure>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            {LANDING_TRUST.map((item) => (
+            {dict.trustPoints.map((item) => (
               <div
                 key={item.title}
                 className="reveal flex flex-col rounded-[2rem] bg-white p-8 ring-1 ring-inset ring-black/5"

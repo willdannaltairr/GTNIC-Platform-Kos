@@ -16,18 +16,12 @@ import RouteVisual from '@/components/landing/solutions/route-visual'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { ANCHOR_SCROLL_EVENT, type AnchorScrollDetail } from '@/lib/anchor-scroll'
-import {
-  COST_DEMO,
-  MATCH_DEMO,
-  SOLUTION_STAGES,
-  SOLUTION_UNDERNEATH,
-  type SolutionStage,
-  type SolutionTheme,
-} from '@/lib/landing'
+import { SOLUTION_STAGES, SOLUTION_UNDERNEATH, type SolutionStage, type SolutionTheme } from '@/lib/landing'
 import { formatRupiah } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { landingDict } from '@/lib/i18n-landing'
 
 const stageIcons = [BadgeCheck, Calculator, MapPinned]
-const stageNotes = ['Menyaring pilihan', 'Menghitung biaya', 'Mengukur jarak']
 const stageAlign = ['items-start text-left', 'items-center text-center', 'items-end text-right']
 
 interface StageThemeStyle {
@@ -124,25 +118,9 @@ const underneathThemes = [
   },
 ]
 
-const monthlyTotal = COST_DEMO.rows.reduce((sum, row) => sum + row.amount, 0)
-const upfrontTotal = monthlyTotal + COST_DEMO.deposit
-
-const visuals: Record<string, ReactNode> = {
-  kosmatch: <MatchVisual factors={MATCH_DEMO} />,
-  truecost: (
-    <CostVisual
-      name={COST_DEMO.name}
-      rows={COST_DEMO.rows.map((row) => ({
-        label: row.label,
-        amount: formatRupiah(row.amount),
-        note: row.note,
-        confirmed: row.confirmed,
-      }))}
-      monthlyTotal={formatRupiah(monthlyTotal)}
-      upfrontTotal={formatRupiah(upfrontTotal)}
-    />
-  ),
-  campusroute: <RouteVisual />,
+interface StageFooter {
+  strong: string
+  text: string
 }
 
 interface PipelineMetrics {
@@ -209,6 +187,8 @@ const StageMarker: FC<StageMarkerProps> = ({ progress, at, label, note, align })
 
 interface SolutionProgressProps {
   progress: MotionValue<number>
+  stages: { id: string; label: string }[]
+  notes: string[]
 }
 
 /**
@@ -219,7 +199,7 @@ interface SolutionProgressProps {
  * posisinya, jadi urutannya terbaca sebagai satu alur, bukan tiga status
  * terpisah.
  */
-const SolutionProgress: FC<SolutionProgressProps> = ({ progress }): ReactNode => {
+const SolutionProgress: FC<SolutionProgressProps> = ({ progress, stages, notes }): ReactNode => {
   const dotLeft = useTransform(progress, (value) => `${value * 100}%`)
 
   return (
@@ -237,13 +217,13 @@ const SolutionProgress: FC<SolutionProgressProps> = ({ progress }): ReactNode =>
       </div>
 
       <ol className="relative flex justify-between">
-        {SOLUTION_STAGES.map((stage, index) => (
+        {stages.map((stage, index) => (
           <StageMarker
             key={stage.id}
             progress={progress}
-            at={index / (SOLUTION_STAGES.length - 1)}
+            at={index / (stages.length - 1)}
             label={stage.label}
-            note={stageNotes[index]}
+            note={notes[index]}
             align={stageAlign[index]}
           />
         ))}
@@ -254,6 +234,7 @@ const SolutionProgress: FC<SolutionProgressProps> = ({ progress }): ReactNode =>
 
 interface StageCardProps {
   stage: SolutionStage
+  footer: StageFooter
   index: number
   icon: LucideIcon
   visual: ReactNode
@@ -272,6 +253,7 @@ interface StageCardProps {
  */
 const StageCard: FC<StageCardProps> = ({
   stage,
+  footer,
   index,
   icon: Icon,
   visual,
@@ -409,18 +391,7 @@ const StageCard: FC<StageCardProps> = ({
             </span>
 
             <span>
-              <span className={cn('font-medium', theme.footerStrong)}>
-                {index === 0
-                  ? 'Lalu Simulasi Biaya.'
-                  : index === 1
-                    ? 'Lalu Rute & Sekitar.'
-                    : 'Kembali ke KosMatch.'}
-              </span>{' '}
-              {index === 0
-                ? 'Pilihan yang tersaring dihitung biaya totalnya.'
-                : index === 1
-                  ? 'Angka biaya dilengkapi jarak dan waktu tempuh.'
-                  : 'Setiap kos yang Anda buka membuat rekomendasi berikutnya lebih tepat.'}
+              <span className={cn('font-medium', theme.footerStrong)}>{footer.strong}</span> {footer.text}
             </span>
           </p>
         </div>
@@ -446,6 +417,31 @@ const StageCard: FC<StageCardProps> = ({
  * dan tidak ada scroll horizontal.
  */
 const SolutionsSection: FC = (): ReactNode => {
+  const { locale } = useLanguage()
+  const dict = landingDict[locale]
+  const sectionDict = dict.solutionsSection
+  const costDemo = dict.costDemo
+  const monthlyTotal = costDemo.rows.reduce((sum, row) => sum + row.amount, 0)
+  const upfrontTotal = monthlyTotal + costDemo.deposit
+  const visuals: Record<string, ReactNode> = {
+    kosmatch: <MatchVisual factors={dict.matchDemo} locale={locale} />,
+    truecost: (
+      <CostVisual
+        name={costDemo.name}
+        locale={locale}
+        rows={costDemo.rows.map((row) => ({
+          label: row.label,
+          amount: formatRupiah(row.amount, locale),
+          note: row.note,
+          confirmed: row.confirmed,
+        }))}
+        monthlyTotal={formatRupiah(monthlyTotal, locale)}
+        upfrontTotal={formatRupiah(upfrontTotal, locale)}
+      />
+    ),
+    campusroute: <RouteVisual locale={locale} />,
+  }
+
   const still = usePrefersReducedMotion()
   // Jalur horizontal dipakai selama layar cukup lebar dan tidak terlalu
   // pendek. Ambang tingginya sengaja rendah supaya laptop biasa ikut mendapat
@@ -620,12 +616,21 @@ const SolutionsSection: FC = (): ReactNode => {
           <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
             <SectionHeading
               id="solusi-title"
-              eyebrow="Tiga alat"
-              title="Cocok. Terhitung. Terjangkau."
-              accent="Tiga pertanyaan, satu alur."
+              eyebrow={sectionDict.eyebrow}
+              title={sectionDict.title}
+              accent={sectionDict.accent}
             />
 
-            {pinned && <SolutionProgress progress={stageProgress} />}
+            {pinned && (
+              <SolutionProgress
+                progress={stageProgress}
+                stages={SOLUTION_STAGES.map((stage, index) => ({
+                  id: stage.id,
+                  label: dict.solutionStages[index].label,
+                }))}
+                notes={sectionDict.stageNotes}
+              />
+            )}
           </div>
         </div>
 
@@ -684,9 +689,7 @@ const SolutionsSection: FC = (): ReactNode => {
                   compact && 'lg:text-base',
                 )}
               >
-                HuniKos menggantikan tumpukan tangkapan layar, pesan WhatsApp yang tercecer, dan angka
-                yang dihitung ulang di catatan pribadi. Setiap alat menjawab satu pertanyaan, lalu
-                menyerahkan jawabannya ke alat berikutnya.
+                {sectionDict.intro}
               </p>
 
               {pinned && (
@@ -697,7 +700,7 @@ const SolutionsSection: FC = (): ReactNode => {
                     compact && 'mt-4',
                   )}
                 >
-                  Gulir untuk mengikuti alurnya
+                  {sectionDict.scrollHint}
                   <span className="relative h-px w-14 overflow-hidden bg-foreground/15">
                     <span className="flow-cue-line absolute inset-y-0 left-0 w-1/2 bg-primary" />
                   </span>
@@ -708,7 +711,8 @@ const SolutionsSection: FC = (): ReactNode => {
             {SOLUTION_STAGES.map((stage, index) => (
               <StageCard
                 key={stage.id}
-                stage={stage}
+                stage={{ ...stage, ...dict.solutionStages[index] }}
+                footer={sectionDict.stageFooters[index]}
                 index={index}
                 icon={stageIcons[index]}
                 visual={visuals[stage.id]}
@@ -730,7 +734,7 @@ const SolutionsSection: FC = (): ReactNode => {
               )}
             >
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Berlaku di semua alat
+                {sectionDict.appliesToAll}
               </p>
 
               <ul
@@ -742,11 +746,12 @@ const SolutionsSection: FC = (): ReactNode => {
               >
                 {SOLUTION_UNDERNEATH.map((item, index) => {
                   const Icon = item.icon
+                  const localized = dict.underneath[index]
                   const theme = underneathThemes[index % underneathThemes.length]
 
                   return (
                     <SpotlightCard
-                      key={item.title}
+                      key={localized.title}
                       as="li"
                       className={cn(
                         'rounded-[1.5rem] p-6 ring-1 ring-inset',
@@ -765,7 +770,7 @@ const SolutionsSection: FC = (): ReactNode => {
                           <Icon className="size-5" aria-hidden="true" />
                         </span>
 
-                        <h3 className={cn('text-base font-medium', theme.title)}>{item.title}</h3>
+                        <h3 className={cn('text-base font-medium', theme.title)}>{localized.title}</h3>
                       </div>
 
                       <p
@@ -775,7 +780,7 @@ const SolutionsSection: FC = (): ReactNode => {
                           compact && 'mt-2 text-[13px]',
                         )}
                       >
-                        {item.text}
+                        {localized.text}
                       </p>
                     </SpotlightCard>
                   )

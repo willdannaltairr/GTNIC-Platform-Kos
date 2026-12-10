@@ -6,6 +6,8 @@ import { ArrowUpRight, MapPin } from 'lucide-react'
 import SectionHeading from '@/components/landing/section-heading'
 import { cn } from '@/lib/utils'
 import { LOCATION_SHOWCASE } from '@/lib/landing'
+import { getLocale } from '@/lib/i18n-server'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Lokasi populer.
@@ -15,30 +17,34 @@ import { LOCATION_SHOWCASE } from '@/lib/landing'
  * Tidak ada kartu hitam. Setiap kartu mengarah ke halaman masuk karena hasil
  * pencarian per kota hanya bisa dibuka dengan akun.
  */
-const LocationsSection: FC = (): ReactNode => {
+const LocationsSection: FC = async (): Promise<ReactNode> => {
+  const locale = await getLocale()
+  const dict = landingDict[locale]
+
   return (
     <section id="lokasi" aria-labelledby="lokasi-title" className="scroll-mt-20 bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             id="lokasi-title"
-            eyebrow="Lokasi"
-            title="Mulai dari kawasan yang dekat dengan keseharian Anda."
-            description="Setiap kota punya karakter dan hasil pencariannya sendiri, dari kawasan kampus sampai koridor perkantoran. Masuk dengan akun Anda untuk membukanya."
+            eyebrow={dict.locationsSection.eyebrow}
+            title={dict.locationsSection.title}
+            description={dict.locationsSection.description}
           />
 
           <Link
             href="/masuk"
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full text-sm font-medium text-primary transition-colors hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 md:self-auto"
           >
-            Mulai cari kos
+            {dict.locationsSection.cta}
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
 
         <ul className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-12 lg:gap-6">
-          {LOCATION_SHOWCASE.map((location) => {
+          {LOCATION_SHOWCASE.map((location, index) => {
             const green = location.tone === 'green'
+            const localized = dict.locations[index]
 
             return (
               <li
@@ -93,7 +99,7 @@ const LocationsSection: FC = (): ReactNode => {
                         )}
                       >
                         <MapPin className="size-3.5" aria-hidden="true" />
-                        {location.area}
+                        {localized.area}
                       </span>
 
                       <span
@@ -123,7 +129,7 @@ const LocationsSection: FC = (): ReactNode => {
                         green ? 'text-white/85' : 'text-forest/65',
                       )}
                     >
-                      {location.description}
+                      {localized.description}
                     </p>
                   </div>
 
@@ -138,7 +144,7 @@ const LocationsSection: FC = (): ReactNode => {
                     >
                       <Image
                         src={location.image}
-                        alt={location.imageAlt}
+                        alt={localized.imageAlt}
                         fill
                         sizes={
                           location.wide

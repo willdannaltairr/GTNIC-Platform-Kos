@@ -21,7 +21,16 @@ const EASE = [0.22, 1, 0.36, 1] as const
  * kalimat di mata pembaca layar karena seluruhnya berada dalam satu
  * `<blockquote>`, yang bergerak hanya tampilannya, bukan struktur teksnya.
  */
-const TestimonialCarousel: FC<{ items: Testimonial[] }> = ({ items }): ReactNode => {
+interface TestimonialCarouselLabels {
+  groupLabel: string
+  previous: string
+  next: string
+}
+
+const TestimonialCarousel: FC<{ items: Testimonial[]; labels: TestimonialCarouselLabels }> = ({
+  items,
+  labels,
+}): ReactNode => {
   const [index, setIndex] = useState(0)
   const [arah, setArah] = useState(1)
   const regionRef = useRef<HTMLDivElement>(null)
@@ -85,7 +94,7 @@ const TestimonialCarousel: FC<{ items: Testimonial[] }> = ({ items }): ReactNode
       ref={regionRef}
       role="group"
       aria-roledescription="carousel"
-      aria-label="Testimoni penghuni dan pemilik"
+      aria-label={labels.groupLabel}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className="outline-none"
@@ -136,7 +145,7 @@ const TestimonialCarousel: FC<{ items: Testimonial[] }> = ({ items }): ReactNode
             <button
               type="button"
               onClick={() => ke(-1)}
-              aria-label="Testimoni sebelumnya"
+              aria-label={labels.previous}
               className="grid size-10 place-items-center rounded-full border border-border text-foreground transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
@@ -145,7 +154,7 @@ const TestimonialCarousel: FC<{ items: Testimonial[] }> = ({ items }): ReactNode
             <button
               type="button"
               onClick={() => ke(1)}
-              aria-label="Testimoni berikutnya"
+              aria-label={labels.next}
               className="grid size-10 place-items-center rounded-full border border-border text-foreground transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowRight className="size-4" aria-hidden="true" />

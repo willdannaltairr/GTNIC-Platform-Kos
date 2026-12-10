@@ -2,18 +2,20 @@ import type { FC, ReactNode } from 'react'
 
 import { MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { COST_CONFIDENCE_CLASS, formatRupiah } from '@/lib/format'
-import { SEARCH_PREVIEW } from '@/lib/landing'
+import { COST_CONFIDENCE_CLASS, formatNumber, formatRupiah } from '@/lib/format'
+import { fill, type Locale } from '@/lib/i18n'
+import { landingDict } from '@/lib/i18n-landing'
 
 interface SearchPreviewProps {
+  locale: Locale
   className?: string
 }
 
 /** Warna lencana kepercayaan biaya, dipakai ulang dari halaman /kos. */
 const CONFIDENCE_CLASS: Record<string, string> = {
-  'Biaya lengkap': COST_CONFIDENCE_CLASS.COMPLETE,
-  'Biaya sebagian': COST_CONFIDENCE_CLASS.PARTIAL,
-  'Perlu konfirmasi': COST_CONFIDENCE_CLASS.NEEDS_CONFIRMATION,
+  COMPLETE: COST_CONFIDENCE_CLASS.COMPLETE,
+  PARTIAL: COST_CONFIDENCE_CLASS.PARTIAL,
+  NEEDS_CONFIRMATION: COST_CONFIDENCE_CLASS.NEEDS_CONFIRMATION,
 }
 
 /**
@@ -25,11 +27,13 @@ const CONFIDENCE_CLASS: Record<string, string> = {
  *
  * Seluruh angka di sini ilustrasi tampilan dan tidak diambil dari API.
  */
-const SearchPreview: FC<SearchPreviewProps> = ({ className }): ReactNode => {
+const SearchPreview: FC<SearchPreviewProps> = ({ locale, className }): ReactNode => {
+  const preview = landingDict[locale].searchPreview
+
   return (
     <div
       role="img"
-      aria-label="Pratinjau layar pencarian: tiga kos di Sleman dengan skor kecocokan dan label kepercayaan biaya. Angka pada pratinjau ini hanya ilustrasi."
+      aria-label={preview.ariaLabel}
       className={cn(
         'overflow-hidden rounded-[1.75rem] bg-background text-left shadow-[0_60px_120px_-50px_rgba(0,0,0,0.75)] ring-1 ring-white/15',
         className,
@@ -38,33 +42,33 @@ const SearchPreview: FC<SearchPreviewProps> = ({ className }): ReactNode => {
       <div className="flex items-center gap-3 border-b border-black/5 bg-white/70 px-4 py-3 sm:px-6">
         <span className="flex flex-1 items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground ring-1 ring-black/5 sm:text-sm">
           <Search className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{SEARCH_PREVIEW.keywords}</span>
+          <span className="truncate">{preview.keywords}</span>
         </span>
 
         <span className="flex items-center gap-2 rounded-full bg-background px-3.5 py-2 text-xs text-muted-foreground ring-1 ring-black/5 sm:text-sm">
           <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">{SEARCH_PREVIEW.city}</span>
+          <span className="truncate">{preview.city}</span>
         </span>
 
         <span className="hidden items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground sm:inline-flex sm:text-sm">
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-          Saring
+          {preview.filterLabel}
         </span>
       </div>
 
       <div className="p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h3 className="font-heading text-lg font-medium tracking-tight text-foreground sm:text-xl">
-            Hasil pencarian
+            {preview.resultsTitle}
           </h3>
 
           <p className="text-xs text-muted-foreground sm:text-sm">
-            <span className="tabular-nums">{SEARCH_PREVIEW.total}</span> kos terverifikasi cocok
+            {fill(preview.matching, { total: formatNumber(preview.total, locale) })}
           </p>
         </div>
 
         <ul className="mt-4 space-y-2.5">
-          {SEARCH_PREVIEW.results.map((item) => (
+          {preview.results.map((item) => (
             <li
               key={item.name}
               className="flex items-center gap-3 rounded-2xl bg-card p-3.5 ring-1 ring-black/[0.06] sm:gap-4 sm:p-4"
@@ -83,10 +87,10 @@ const SearchPreview: FC<SearchPreviewProps> = ({ className }): ReactNode => {
                   <span
                     className={cn(
                       'rounded-full px-2 py-0.5 text-[10px] font-medium ring-1',
-                      CONFIDENCE_CLASS[item.confidence] ?? 'bg-muted text-muted-foreground ring-border',
+                      CONFIDENCE_CLASS[item.confidenceKey] ?? 'bg-muted text-muted-foreground ring-border',
                     )}
                   >
-                    {item.confidence}
+                    {item.confidenceLabel}
                   </span>
                 </span>
 
@@ -99,17 +103,16 @@ const SearchPreview: FC<SearchPreviewProps> = ({ className }): ReactNode => {
 
               <span className="hidden shrink-0 text-right sm:block">
                 <span className="block text-sm font-semibold tabular-nums text-foreground">
-                  {formatRupiah(item.price)}
+                  {formatRupiah(item.price, locale)}
                 </span>
-                <span className="mt-0.5 block text-[11px] text-muted-foreground">/bulan</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">{preview.perMonth}</span>
               </span>
             </li>
           ))}
         </ul>
 
         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Angka pada pratinjau ini hanya ilustrasi tampilan. Hasil sungguhan diambil dari data properti
-          terverifikasi.
+          {preview.disclaimer}
         </p>
       </div>
     </div>

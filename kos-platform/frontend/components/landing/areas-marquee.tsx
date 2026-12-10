@@ -2,6 +2,8 @@ import type { FC, ReactNode } from 'react'
 
 import Link from 'next/link'
 import { AREA_LINKS } from '@/lib/landing'
+import { getLocale } from '@/lib/i18n-server'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Marquee kawasan populer.
@@ -15,12 +17,15 @@ import { AREA_LINKS } from '@/lib/landing'
  * memilih reduced motion, salinan kedua disembunyikan dan daftar dibiarkan
  * membungkus ke baris berikutnya (lihat `.marquee` di globals.css).
  */
-const AreasMarquee: FC = (): ReactNode => {
+const AreasMarquee: FC = async (): Promise<ReactNode> => {
+  const locale = await getLocale()
+  const dict = landingDict[locale]
+
   return (
     <section id="kawasan" aria-labelledby="kawasan-title" className="bg-background py-14 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="kawasan-title" className="reveal text-center text-sm text-muted-foreground">
-          Kawasan yang paling sering dicari, masuk dulu untuk membuka hasil pencariannya
+          {dict.areasMarquee.title}
         </h2>
       </div>
 

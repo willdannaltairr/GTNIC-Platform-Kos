@@ -3,7 +3,8 @@ import type { FC, ReactNode } from 'react'
 import { Quote } from 'lucide-react'
 import SectionHeading from '@/components/landing/section-heading'
 import TestimonialCarousel from '@/components/landing/testimonial-carousel'
-import { TESTIMONIALS } from '@/lib/landing'
+import { getLocale } from '@/lib/i18n-server'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Bagian testimoni, menggantikan bagian "Tentang" yang dulu ada di sini.
@@ -18,7 +19,10 @@ import { TESTIMONIALS } from '@/lib/landing'
  * Interaksinya ada di TestimonialCarousel karena butuh state dan animasi;
  * bagian ini tetap server component supaya bisa memasang judulnya sendiri.
  */
-const TestimonialSection: FC = (): ReactNode => {
+const TestimonialSection: FC = async (): Promise<ReactNode> => {
+  const locale = await getLocale()
+  const dict = landingDict[locale]
+
   return (
     <section
       id="testimoni"
@@ -29,9 +33,9 @@ const TestimonialSection: FC = (): ReactNode => {
         <div className="mx-auto max-w-2xl text-center">
           <SectionHeading
             id="testimoni-title"
-            eyebrow="Kata penghuni dan pemilik"
-            title="Yang mereka temukan setelah informasi kosnya terbuka."
-            description="Kutipan di bawah adalah contoh dari data demo platform, bukan ulasan pengguna sungguhan."
+            eyebrow={dict.testimonialSection.eyebrow}
+            title={dict.testimonialSection.title}
+            description={dict.testimonialSection.description}
             align="center"
           />
         </div>
@@ -42,7 +46,7 @@ const TestimonialSection: FC = (): ReactNode => {
             aria-hidden="true"
           />
 
-          <TestimonialCarousel items={TESTIMONIALS} />
+          <TestimonialCarousel items={dict.testimonials} labels={dict.testimonialCarousel} />
         </div>
       </div>
     </section>

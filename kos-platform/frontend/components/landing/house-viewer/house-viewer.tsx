@@ -19,6 +19,8 @@ import {
   type ViewPreset,
 } from '@/components/landing/house-viewer/orbit'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
+import { useLanguage } from '@/components/language/language-provider'
+import { landingDict } from '@/lib/i18n-landing'
 
 const DEFAULT_PITCH = DEFAULT_VIEW.pitch
 const DRAG_YAW = 0.006
@@ -31,14 +33,14 @@ const DRAG_PITCH = 0.004
  * sebaliknya di perangkat tanpa WebGL, tidak terasa seperti gambar yang
  * tertukar.
  */
-const PhotoFallback: FC = (): ReactNode => {
+const PhotoFallback: FC<{ alt: string }> = ({ alt }): ReactNode => {
   return (
     // Pembungkus `relative` sendiri, karena komponen ini juga dipakai sebagai
     // fallback di dalam <Canvas>, di sana induknya bukan elemen berposisi.
     <div className="relative h-full w-full">
       <Image
         src="/images/hero-kos-pagi.jpg"
-        alt="Rumah kos berlantai satu dengan panel surya di atapnya, terlihat dari halaman depan"
+        alt={alt}
         fill
         sizes="(min-width: 1024px) 60vw, 100vw"
         className="rounded-[2rem] object-cover"
@@ -56,6 +58,8 @@ const PhotoFallback: FC = (): ReactNode => {
  * hanya sisi terdekat, karena itu yang perlu dibaca pengunjung.
  */
 const HouseViewer: FC = (): ReactNode => {
+  const { locale } = useLanguage()
+  const dict = landingDict[locale].houseViewer
   const reduced = usePrefersReducedMotion()
 
   const [view, setView] = useState<HouseView>(DEFAULT_VIEW.id)
@@ -179,15 +183,15 @@ const HouseViewer: FC = (): ReactNode => {
     }
   }
 
-  const caption = VIEWS.find((preset) => preset.id === view)?.caption ?? DEFAULT_VIEW.caption
+  const caption = dict.views[view].caption
 
   return (
     <div>
       <div
         role="group"
         tabIndex={0}
-        aria-roledescription="tampilan 3D"
-        aria-label="Model rumah kos, seret untuk memutarnya atau pakai tombol panah"
+        aria-roledescription={dict.roleDescription}
+        aria-label={dict.label}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -202,7 +206,7 @@ const HouseViewer: FC = (): ReactNode => {
           aria-hidden="true"
           className={cn('absolute inset-0 transition-opacity duration-700', ready ? 'opacity-0' : 'opacity-100')}
         >
-          <PhotoFallback />
+          <PhotoFallback alt={dict.imageAlt} />
         </div>
 
         <div className={cn('absolute inset-0 transition-opacity duration-700', ready ? 'opacity-100' : 'opacity-0')}>
@@ -211,7 +215,7 @@ const HouseViewer: FC = (): ReactNode => {
             active={!reduced}
             onViewChange={setView}
             onReady={() => setReady(true)}
-            fallback={<PhotoFallback />}
+            fallback={<PhotoFallback alt={dict.imageAlt} />}
           />
         </div>
 
@@ -223,14 +227,14 @@ const HouseViewer: FC = (): ReactNode => {
           )}
         >
           <Move3d className="size-4" />
-          Seret untuk memutar
+          {dict.dragHint}
         </p>
       </div>
 
       <div className="mt-6 flex flex-col items-center gap-4">
         <div
           role="group"
-          aria-label="Pilih sisi yang ingin dilihat"
+          aria-label={dict.chooseSideLabel}
           className="inline-flex rounded-full bg-mist p-1 ring-1 ring-black/5"
         >
           {VIEWS.map((preset) => (
@@ -246,7 +250,7 @@ const HouseViewer: FC = (): ReactNode => {
                   : 'text-primary-strong/70 hover:text-primary-strong',
               )}
             >
-              {preset.label}
+              {dict.views[preset.id].label}
             </button>
           ))}
         </div>

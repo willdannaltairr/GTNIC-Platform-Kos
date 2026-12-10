@@ -7,6 +7,8 @@ import { motion, useScroll, useTransform } from 'motion/react'
 import SectionHeading from '@/components/landing/section-heading'
 import HouseViewer from '@/components/landing/house-viewer/house-viewer'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
+import { useLanguage } from '@/components/language/language-provider'
+import { landingDict } from '@/lib/i18n-landing'
 
 /**
  * Kartu penutup sebelum footer: model bangunan kos yang bisa diputar.
@@ -19,6 +21,8 @@ import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
  * membaca model ini sebagai janji bentuk kos yang akan disurvei.
  */
 const HouseSection: FC = (): ReactNode => {
+  const { locale } = useLanguage()
+  const dict = landingDict[locale].houseSection
   const still = usePrefersReducedMotion()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -36,9 +40,9 @@ const HouseSection: FC = (): ReactNode => {
         <div className="px-4 pb-14 pt-24 text-center sm:px-10 sm:pt-32">
           <SectionHeading
             id="model-bangunan-title"
-            eyebrow="Tampilan 3D"
-            title="Lihat bangunannya dari segala sisi, bukan hanya dari satu foto."
-            description="Foto pemasaran selalu diambil dari sudut terbaiknya. Putar model ini untuk melihat bentuk atap, sisi samping, dan bagian belakang yang jarang masuk daftar, hal yang biasanya baru ketahuan saat Anda tiba di lokasi."
+            eyebrow={dict.eyebrow}
+            title={dict.title}
+            description={dict.description}
             align="center"
           />
         </div>
@@ -53,8 +57,7 @@ const HouseSection: FC = (): ReactNode => {
           </motion.div>
 
           <p className="mx-auto mt-8 max-w-xl text-balance text-center text-xs leading-relaxed text-muted-foreground">
-            Model ini gambaran umum bangunan kos, bukan properti tertentu. Data tiap kos tetap berasal
-            dari informasi yang dikonfirmasi pemiliknya.
+            {dict.note}
           </p>
         </div>
       </div>

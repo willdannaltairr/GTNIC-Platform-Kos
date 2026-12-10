@@ -8,7 +8,8 @@ import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
-import { MANIFESTO } from '@/lib/landing'
+import { useLanguage } from '@/components/language/language-provider'
+import { landingDict } from '@/lib/i18n-landing'
 
 interface TokenProps {
   progress: MotionValue<number>
@@ -28,7 +29,6 @@ interface PillProps extends TokenProps {
 // Kalimat menyala bertahap di sepanjang bagian gulir yang disematkan ini.
 const START = 0.06
 const END = 0.84
-const STEP = (END - START) / MANIFESTO.length
 
 const Word: FC<WordProps> = ({ word, accent, progress, range, still }): ReactNode => {
   const opacity = useTransform(progress, range, [0.12, 1])
@@ -66,6 +66,10 @@ const Pill: FC<PillProps> = ({ src, progress, range, still }): ReactNode => {
  * memaksa pembaca menunggu terlalu lama.
  */
 const ManifestoSection: FC = (): ReactNode => {
+  const { locale } = useLanguage()
+  const dict = landingDict[locale].manifesto
+  const tokens = dict.tokens
+  const step = (END - START) / tokens.length
   const still = usePrefersReducedMotion()
   const ref = useRef<HTMLElement>(null)
 
@@ -83,16 +87,16 @@ const ManifestoSection: FC = (): ReactNode => {
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-foreground/70 ring-1 ring-black/5"
             >
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-              Kenapa HuniKos
+              {dict.eyebrow}
             </h2>
 
             <span aria-hidden="true" className="h-px flex-1 bg-foreground/10" />
           </div>
 
           <p className="mt-8 font-heading text-[1.85rem] font-light leading-[1.16] tracking-[-0.035em] sm:mt-10 sm:text-5xl sm:leading-[1.1] lg:text-6xl">
-            {MANIFESTO.map((token, index) => {
-              const start = START + index * STEP
-              const range: [number, number] = [start, Math.min(1, start + STEP)]
+            {tokens.map((token, index) => {
+              const start = START + index * step
+              const range: [number, number] = [start, Math.min(1, start + step)]
 
               return (
                 <span key={`${token.word}-${index}`}>
@@ -102,7 +106,7 @@ const ManifestoSection: FC = (): ReactNode => {
 
                   <Word word={token.word} accent={token.accent} progress={scrollYProgress} range={range} still={still} />
 
-                  {index < MANIFESTO.length - 1 ? ' ' : null}
+                  {index < tokens.length - 1 ? ' ' : null}
                 </span>
               )
             })}
@@ -110,7 +114,7 @@ const ManifestoSection: FC = (): ReactNode => {
 
           <div className="mt-10 flex items-center gap-4 sm:mt-14">
             <span className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Informasi terbuka
+              {dict.progressLabel}
             </span>
 
             <span aria-hidden="true" className="relative h-1 flex-1 overflow-hidden rounded-full bg-leaf-soft">

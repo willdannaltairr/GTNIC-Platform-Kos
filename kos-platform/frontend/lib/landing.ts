@@ -1,7 +1,16 @@
 import type { LucideIcon } from 'lucide-react'
 import { BadgeCheck, Calculator, MapPin, LockKeyhole, ShieldCheck, Wallet } from 'lucide-react'
 
-import { FAQS, FEATURES, LOCATIONS, OWNER_BENEFITS, STEPS, TENANT_BENEFITS, TRUST_POINTS } from './constants'
+import { LOCATIONS } from './constants'
+import { landingDict } from './i18n-landing'
+
+/**
+ * Teks landing untuk keperluan yang masih membaca berkas ini (mis. tautan
+ * penutup yang sudah memakai kamus inti) diambil dari kamus landing
+ * (`lib/i18n-landing.ts`) supaya salinan Indonesianya hanya ada di satu
+ * tempat; bahasa Inggrisnya hidup di kamus yang sama.
+ */
+const landingId = landingDict.id
 
 /**
  * Teks khusus landing page.
@@ -122,9 +131,7 @@ export const AREA_LINKS: AreaLink[] = [
 ]
 
 interface LocationDetail {
-  description: string
   image: string
-  imageAlt: string
   color: string
 }
 
@@ -135,52 +142,16 @@ interface LocationDetail {
  * tua agar kontrasnya tetap aman.
  */
 const LOCATION_DETAILS: Record<string, LocationDetail> = {
-  'Jakarta Selatan': {
-    description:
-      'Kos di sekitar Kebayoran Baru, dekat perkantoran dan akses MRT untuk mobilitas harian yang lebih singkat.',
-    image: '/images/kos-4.jpg',
-    imageAlt: 'Kamar kos modern dengan tempat tidur besar dan lemari kayu di Jakarta Selatan',
-    color: '#0f5132',
-  },
-  Bandung: {
-    description:
-      'Kawasan Coblong yang dekat kampus, dengan udara sejuk dan banyak tempat makan serta ruang kreatif di sekitarnya.',
-    image: '/images/kos-3.jpg',
-    imageAlt: 'Kamar kos bernuansa biru dengan meja belajar di Bandung',
-    color: '#ffffff',
-  },
-  Yogyakarta: {
-    description:
-      'Sepanjang Sleman dan Kaliurang, dekat kampus, warung mahasiswa, dan akses menuju pusat kota.',
-    image: '/images/kos-6.jpg',
-    imageAlt: 'Kamar kos dengan lampu hangat dan jendela kayu di Yogyakarta',
-    color: '#176c2d',
-  },
-  Surabaya: {
-    description:
-      'Sekitar Gubeng dan stasiun, praktis untuk perjalanan kerja maupun pulang kampung tanpa macet berlarut.',
-    image: '/images/kos-1.jpg',
-    imageAlt: 'Kamar kos bergaya loft dengan pencahayaan hangat di Surabaya',
-    color: '#ffffff',
-  },
-  Malang: {
-    description:
-      'Lowokwaru yang teduh, dekat kampus dan kafe, cocok untuk mahasiswa yang ingin tinggal dekat kegiatan harian.',
-    image: '/images/kos-2.jpg',
-    imageAlt: 'Kamar kos dengan lampu tidur dan selimut tebal di Malang',
-    color: '#0f5132',
-  },
-  Depok: {
-    description:
-      'Beji yang dekat UI dan akses KRL, dengan kebutuhan harian yang bisa dijangkau tanpa perjalanan jauh.',
-    image: '/images/kos-5.jpg',
-    imageAlt: 'Kamar kos dengan lemari kayu dan tempat tidur putih di Depok',
-    color: '#ffffff',
-  },
+  'Jakarta Selatan': { image: '/images/kos-4.jpg', color: '#0f5132' },
+  Bandung: { image: '/images/kos-3.jpg', color: '#ffffff' },
+  Yogyakarta: { image: '/images/kos-6.jpg', color: '#176c2d' },
+  Surabaya: { image: '/images/kos-1.jpg', color: '#ffffff' },
+  Malang: { image: '/images/kos-2.jpg', color: '#0f5132' },
+  Depok: { image: '/images/kos-5.jpg', color: '#ffffff' },
 }
 
 export type LocationShowcase = (typeof LOCATIONS)[number] &
-  LocationDetail & { wide: boolean; tone: 'green' | 'white' }
+  LocationDetail & { description: string; imageAlt: string; wide: boolean; tone: 'green' | 'white' }
 
 /**
  * Kartu lokasi memakai pola 7/5/5/7/7/5 kolom di layar lebar. Dua baris
@@ -191,6 +162,9 @@ export type LocationShowcase = (typeof LOCATIONS)[number] &
 export const LOCATION_SHOWCASE: LocationShowcase[] = LOCATIONS.map((location, index) => ({
   ...location,
   ...LOCATION_DETAILS[location.city],
+  area: landingId.locations[index].area,
+  description: landingId.locations[index].description,
+  imageAlt: landingId.locations[index].imageAlt,
   wide: index === 0 || index === 3 || index === 4,
   tone: index % 2 === 0 ? 'green' : 'white',
 }))
@@ -202,29 +176,7 @@ export interface ManifestoToken {
   pill?: string
 }
 
-export const MANIFESTO: ManifestoToken[] = [
-  { word: 'Mencari', accent: false },
-  { word: 'kos', accent: false },
-  { word: 'jarang', accent: false },
-  { word: 'soal', accent: false },
-  { word: 'kurang', accent: false },
-  { word: 'pilihan.', accent: false },
-  { word: 'Sering', accent: true, pill: '/images/kos-2.jpg' },
-  { word: 'soal', accent: false },
-  { word: 'kurang', accent: false },
-  { word: 'kejelasan:', accent: true },
-  { word: 'berapa', accent: false },
-  { word: 'total', accent: false },
-  { word: 'biayanya,', accent: false },
-  { word: 'berapa', accent: false },
-  { word: 'jauh', accent: false, pill: '/images/kos-4.jpg' },
-  { word: 'jaraknya,', accent: false },
-  { word: 'dan', accent: false },
-  { word: 'kapan', accent: false },
-  { word: 'kamarnya', accent: false },
-  { word: 'benar-benar', accent: false, pill: '/images/kos-5.jpg' },
-  { word: 'tersedia.', accent: true },
-]
+export const MANIFESTO: ManifestoToken[] = landingId.manifesto.tokens
 
 export interface LandingStat {
   value: string
@@ -232,28 +184,7 @@ export interface LandingStat {
   detail: string
 }
 
-export const LANDING_STATS: LandingStat[] = [
-  {
-    value: '35%',
-    label: 'bobot anggaran di KosMatch',
-    detail: 'Anggaran adalah faktor terbesar, tapi bukan satu-satunya yang menentukan skor.',
-  },
-  {
-    value: '30%',
-    label: 'bobot lokasi di KosMatch',
-    detail: 'Jarak ke kampus atau kantor dihitung dari koordinat properti, bukan dari judul iklan.',
-  },
-  {
-    value: '12',
-    label: 'bulan proyeksi biaya',
-    detail: 'Simulasi Biaya menampilkan biaya masuk, bulanan, 3, 6, dan 12 bulan sekaligus.',
-  },
-  {
-    value: '3',
-    label: 'tingkat Cost Confidence',
-    detail: 'Biaya lengkap, sebagian, atau perlu konfirmasi, selalu ditampilkan apa adanya.',
-  },
-]
+export const LANDING_STATS: LandingStat[] = landingId.landingStats
 
 export interface CostRow {
   label: string
@@ -268,18 +199,7 @@ export interface CostRow {
  * Angka ini ilustrasi tampilan, bukan properti sungguhan, sama seperti data
  * demo di halaman /kos. Label keterangannya sengaja ditulis seperti di produk.
  */
-export const COST_DEMO = {
-  name: 'Kos Melati, Sleman',
-  rent: 1_450_000,
-  deposit: 1_450_000,
-  rows: [
-    { label: 'Sewa kamar', amount: 1_450_000, note: 'dikonfirmasi pemilik', confirmed: true },
-    { label: 'Listrik', amount: 120_000, note: 'estimasi pemakaian 30 kWh', confirmed: false },
-    { label: 'Air', amount: 50_000, note: 'dikonfirmasi pemilik', confirmed: true },
-    { label: 'Internet', amount: 100_000, note: 'termasuk Wi-Fi 30 Mbps', confirmed: true },
-    { label: 'Kebersihan', amount: 40_000, note: 'dikonfirmasi pemilik', confirmed: true },
-  ] satisfies CostRow[],
-}
+export const COST_DEMO = landingId.costDemo
 
 export interface MatchFactor {
   label: string
@@ -287,12 +207,7 @@ export interface MatchFactor {
   score: number
 }
 
-export const MATCH_DEMO: MatchFactor[] = [
-  { label: 'Anggaran', weight: 35, score: 92 },
-  { label: 'Lokasi', weight: 30, score: 78 },
-  { label: 'Fasilitas', weight: 20, score: 85 },
-  { label: 'Preferensi kamar', weight: 15, score: 70 },
-]
+export const MATCH_DEMO: MatchFactor[] = landingId.matchDemo
 
 export interface RouteStop {
   label: string
@@ -300,11 +215,7 @@ export interface RouteStop {
   time: string
 }
 
-export const ROUTE_DEMO: RouteStop[] = [
-  { label: 'Kampus UGM', distance: '1,8 km', time: '7 menit' },
-  { label: 'Stasiun Yogyakarta', distance: '4,2 km', time: '14 menit' },
-  { label: 'Minimarket 24 jam', distance: '250 m', time: '4 menit' },
-]
+export const ROUTE_DEMO: RouteStop[] = landingId.routeDemo
 
 export type SolutionTheme = 'forest' | 'green' | 'moss'
 
@@ -318,35 +229,16 @@ export interface SolutionStage {
   theme: SolutionTheme
 }
 
-export const SOLUTION_STAGES: SolutionStage[] = [
-  {
-    index: '01',
-    id: 'kosmatch',
-    label: 'KosMatch',
-    title: 'Rekomendasi yang alasannya bisa Anda periksa.',
-    text: 'Masukkan anggaran, lokasi tujuan, dan fasilitas yang dibutuhkan. Setiap skor dipecah menjadi empat faktor berbobot, tidak ada angka misterius di baliknya.',
-    bullets: FEATURES[0].bullets,
-    theme: 'forest',
-  },
-  {
-    index: '02',
-    id: 'truecost',
-    label: 'Simulasi Biaya',
-    title: 'Total biaya, bukan hanya harga sewa.',
-    text: 'Deposit, listrik, air, internet, dan biaya lain dihitung sejak awal, lalu dipisahkan mana yang sudah dikonfirmasi dan mana yang masih perkiraan.',
-    bullets: FEATURES[1].bullets,
-    theme: 'green',
-  },
-  {
-    index: '03',
-    id: 'campusroute',
-    label: 'Rute & Sekitar',
-    title: 'Tahu jaraknya sebelum berangkat survei.',
-    text: 'Jarak dan estimasi waktu tempuh ke kampus, kantor, stasiun, atau terminal, plus tempat penting di sekitar kos yang membuat hidup sehari-hari lebih mudah.',
-    bullets: FEATURES[2].bullets,
-    theme: 'moss',
-  },
+const SOLUTION_STAGE_STRUCTURE: { index: string; id: string; theme: SolutionTheme }[] = [
+  { index: '01', id: 'kosmatch', theme: 'forest' },
+  { index: '02', id: 'truecost', theme: 'green' },
+  { index: '03', id: 'campusroute', theme: 'moss' },
 ]
+
+export const SOLUTION_STAGES: SolutionStage[] = SOLUTION_STAGE_STRUCTURE.map((structure, index) => ({
+  ...structure,
+  ...landingId.solutionStages[index],
+}))
 
 export interface PlatformCapability {
   icon: LucideIcon
@@ -355,23 +247,12 @@ export interface PlatformCapability {
 }
 
 /** Tiga hal yang membuat panel Simulasi Biaya bisa dipercaya apa adanya. */
-export const PLATFORM_CAPABILITIES: PlatformCapability[] = [
-  {
-    icon: BadgeCheck,
-    title: 'Angka pasti dan angka perkiraan dipisah',
-    text: 'Biaya yang sudah dikonfirmasi pemilik ditandai hijau; yang masih perkiraan diberi keterangan sumbernya.',
-  },
-  {
-    icon: Calculator,
-    title: 'Proyeksi sampai 12 bulan',
-    text: 'Biaya masuk, bulanan, 3, 6, dan 12 bulan dihitung bersamaan, lengkap dengan rumus yang dipakai.',
-  },
-  {
-    icon: LockKeyhole,
-    title: 'Tak ada biaya yang disembunyikan',
-    text: 'Komponen yang belum diketahui ditampilkan terbuka sebagai daftar pertanyaan untuk survei.',
-  },
-]
+const PLATFORM_CAPABILITY_ICONS: LucideIcon[] = [BadgeCheck, Calculator, LockKeyhole]
+
+export const PLATFORM_CAPABILITIES: PlatformCapability[] = landingId.platformCapabilities.map((capability, index) => ({
+  icon: PLATFORM_CAPABILITY_ICONS[index],
+  ...capability,
+}))
 
 export interface PreviewResult {
   name: string
@@ -385,38 +266,18 @@ export interface PreviewResult {
 
 /** Contoh layar pencarian untuk pratinjau platform, angka ilustrasi tampilan. */
 export const SEARCH_PREVIEW = {
-  keywords: 'kos putri',
-  city: 'Sleman',
-  total: 128,
-  results: [
-    {
-      name: 'Kos Melati Putri',
-      area: 'Sleman · 1,8 km ke UGM',
-      price: 1_450_000,
-      match: 92,
-      confidence: 'Biaya lengkap',
-      available: '3 dari 8 kamar tersedia',
-      facilities: ['Wi-Fi', 'AC', 'Kamar mandi dalam'],
-    },
-    {
-      name: 'Kos Wijaya Kusuma',
-      area: 'Sleman · 2,4 km ke UGM',
-      price: 1_250_000,
-      match: 85,
-      confidence: 'Biaya sebagian',
-      available: '1 dari 12 kamar tersedia',
-      facilities: ['Wi-Fi', 'Kasur', 'Parkir motor'],
-    },
-    {
-      name: 'Kos Amanah Putri',
-      area: 'Sleman · 3,1 km ke UGM',
-      price: 1_100_000,
-      match: 78,
-      confidence: 'Perlu konfirmasi',
-      available: 'Ketersediaan perlu dicek pemilik',
-      facilities: ['Wi-Fi', 'Lemari', 'Dapur bersama'],
-    },
-  ] satisfies PreviewResult[],
+  keywords: landingId.searchPreview.keywords,
+  city: landingId.searchPreview.city,
+  total: landingId.searchPreview.total,
+  results: landingId.searchPreview.results.map((result) => ({
+    name: result.name,
+    area: result.area,
+    price: result.price,
+    match: result.match,
+    confidence: result.confidenceLabel as PreviewResult['confidence'],
+    available: result.available,
+    facilities: result.facilities,
+  })),
 }
 
 export interface SolutionUnderneath {
@@ -426,37 +287,20 @@ export interface SolutionUnderneath {
 }
 
 /** Hal-hal yang berlaku di semua alat, bukan di salah satu saja. */
-export const SOLUTION_UNDERNEATH: SolutionUnderneath[] = [
-  {
-    icon: BadgeCheck,
-    title: 'Ketersediaan dikonfirmasi pemilik',
-    text: 'Kami menampilkan kapan terakhir pemilik memperbarui, dan menandai kamar yang sudah lama tidak dicek.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Properti lolos verifikasi admin',
-    text: 'Properti baru tampil setelah diperiksa. Status verifikasi ditampilkan apa adanya, termasuk yang tertunda.',
-  },
-  {
-    icon: Wallet,
-    title: 'Pembayaran lewat penyedia resmi',
-    text: 'Transaksi diproses penyedia pembayaran, bukan ditahan platform. Kami tidak menggantikan peran mereka.',
-  },
-]
+const SOLUTION_UNDERNEATH_ICONS: LucideIcon[] = [BadgeCheck, ShieldCheck, Wallet]
 
-export const BENEFITS = {
-  title: 'Satu platform, dua sisi yang sama-sama untung.',
-  description:
-    'Pencari kos mendapat informasi yang utuh; pemilik kos mendapat alat kerja yang rapi. Kejujuran informasi menguntungkan keduanya.',
-  tenant: TENANT_BENEFITS,
-  owner: OWNER_BENEFITS,
-}
+export const SOLUTION_UNDERNEATH: SolutionUnderneath[] = landingId.underneath.map((item, index) => ({
+  icon: SOLUTION_UNDERNEATH_ICONS[index],
+  ...item,
+}))
 
-export const LANDING_STEPS = STEPS
+export const BENEFITS = landingId.benefits
 
-export const LANDING_TRUST = TRUST_POINTS
+export const LANDING_STEPS = landingId.steps
 
-export const LANDING_FAQS = FAQS
+export const LANDING_TRUST = landingId.trustPoints
+
+export const LANDING_FAQS = landingId.faqs
 
 export interface Testimonial {
   quote: string
@@ -475,33 +319,4 @@ export interface Testimonial {
  * keterangan itu ikut tampil di bagian ini supaya pembaca tahu apa yang
  * sedang dibacanya.
  */
-export const TESTIMONIALS: Testimonial[] = [
-  {
-    quote:
-      'Yang berubah bukan pilihan kosnya, tapi saya tahu persis apa yang saya bayar. Deposit, listrik, air, semuanya sudah ada angkanya sebelum saya datang survei.',
-    author: 'Rani Prameswari',
-    role: 'Mahasiswa',
-    company: 'Depok',
-  },
-  {
-    quote:
-      'Dulu saya harus menelepon satu per satu untuk tahu kamar mana yang masih kosong. Sekarang ketersediaannya saya perbarui sekali, dan calon penyewa melihat hal yang sama.',
-    author: 'Hendra Wijaya',
-    role: 'Pemilik kos',
-    company: 'Yogyakarta',
-  },
-  {
-    quote:
-      'Jarak ke kampus dihitung dari titik yang sebenarnya, jadi saya tidak lagi menyewa tempat yang di iklan katanya "dekat", ternyata 40 menit naik motor.',
-    author: 'Bagas Nugroho',
-    role: 'Mahasiswa',
-    company: 'Bandung',
-  },
-  {
-    quote:
-      'Laporan kondisi kamar saat masuk dan keluar itu yang paling menolong. Tidak ada lagi perdebatan soal goresan meja yang sebenarnya sudah ada sejak awal.',
-    author: 'Sinta Maharani',
-    role: 'Penyewa',
-    company: 'Jakarta Selatan',
-  },
-]
+export const TESTIMONIALS: Testimonial[] = landingId.testimonials

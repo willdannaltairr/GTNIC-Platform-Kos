@@ -10,10 +10,12 @@ import { cn } from '@/lib/utils'
 import SpotlightCard from '@/components/motion/spotlight-card'
 import SectionHeading from '@/components/landing/section-heading'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
-import { LANDING_STEPS } from '@/lib/landing'
+import { useLanguage } from '@/components/language/language-provider'
+import { landingDict } from '@/lib/i18n-landing'
 
 interface TimelineStepProps {
   step: { number: string; title: string; text: string }
+  when: string
   index: number
   still: boolean
 }
@@ -24,16 +26,9 @@ interface TimelineRailProps {
   still: boolean
 }
 
-const stepWhen: Record<string, string> = {
-  '01': 'Hari ini',
-  '02': 'Saat memilih',
-  '03': 'Saat survei',
-  '04': 'Saat masuk',
-}
-
 // Satu langkah pada garis waktu: simpulnya menyala saat garis tiba, dan
 // kartunya berayun naik dari kemiringan alih-alih sekadar memudar.
-const TimelineStep: FC<TimelineStepProps> = ({ step, index, still }): ReactNode => {
+const TimelineStep: FC<TimelineStepProps> = ({ step, when, index, still }): ReactNode => {
   const ref = useRef<HTMLLIElement>(null)
   const fromLeft = index % 2 === 0
 
@@ -47,8 +42,6 @@ const TimelineStep: FC<TimelineStepProps> = ({ step, index, still }): ReactNode 
   const opacity = useTransform(arrive, [0, 0.6], [0.3, 1])
   const whenX = useTransform(arrive, [0, 1], [fromLeft ? 56 : -56, 0])
   const lit = useTransform(reach, [0, 1], [0, 1])
-
-  const when = stepWhen[step.number] ?? step.number
 
   return (
     <li
@@ -118,6 +111,8 @@ const TimelineRail: FC<TimelineRailProps> = ({ fill, dotTop, still }): ReactNode
 
 /** Cara kerja: empat langkah dari mencari sampai menempati kamar. */
 const HowItWorksSection: FC = (): ReactNode => {
+  const { locale } = useLanguage()
+  const dict = landingDict[locale].howItWorks
   const still = usePrefersReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -129,18 +124,24 @@ const HowItWorksSection: FC = (): ReactNode => {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="cara-kerja-title"
-          eyebrow="Cara kerja"
+          eyebrow={dict.eyebrow}
           align="center"
-          title="Dari pencarian sampai kunci di tangan."
-          description="Empat langkah, masing-masing meninggalkan catatan yang bisa Anda buka kembali, termasuk dokumentasi kondisi kamar saat masuk dan keluar."
+          title={dict.title}
+          description={dict.description}
         />
 
         <div ref={ref} className="relative mx-auto mt-16 max-w-5xl sm:mt-20">
           <TimelineRail fill={scrollYProgress} dotTop={dotTop} still={still} />
 
           <ol className="relative space-y-14 md:space-y-20">
-            {LANDING_STEPS.map((step, index) => (
-              <TimelineStep key={step.number} step={step} index={index} still={still} />
+            {landingDict[locale].steps.map((step, index) => (
+              <TimelineStep
+                key={step.number}
+                step={step}
+                when={dict.stepWhen[step.number] ?? step.number}
+                index={index}
+                still={still}
+              />
             ))}
 
             <li className="relative grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-5 md:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] md:gap-x-12">
@@ -158,8 +159,7 @@ const HowItWorksSection: FC = (): ReactNode => {
               </div>
 
               <p className="col-start-2 row-start-1 text-base text-muted-foreground md:col-start-3">
-                <span className="font-medium text-foreground">Room Passport tersimpan.</span> Kondisi kamar
-                terdokumentasi dan disetujui kedua pihak, jadi tidak ada yang perlu diperdebatkan di akhir masa sewa.
+                <span className="font-medium text-foreground">{dict.passportStrong}</span> {dict.passportText}
               </p>
             </li>
           </ol>

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { MapPin, Moon, Search, Sun } from 'lucide-react'
 import { motion, useScroll, useTransform } from 'motion/react'
+import { useLanguage } from '@/components/language/language-provider'
 import { cn } from '@/lib/utils'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import SplitReveal from '@/components/motion/split-reveal'
@@ -107,6 +108,7 @@ const houseVariants = (delay: number): Variants => ({
  */
 const HeroSection: FC = (): ReactNode => {
   const router = useRouter()
+  const { dict } = useLanguage()
   const [scene, setScene] = useState<HeroSceneId>('pagi')
   const [keyword, setKeyword] = useState('')
   const [city, setCity] = useState('')
@@ -290,7 +292,7 @@ const HeroSection: FC = (): ReactNode => {
                 <div className="hero-house-mask absolute bottom-[16%] left-1/2 aspect-video w-[150%] -translate-x-1/2 sm:bottom-[12%] sm:w-[125%] md:w-[110%] lg:inset-0 lg:aspect-auto lg:w-full lg:translate-x-0">
                   <Image
                     src={HERO.scenes[id].image}
-                    alt={HERO.scenes[id].imageAlt}
+                    alt={dict.hero.scenes[id].imageAlt}
                     fill
                     priority={id === 'pagi'}
                     sizes="(min-width: 1024px) 100vw, 150vw"
@@ -367,7 +369,7 @@ const HeroSection: FC = (): ReactNode => {
                 )}
               >
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
-                {HERO.badge}
+                {dict.hero.badge}
               </motion.span>
             </p>
 
@@ -376,7 +378,7 @@ const HeroSection: FC = (): ReactNode => {
               className="mt-4 font-heading text-[2.9rem] font-normal leading-[1.02] tracking-[-0.05em] sm:text-6xl lg:text-[5.25rem]"
             >
               <SplitReveal
-                text="Biaya terang."
+                text={dict.hero.titleTop}
                 trigger="mount"
                 delay={1.05}
                 className={cn(
@@ -386,7 +388,7 @@ const HeroSection: FC = (): ReactNode => {
               />
 
               <SplitReveal
-                text="Kosnya tenang."
+                text={dict.hero.titleBottom}
                 trigger="mount"
                 delay={1.3}
                 className={cn(
@@ -410,14 +412,14 @@ const HeroSection: FC = (): ReactNode => {
               {/* Pemilih suasana: mengganti foto, salinan, langit, dan warna teks. */}
               <div
                 role="group"
-                aria-label="Suasana kamar"
+                aria-label={dict.hero.sceneGroup}
                 className={cn(
                   'grid w-full max-w-md grid-cols-2 gap-1 rounded-2xl p-1.5 ring-1 backdrop-blur-xl transition-colors duration-700',
                   malam ? 'bg-forest-foreground/10 ring-white/20' : 'bg-white/35 ring-white/60',
                 )}
               >
                 {SCENE_IDS.map((id) => {
-                  const item = HERO.scenes[id]
+                  const item = dict.hero.scenes[id]
                   const isActive = id === scene
                   const Icon = id === 'pagi' ? Sun : Moon
 
@@ -484,24 +486,24 @@ const HeroSection: FC = (): ReactNode => {
               >
                 <label className="flex flex-1 items-center gap-2 rounded-xl bg-white/85 px-3 py-2.5">
                   <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="sr-only">Kata kunci</span>
+                  <span className="sr-only">{dict.hero.keywordLabel}</span>
                   <input
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
-                    placeholder="Nama kos, kampus, atau wilayah..."
+                    placeholder={dict.hero.keywordPlaceholder}
                     className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                   />
                 </label>
 
                 <label className="flex items-center gap-2 rounded-xl bg-white/85 px-3 py-2.5 sm:w-44">
                   <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="sr-only">Kota</span>
+                  <span className="sr-only">{dict.hero.cityLabel}</span>
                   <select
                     value={city}
                     onChange={(event) => setCity(event.target.value)}
                     className="w-full bg-transparent text-sm text-foreground outline-none"
                   >
-                    <option value="">Semua kota</option>
+                    <option value="">{dict.hero.allCities}</option>
                     {HERO_CITIES.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -514,7 +516,7 @@ const HeroSection: FC = (): ReactNode => {
                   type="submit"
                   className="h-11 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  Cari Kos
+                  {dict.hero.searchButton}
                 </button>
               </form>
             </motion.div>
@@ -530,7 +532,7 @@ const HeroSection: FC = (): ReactNode => {
             style={{ opacity: overlayOpacity, filter: lineBlur, scale: lineScale }}
             className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center font-heading text-4xl font-light tracking-[-0.04em] text-white drop-shadow-[0_2px_24px_rgba(11,36,20,0.45)] sm:text-6xl lg:text-7xl"
           >
-            Semua biaya, sejak awal.
+            {dict.hero.closingLine}
           </motion.p>
         )}
       </div>

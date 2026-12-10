@@ -2,12 +2,15 @@ import type { FC, ReactNode } from 'react'
 
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { Locale } from '@/lib/i18n'
+import { landingDict } from '@/lib/i18n-landing'
 
 interface CostVisualProps {
   name: string
   rows: { label: string; amount: string; note: string; confirmed: boolean }[]
   monthlyTotal: string
   upfrontTotal: string
+  locale: Locale
   className?: string
 }
 
@@ -23,18 +26,21 @@ const CostVisual: FC<CostVisualProps> = ({
   rows,
   monthlyTotal,
   upfrontTotal,
+  locale,
   className,
 }): ReactNode => {
+  const dict = landingDict[locale].costVisual
+
   return (
     <div className={cn('w-full rounded-2xl bg-card p-5 ring-1 ring-black/5 sm:p-6', className)}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Simulasi Biaya</p>
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{dict.eyebrow}</p>
           <h3 className="mt-1.5 font-heading text-lg font-medium tracking-tight text-foreground">{name}</h3>
         </div>
 
         <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[11px] font-medium text-accent-foreground ring-1 ring-black/5">
-          Biaya sebagian
+          {dict.partialBadge}
         </span>
       </div>
 
@@ -61,12 +67,12 @@ const CostVisual: FC<CostVisualProps> = ({
 
       <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-background p-4">
         <div>
-          <dt className="text-xs text-muted-foreground">Per bulan</dt>
+          <dt className="text-xs text-muted-foreground">{dict.perMonth}</dt>
           <dd className="mt-1 font-heading text-lg font-medium tabular-nums text-foreground">{monthlyTotal}</dd>
         </div>
 
         <div>
-          <dt className="text-xs text-muted-foreground">Biaya masuk</dt>
+          <dt className="text-xs text-muted-foreground">{dict.upfront}</dt>
           <dd className="mt-1 font-heading text-lg font-medium tabular-nums text-foreground">{upfrontTotal}</dd>
         </div>
       </dl>
