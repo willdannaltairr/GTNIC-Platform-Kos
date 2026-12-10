@@ -34,8 +34,9 @@ const SessionContext = createContext<SessionValue | null>(null)
 /**
  * Selang perpanjangan sesi otomatis.
  *
- * Access token berumur 15 menit. Sepuluh menit memberi jarak aman sebelum
- * kedaluwarsa, sehingga tab yang dibiarkan terbuka tetap punya sesi hidup -
+ * Cookie access berumur satu jam, mengikuti token yang dibawanya.
+ * Sepuluh menit memberi jarak aman sebelum kedaluwarsa, sehingga tab yang
+ * dibiarkan terbuka tetap punya sesi hidup -
  * pengunjung tidak sedang menatap layar saat tokennya mati, dan permintaan
  * berikutnya tidak perlu gagal dulu.
  */

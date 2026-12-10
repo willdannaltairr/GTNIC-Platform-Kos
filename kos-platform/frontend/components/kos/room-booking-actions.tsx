@@ -8,6 +8,7 @@ import { useSession } from '@/components/session/session-provider'
 import { createBooking } from '@/lib/bookings'
 import { createVisit } from '@/lib/visits'
 import { formatRupiah } from '@/lib/format'
+import { awalHariLokalISO, besokLokal, jamLokalISO } from '@/lib/tanggal'
 import { useLanguage } from '@/components/language/language-provider'
 import { dictionaries, fill } from '@/lib/i18n'
 import { publicDict } from '@/lib/i18n-public'
@@ -53,7 +54,7 @@ export function RoomBookingActions({
 
   // Tanggal paling cepat besok: pengajuan untuk hari yang sudah lewat tidak
   // bisa ditindaklanjuti siapa pun.
-  const besok = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+  const besok = besokLokal()
 
   const kirim = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -72,7 +73,7 @@ export function RoomBookingActions({
         await createBooking({
           propertyId,
           roomId,
-          startDate: new Date(`${tanggal}T00:00:00`).toISOString(),
+          startDate: awalHariLokalISO(tanggal),
           durasiBulan: durasi,
         })
 
@@ -87,7 +88,7 @@ export function RoomBookingActions({
       await createVisit({
         propertyId,
         roomId,
-        scheduledAt: new Date(`${tanggal}T10:00:00`).toISOString(),
+        scheduledAt: jamLokalISO(tanggal, 10),
       })
 
       setPesan({ nada: 'sukses', teks: booking.sentSurveySuccess })

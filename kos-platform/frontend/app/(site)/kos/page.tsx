@@ -201,7 +201,12 @@ export default async function KosPage({ searchParams }: { searchParams: Promise<
         />
 
         <div className="mt-8">
-          <KosFilters initial={initial} />
+          {/* key dari nilai awal: isian formulirnya tak terkendali
+              (defaultValue), yang hanya dibaca saat dipasang. Tanpa key,
+              navigasi Back/Forward ke URL filter lain memakai ulang
+              komponen yang sama dan isiannya tetap menampilkan nilai
+              sebelumnya, tidak sesuai alamat halaman. */}
+          <KosFilters key={JSON.stringify(initial)} initial={initial} />
         </div>
 
         {/* Simpan pencarian diletakkan tepat di bawah penyaringnya: yang

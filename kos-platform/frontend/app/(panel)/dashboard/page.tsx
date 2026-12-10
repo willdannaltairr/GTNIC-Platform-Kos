@@ -276,7 +276,7 @@ function TampilanPemilik({
         />
         <StatKartu
           label={t.owner.incomeThisMonth}
-          value={formatRupiahRingkas(r.pendapatanBulanIni)}
+          value={formatRupiahRingkas(r.pendapatanBulanIni, locale)}
           hint={t.owner.incomeHint}
           icon={HandCoins}
         />
@@ -298,7 +298,7 @@ function TampilanPemilik({
               titik={titikGrafik}
               labelUtama={t.owner.income}
               labelPembanding={t.owner.expense}
-              format={formatRupiahRingkas}
+              format={(nilai) => formatRupiahRingkas(nilai, locale)}
               locale={locale}
             />
           </div>

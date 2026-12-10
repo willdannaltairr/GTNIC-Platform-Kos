@@ -23,7 +23,8 @@ export interface SessionUser {
 /**
  * Sesi yang sedang berlaku, atau `null` bila belum masuk.
  *
- * Endpoint ini menuntut access token yang masih hidup (15 menit), jadi
+ * Endpoint ini menuntut access token yang masih hidup (cookie access
+ * berumur satu jam), jadi
  * jawabannya `null` juga ketika tokennya sekadar kedaluwarsa, bukan hanya
  * ketika pengunjung memang belum pernah masuk. Pemanggil yang butuh tahu
  * bedanya memakai `refreshSession()` sebagai langkah kedua.
@@ -48,7 +49,7 @@ export async function fetchSession(): Promise<SessionUser | null> {
  * Perpanjang sesi memakai cookie refresh, tanpa meminta kata sandi lagi.
  *
  * Inilah yang membuat pengunjung tidak perlu berulang kali masuk: cookie
- * access-nya berumur 15 menit dan hampir selalu sudah habis saat mereka
+ * access-nya berumur satu jam dan hampir selalu sudah habis saat mereka
  * membuka situs lagi besok, sedangkan cookie refresh masih berlaku 30 hari.
  */
 export async function refreshSession(): Promise<SessionUser | null> {

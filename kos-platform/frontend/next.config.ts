@@ -12,6 +12,20 @@ import { ALAMAT_FUNGSI } from './lib/api-alamat'
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  images: {
+    // Foto properti dan kamar berasal dari bucket publik Supabase Storage.
+    // Tanpa izin ini <Image> menolak hostname-nya, sehingga foto unggahan
+    // pemilik asli tidak akan pernah tampil — data demo kebetulan memakai
+    // berkas lokal sehingga masalahnya tidak terlihat saat pengembangan.
+    // Polanya dibatasi ke jalur storage saja, bukan seluruh subdomain.
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**.supabase.co',
+        pathname: '/storage/**',
+      },
+    ],
+  },
   turbopack: {
     // Root dikunci ke folder monorepo kos-platform, satu tingkat di atas
     // frontend, karena node_modules di-hoist ke sana oleh npm workspaces dan

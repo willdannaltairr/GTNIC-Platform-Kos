@@ -760,13 +760,19 @@ const en: Dictionary = {
 
 export const dictionaries: Record<Locale, Dictionary> = { id, en }
 
-/** Isi templat `{kunci}` pada teks kamus, mis. "{shown} dari {total}". */
+/**
+ * Isi templat `{kunci}` pada teks kamus, mis. "{shown} dari {total}".
+ *
+ * Penggantinya fungsi, bukan string: pada `replaceAll` string, pola `$&`
+ * dan `$$` pada nilai diperlakukan sebagai pola khusus pengganti, sehingga
+ * nilai berisi `$` (mis. nama pemilik) akan mengkorupsi hasilnya.
+ */
 export const fill = (
   template: string,
   values: Record<string, string | number>,
 ): string =>
   Object.entries(values).reduce(
-    (teks, [kunci, nilai]) => teks.replaceAll(`{${kunci}}`, String(nilai)),
+    (teks, [kunci, nilai]) => teks.replaceAll(`{${kunci}}`, () => String(nilai)),
     template,
   )
 

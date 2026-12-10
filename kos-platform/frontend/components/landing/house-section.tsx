@@ -5,7 +5,7 @@ import type { FC, ReactNode } from 'react'
 import { useRef } from 'react'
 import { motion, useScroll, useTransform } from 'motion/react'
 import SectionHeading from '@/components/landing/section-heading'
-import HouseViewer from '@/components/landing/house-viewer/house-viewer'
+import { HouseViewerLazy } from '@/components/landing/house-viewer/house-viewer-lazy'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { useLanguage } from '@/components/language/language-provider'
 import { landingDict } from '@/lib/i18n-landing'
@@ -53,7 +53,7 @@ const HouseSection: FC = (): ReactNode => {
             style={still ? undefined : { scale: panelScale, y: panelY }}
             className="relative mx-auto max-w-5xl"
           >
-            <HouseViewer />
+            <HouseViewerLazy />
           </motion.div>
 
           <p className="mx-auto mt-8 max-w-xl text-balance text-center text-xs leading-relaxed text-muted-foreground">

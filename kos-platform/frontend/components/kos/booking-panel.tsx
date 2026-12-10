@@ -10,6 +10,7 @@ import { createVisit } from '@/lib/visits'
 import { useLanguage } from '@/components/language/language-provider'
 import { fill } from '@/lib/i18n'
 import { formatRupiah } from '@/lib/format'
+import { awalHariLokalISO, besokLokal, jamLokalISO } from '@/lib/tanggal'
 import { cn } from '@/lib/utils'
 
 interface KamarTersedia {
@@ -53,7 +54,7 @@ export function BookingPanel({
   // Tanggal masuk paling cepat besok: pengajuan untuk hari yang sudah lewat
   // tidak bisa ditindaklanjuti siapa pun, dan mengirimkannya hanya menghabiskan
   // satu putaran sebelum ditolak.
-  const besok = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+  const besok = besokLokal()
 
   const kirim = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -67,7 +68,7 @@ export function BookingPanel({
         await createBooking({
           propertyId,
           roomId,
-          startDate: new Date(`${tanggal}T00:00:00`).toISOString(),
+          startDate: awalHariLokalISO(tanggal),
           durasiBulan: durasi,
           catatan: catatan.trim() || undefined,
         })
@@ -84,7 +85,7 @@ export function BookingPanel({
       await createVisit({
         propertyId,
         roomId: roomId || undefined,
-        scheduledAt: new Date(`${tanggal}T10:00:00`).toISOString(),
+        scheduledAt: jamLokalISO(tanggal, 10),
         catatan: catatan.trim() || undefined,
       })
 

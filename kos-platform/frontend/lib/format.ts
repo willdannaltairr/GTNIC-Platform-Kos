@@ -37,9 +37,12 @@ export const formatRupiah = (
  * Singkatan menyembunyikan besarnya biaya: selisih antara Rp1.850.000 dan
  * "Rp1,85 jt" tidak terlihat, padahal justru selisih itu yang dibaca orang.
  */
-export const formatRupiahRingkas = (value: number | null | undefined): string => {
+export const formatRupiahRingkas = (
+  value: number | null | undefined,
+  locale: Locale = 'id',
+): string => {
   if (value === null || value === undefined) return '-'
-  return formatRupiah(value)
+  return formatRupiah(value, locale)
 }
 
 export const formatNumber = (value: number, locale: Locale = 'id'): string =>
