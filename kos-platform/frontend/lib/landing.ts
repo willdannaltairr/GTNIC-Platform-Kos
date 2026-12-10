@@ -36,11 +36,11 @@ export const LANDING_NAV: LandingNavLink[] = [
 /**
  * Ajakan utama landing.
  *
- * Mengarah ke halaman masuk lebih dulu, bukan langsung ke /kos: halaman situs
- * hanya bisa dibuka dengan akun, jadi setiap tautan yang meninggalkan landing
- * lewat pintu masuk.
+ * Mengarah langsung ke /kos: pencarian publik terbuka tanpa akun, dan
+ * memaksa masuk lebih dulu hanya menambah satu langkah sebelum pengunjung
+ * melihat kos pertamanya.
  */
-export const LANDING_CTA = { label: 'Cari Kos', href: '/masuk' }
+export const LANDING_CTA = { label: 'Cari Kos', href: '/kos' }
 
 export interface LandingFooterColumn {
   title: string
@@ -117,17 +117,17 @@ export interface AreaLink {
  * sebelah nama kota akan terbaca sebagai klaim fasilitas yang tidak pernah
  * kita maksud.
  *
- * Semuanya menuju /masuk: hasil pencarian per kota hanya bisa dibuka dengan
- * akun. Kolom `href` tetap ada supaya alamat per kota bisa dipasang kembali di
- * sini begitu gerbang masuknya dicabut.
+ * Semuanya menuju pencarian kos di kota itu: halaman pencariannya terbuka
+ * tanpa akun, jadi marquee ini langsung berguna, bukan sekadar hiasan yang
+ * berujung di formulir masuk.
  */
 export const AREA_LINKS: AreaLink[] = [
-  { name: 'Jakarta Selatan', href: '/masuk', icon: MapPin },
-  { name: 'Bandung', href: '/masuk', icon: MapPin },
-  { name: 'Sleman', href: '/masuk', icon: MapPin },
-  { name: 'Surabaya', href: '/masuk', icon: MapPin },
-  { name: 'Malang', href: '/masuk', icon: MapPin },
-  { name: 'Depok', href: '/masuk', icon: MapPin },
+  { name: 'Jakarta Selatan', href: '/kos?city=Jakarta%20Selatan', icon: MapPin },
+  { name: 'Bandung', href: '/kos?city=Bandung', icon: MapPin },
+  { name: 'Sleman', href: '/kos?city=Sleman', icon: MapPin },
+  { name: 'Surabaya', href: '/kos?city=Surabaya', icon: MapPin },
+  { name: 'Malang', href: '/kos?city=Malang', icon: MapPin },
+  { name: 'Depok', href: '/kos?city=Depok', icon: MapPin },
 ]
 
 interface LocationDetail {

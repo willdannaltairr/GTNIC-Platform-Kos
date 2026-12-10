@@ -77,16 +77,16 @@ const id = {
       {
         title: 'Pencari Kos',
         links: [
-          { label: 'Cari Kos', href: '/masuk' },
-          { label: 'KosMatch', href: '/#kosmatch' },
-          { label: 'Simulasi Biaya', href: '/#truecost' },
+          { label: 'Cari Kos', href: '/kos' },
+          { label: 'KosMatch', href: '/kosmatch' },
+          { label: 'Simulasi Biaya', href: '/simulasi-biaya' },
           { label: 'Cara Kerja', href: '/#cara-kerja' },
         ],
       },
       {
         title: 'Pemilik Kos',
         links: [
-          { label: 'Daftar Sebagai Pemilik', href: '/masuk' },
+          { label: 'Daftar Sebagai Pemilik', href: '/daftar' },
           { label: 'Manfaat', href: '/#manfaat' },
           { label: 'Masuk Dashboard', href: '/masuk' },
         ],
@@ -441,16 +441,16 @@ const en: Dictionary = {
       {
         title: 'For Tenants',
         links: [
-          { label: 'Search Kos', href: '/masuk' },
-          { label: 'KosMatch', href: '/#kosmatch' },
-          { label: 'Cost Simulator', href: '/#truecost' },
+          { label: 'Search Kos', href: '/kos' },
+          { label: 'KosMatch', href: '/kosmatch' },
+          { label: 'Cost Simulator', href: '/simulasi-biaya' },
           { label: 'How It Works', href: '/#cara-kerja' },
         ],
       },
       {
         title: 'For Owners',
         links: [
-          { label: 'Register as an Owner', href: '/masuk' },
+          { label: 'Register as an Owner', href: '/daftar' },
           { label: 'Benefits', href: '/#manfaat' },
           { label: 'Open Dashboard', href: '/masuk' },
         ],

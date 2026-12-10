@@ -67,7 +67,7 @@ const BenefitsSection: FC = async (): Promise<ReactNode> => {
             </ul>
 
             <Link
-              href="/masuk"
+              href="/kos"
               className="mt-8 inline-flex h-11 items-center gap-2 self-start rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
             >
               {section.tenantCta}
@@ -116,7 +116,7 @@ const BenefitsSection: FC = async (): Promise<ReactNode> => {
             </ul>
 
             <Link
-              href="/masuk"
+              href="/daftar"
               className="mt-8 inline-flex h-11 items-center gap-2 self-start rounded-full bg-leaf px-5 text-sm font-semibold text-forest transition-colors hover:bg-leaf/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-forest"
             >
               {section.ownerCta}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Loader2, MessageSquare } from 'lucide-react'
 import { useLanguage } from '@/components/language/language-provider'
 import { useSession } from '@/components/session/session-provider'
@@ -27,6 +27,7 @@ export function HubungiPemilik({
   namaPemilik: string
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const { status } = useSession()
   const { dict } = useLanguage()
   const [terbuka, setTerbuka] = useState(false)
@@ -39,7 +40,7 @@ export function HubungiPemilik({
   if (tamu) {
     return (
       <Link
-        href="/masuk"
+        href={`/masuk?lanjut=${encodeURIComponent(pathname)}`}
         className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold transition-colors hover:bg-muted"
       >
         <MessageSquare className="size-4" aria-hidden="true" />

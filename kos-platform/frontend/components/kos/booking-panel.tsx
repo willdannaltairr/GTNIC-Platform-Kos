@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { CalendarDays, Loader2 } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
 import { createBooking } from '@/lib/bookings'
@@ -37,6 +37,7 @@ export function BookingPanel({
   rooms: KamarTersedia[]
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const { status } = useSession()
   const { locale, dict } = useLanguage()
   const [mode, setMode] = useState<'sewa' | 'survei'>('sewa')
@@ -110,7 +111,7 @@ export function BookingPanel({
           {dict.booking.signInPrompt}
         </p>
         <Link
-          href="/masuk"
+          href={`/masuk?lanjut=${encodeURIComponent(pathname)}`}
           className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
           {dict.booking.signInContinue}

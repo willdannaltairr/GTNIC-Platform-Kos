@@ -59,7 +59,8 @@ export function RoomBookingActions({
     event.preventDefault()
 
     if (status !== 'masuk') {
-      router.push('/masuk')
+      const tujuan = `${window.location.pathname}${window.location.search}`
+      router.push(`/masuk?lanjut=${encodeURIComponent(tujuan)}`)
       return
     }
 

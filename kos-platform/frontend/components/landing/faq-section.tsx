@@ -28,7 +28,7 @@ const FaqSection: FC = async (): Promise<ReactNode> => {
           />
 
           <Link
-            href="/masuk"
+            href="/kos"
             className="mt-8 inline-flex items-center gap-2 rounded-full text-sm font-medium text-primary transition-colors hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
           >
             {dict.faqSection.cta} <ArrowRight className="size-4" aria-hidden="true" />

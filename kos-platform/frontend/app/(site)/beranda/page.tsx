@@ -6,6 +6,7 @@ import { RuteSection } from '@/components/beranda/rute-section'
 import { TypeSection } from '@/components/beranda/type-section'
 import { PopularAreasSection } from '@/components/beranda/popular-areas-section'
 import { CampusSection } from '@/components/beranda/campus-section'
+import { PenjagaSesi } from '@/components/session/penjaga-sesi'
 import { fetchCampuses, fetchRegions } from '@/lib/api'
 import { JudulHalaman, Seksi } from '@/components/site/kerangka'
 import { getLocale } from '@/lib/i18n-server'
@@ -55,7 +56,11 @@ export default async function BerandaPage() {
   const [campuses, regions] = await Promise.all([fetchCampuses({ limit: 12 }), fetchRegions(12)])
 
   return (
-    <>
+    // Beranda aplikasi adalah halaman pertama *setelah masuk* — berbeda dari
+    // halaman publik lain di grup ini yang terbuka untuk tamu. Gerbangnya
+    // dipasang di sini, bukan di layout grup, supaya /kos tetap bisa dibuka
+    // tanpa akun.
+    <PenjagaSesi>
       <Seksi garis={false}>
         <JudulHalaman
           eyebrow={t.eyebrow}
@@ -95,6 +100,6 @@ export default async function BerandaPage() {
       <PopularAreasSection regions={regions ?? []} locale={locale} />
 
       <CampusSection campuses={campuses ?? []} locale={locale} />
-    </>
+    </PenjagaSesi>
   )
 }

@@ -102,9 +102,9 @@ const houseVariants = (delay: number): Variants => ({
  * dan suasana langit sekaligus: pagi memakai cahaya matahari di sudut kanan
  * atas, malam memakai langit berbintang dengan bulan.
  *
- * Formulir pencarian di bagian bawah mengarah ke halaman masuk, bukan langsung
- * ke /kos: hasil pencarian hanya bisa dibuka dengan akun, jadi menembak /kos
- * dari sini hanya akan memantulkan pengunjung kembali ke pintu masuk.
+ * Formulir pencarian di bagian bawah mengarah langsung ke /kos membawa kata
+ * kunci dan kota yang dipilih: pencarian publik terbuka tanpa akun, dan
+ * filter yang ditulis ke URL membuat hasil dari formulir ini bisa dibagikan.
  */
 const HeroSection: FC = (): ReactNode => {
   const router = useRouter()
@@ -150,10 +150,11 @@ const HeroSection: FC = (): ReactNode => {
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
 
-    // Kata kunci dan kota belum ikut dibawa ke halaman masuk: yang dibutuhkan
-    // di sana hanya akun, dan setelah masuk pengunjung memulai pencariannya di
-    // /kos dengan filter yang tersedia di halaman itu.
-    router.push('/masuk')
+    const params = new URLSearchParams()
+    if (keyword.trim()) params.set('q', keyword.trim())
+    if (city) params.set('city', city)
+    const query = params.toString()
+    router.push(query ? `/kos?${query}` : '/kos')
   }
 
   const chooseScene = (id: HeroSceneId): void => {

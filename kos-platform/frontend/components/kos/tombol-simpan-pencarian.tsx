@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BellRing, BookmarkPlus, Check, Loader2 } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
@@ -41,6 +41,17 @@ export function TombolSimpanPencarian({
   const [nama, setNama] = useState('')
   const [sibuk, setSibuk] = useState(false)
   const [pesan, setPesan] = useState<{ nada: 'sukses' | 'bahaya'; teks: string } | null>(null)
+  const [tujuanMasuk, setTujuanMasuk] = useState('/masuk')
+
+  // Tautan masuk tamu membawa alamat halaman pencarian yang sedang berlaku
+  // (termasuk filternya), supaya sesudah masuk pengunjung kembali ke hasil
+  // yang sama, bukan ke beranda kosong. Dibaca dari window setelah mount:
+  // memakai useSearchParams di sini akan menyeret halaman /kos menjadi
+  // dirender saat permintaan.
+  useEffect(() => {
+    const tujuan = `${window.location.pathname}${window.location.search}`
+    setTujuanMasuk(`/masuk?lanjut=${encodeURIComponent(tujuan)}`)
+  }, [])
 
   const simpan = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -81,7 +92,7 @@ export function TombolSimpanPencarian({
   if (!user) {
     return (
       <Link
-        href="/masuk"
+        href={tujuanMasuk}
         className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"
       >
         <BellRing className="size-4" aria-hidden="true" />

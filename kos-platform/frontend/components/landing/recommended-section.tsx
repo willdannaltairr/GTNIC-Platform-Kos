@@ -12,9 +12,9 @@ import { getLocale } from '@/lib/i18n-server'
  * tidak dapat dihubungi, bagian ini menjelaskan keadaannya, tidak mengarang
  * daftar kos contoh, karena kartu properti di sini akan diklik orang.
  *
- * Kartu di bagian ini memakai mode `gated`: foto dan namanya tetap tampil
- * sebagai gambaran isi platform, tetapi kliknya berhenti di halaman masuk
- * sampai pengunjung punya akun.
+ * Kartu di bagian ini dapat diklik langsung ke detail kosnya: halaman
+ * publik terbuka tanpa akun. Aksi berakun di dalam detail yang meminta
+ * masuk, bukan pintunya.
  */
 export async function RecommendedSection() {
   const locale = await getLocale()
@@ -44,7 +44,7 @@ export async function RecommendedSection() {
           </div>
 
           <Link
-            href="/masuk"
+            href="/kos"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full text-sm font-medium text-primary transition-colors hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
           >
             {dict.recommended.viewAll}
@@ -56,7 +56,7 @@ export async function RecommendedSection() {
           <>
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {result.items.map((property) => (
-                <PropertyCard key={property.id} property={property} gated locale={locale} />
+                <PropertyCard key={property.id} property={property} locale={locale} />
               ))}
             </div>
 

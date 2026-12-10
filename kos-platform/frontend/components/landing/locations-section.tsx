@@ -33,7 +33,7 @@ const LocationsSection: FC = async (): Promise<ReactNode> => {
           />
 
           <Link
-            href="/masuk"
+            href="/kos"
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full text-sm font-medium text-primary transition-colors hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 md:self-auto"
           >
             {dict.locationsSection.cta}
@@ -52,7 +52,7 @@ const LocationsSection: FC = async (): Promise<ReactNode> => {
                 className={cn('min-w-0', location.wide ? 'md:col-span-7' : 'md:col-span-5')}
               >
                 <Link
-                  href="/masuk"
+                  href={location.href}
                   style={{ backgroundColor: location.color }}
                   className={cn(
                     'group relative isolate flex h-[390px] flex-col overflow-hidden rounded-[2rem] transition-all duration-500 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 sm:h-[430px] lg:h-[460px]',
