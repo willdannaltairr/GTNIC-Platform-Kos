@@ -8,14 +8,14 @@ import { EmptyRow, StatusBadge } from '@/components/dashboard/kit'
 import { fetchProperty, type PropertyDetail } from '@/lib/api'
 import { MAKS_BANDINGKAN, useBandingkan } from '@/lib/bandingkan'
 import {
-  BATHROOM_LABEL,
   COST_CONFIDENCE_CLASS,
-  COST_CONFIDENCE_LABEL,
-  PROPERTY_TYPE_LABEL,
   formatLastConfirmed,
   formatNumber,
   formatRupiah,
 } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { costConfidenceLabel, dictionaries, fill, propertyTypeLabel } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 /**
@@ -41,6 +41,9 @@ interface Kolom {
 }
 
 export default function BandingkanPage() {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].bandingkan
+  const bathrooms = dictionaries[locale].filters.bathrooms
   const { daftar, siap, hapus, bersihkan } = useBandingkan()
   const [kolom, setKolom] = useState<Kolom[]>([])
   const [memuat, setMemuat] = useState(false)
@@ -109,11 +112,11 @@ export default function BandingkanPage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">Bandingkan kos</h1>
+          <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">{t.title}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {daftar.length > 0
-              ? `${daftar.length} dari maksimal ${MAKS_BANDINGKAN} kos. Angka yang ditampilkan berasal dari data pemiliknya.`
-              : 'Tandai kos dengan ikon timbangan di kartu atau halaman detailnya, lalu bandingkan di sini.'}
+              ? fill(t.subtitleCount, { count: daftar.length, max: MAKS_BANDINGKAN })
+              : t.subtitleEmpty}
           </p>
         </div>
 
@@ -124,7 +127,7 @@ export default function BandingkanPage() {
             className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
           >
             <X className="size-4" aria-hidden="true" />
-            Kosongkan
+            {t.clear}
           </button>
         )}
       </header>
@@ -132,8 +135,7 @@ export default function BandingkanPage() {
       {daftar.length === 0 ? (
         <div className="mt-6">
           <EmptyRow>
-            Belum ada kos yang ditandai untuk dibandingkan. Buka halaman Cari Kos, lalu tekan ikon
-            timbangan pada kartu kos yang ingin Anda bandingkan.
+            {t.emptyText}
           </EmptyRow>
           <div className="mt-4 text-center">
             <Link
@@ -141,21 +143,20 @@ export default function BandingkanPage() {
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
             >
               <Scale className="size-4" aria-hidden="true" />
-              Cari kos
+              {t.searchButton}
             </Link>
           </div>
         </div>
       ) : memuat && kolom.length === 0 ? (
         <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Memuat data kos yang dibandingkan...
+          {t.loadingText}
         </div>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">
-              Perbandingan {daftar.length} kos berdasarkan harga, biaya, fasilitas, dan
-              ketersediaan.
+              {fill(t.caption, { count: daftar.length })}
             </caption>
 
             <thead>
@@ -164,7 +165,7 @@ export default function BandingkanPage() {
                   scope="col"
                   className="w-44 border-b border-border p-4 text-left align-top text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
                 >
-                  Kos
+                  {t.kosColumn}
                 </th>
 
                 {kolom.map((item) => (
@@ -177,10 +178,9 @@ export default function BandingkanPage() {
                       <div className="h-40 animate-pulse rounded-xl bg-muted" />
                     ) : item.properti === null ? (
                       <div>
-                        <p className="text-sm font-semibold">Kos tidak tersedia lagi</p>
+                        <p className="text-sm font-semibold">{t.unavailableTitle}</p>
                         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          Kos ini sudah tidak bisa dibuka. Kemungkinan pemiliknya menariknya dari
-                          peredaran.
+                          {t.unavailableText}
                         </p>
                         <button
                           type="button"
@@ -188,7 +188,7 @@ export default function BandingkanPage() {
                           className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                         >
                           <X className="size-3.5" aria-hidden="true" />
-                          Lepas
+                          {t.remove}
                         </button>
                       </div>
                     ) : (
@@ -204,7 +204,7 @@ export default function BandingkanPage() {
                             />
                           ) : (
                             <span className="grid h-full place-items-center text-xs text-muted-foreground">
-                              Foto belum tersedia
+                              {t.photoUnavailable}
                             </span>
                           )}
                         </div>
@@ -226,7 +226,7 @@ export default function BandingkanPage() {
                           className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-muted"
                         >
                           <X className="size-3.5" aria-hidden="true" />
-                          Lepas
+                          {t.remove}
                         </button>
                       </div>
                     )}
@@ -237,8 +237,8 @@ export default function BandingkanPage() {
 
             <tbody>
               <Baris
-                label="Sewa terendah"
-                keterangan="Harga kamar termurah yang terdaftar"
+                label={t.lowestRentLabel}
+                keterangan={t.lowestRentDesc}
                 kolom={kolom}
                 sel={(properti) => {
                   const terendah =
@@ -247,69 +247,69 @@ export default function BandingkanPage() {
                       : null
 
                   return {
-                    isi: terendah === null ? 'Belum ada kamar' : `${formatRupiah(terendah)}/bulan`,
+                    isi: terendah === null ? t.noRooms : `${formatRupiah(terendah, locale)}${t.perMonth}`,
                     tegak: true,
-                    tanda: terendah !== null && terendah === hargaTerendah ? 'Termurah' : undefined,
+                    tanda: terendah !== null && terendah === hargaTerendah ? t.cheapestBadge : undefined,
                   }
                 }}
               />
 
               <Baris
-                label="Deposit"
-                keterangan="Dikembalikan sesuai kesepakatan, bukan biaya bulanan"
+                label={t.depositLabel}
+                keterangan={t.depositDesc}
                 kolom={kolom}
-                sel={(properti) => ({ isi: formatRupiah(properti.costSummary.depositAmount) })}
+                sel={(properti) => ({ isi: formatRupiah(properti.costSummary.depositAmount, locale) })}
               />
 
               <Baris
-                label="Perkiraan bulanan"
-                keterangan="Sewa ditambah biaya tetap dan estimasi biaya variabel"
+                label={t.monthlyEstimateLabel}
+                keterangan={t.monthlyEstimateDesc}
                 kolom={kolom}
                 sel={(properti) => ({
-                  isi: `± ${formatRupiah(properti.costSummary.monthlyTotalEstimated)}`,
+                  isi: `± ${formatRupiah(properti.costSummary.monthlyTotalEstimated, locale)}`,
                   tegak: true,
-                  catatan: COST_CONFIDENCE_LABEL[properti.costSummary.confidence],
+                  catatan: costConfidenceLabel(properti.costSummary.confidence, locale),
                   nada: COST_CONFIDENCE_CLASS[properti.costSummary.confidence],
                 })}
               />
 
               <Baris
-                label="Biaya awal masuk"
-                keterangan="Sewa bulan pertama, deposit, dan biaya lain di muka"
+                label={t.upfrontLabel}
+                keterangan={t.upfrontDesc}
                 kolom={kolom}
                 sel={(properti) => ({
-                  isi: `± ${formatRupiah(properti.costSummary.upfrontTotal)}`,
+                  isi: `± ${formatRupiah(properti.costSummary.upfrontTotal, locale)}`,
                   tegak: true,
                   tanda:
-                    properti.costSummary.upfrontTotal === biayaTerendah ? 'Terendah' : undefined,
+                    properti.costSummary.upfrontTotal === biayaTerendah ? t.lowestBadge : undefined,
                 })}
               />
 
               <Baris
-                label="Tipe kos"
+                label={t.typeLabel}
                 kolom={kolom}
                 sel={(properti) => ({
-                  isi: PROPERTY_TYPE_LABEL[properti.propertyType] ?? properti.propertyType,
+                  isi: propertyTypeLabel(properti.propertyType, locale),
                 })}
               />
 
               <Baris
-                label="Kamar mandi"
+                label={t.bathroomLabel}
                 kolom={kolom}
                 sel={(properti) => {
                   const jenis = Array.from(new Set(properti.rooms.map((room) => room.bathroomType)))
                   return {
                     isi:
                       jenis.length === 0
-                        ? 'Belum ada kamar'
-                        : jenis.map((nilai) => BATHROOM_LABEL[nilai] ?? nilai).join(', '),
+                        ? t.noRooms
+                        : jenis.map((nilai) => bathrooms[nilai] ?? nilai).join(', '),
                   }
                 }}
               />
 
               <Baris
-                label="Kamar"
-                keterangan="Tersedia dari seluruh kamar yang terdaftar"
+                label={t.roomsLabel}
+                keterangan={t.roomsDesc}
                 kolom={kolom}
                 sel={(properti) => {
                   const tersedia = properti.rooms.filter(
@@ -317,8 +317,11 @@ export default function BandingkanPage() {
                   ).length
 
                   return {
-                    isi: `${formatNumber(tersedia)} dari ${formatNumber(properti.totalRooms)} tersedia`,
-                    catatan: formatLastConfirmed(properti.availabilityConfirmedDaysAgo),
+                    isi: fill(t.roomsAvailable, {
+                      available: formatNumber(tersedia, locale),
+                      total: formatNumber(properti.totalRooms, locale),
+                    }),
+                    catatan: formatLastConfirmed(properti.availabilityConfirmedDaysAgo, locale),
                     nada: properti.isAvailabilityStale
                       ? 'bg-amber-50 text-amber-700 ring-amber-200'
                       : undefined,
@@ -327,33 +330,33 @@ export default function BandingkanPage() {
               />
 
               <Baris
-                label="Fasilitas"
+                label={t.facilitiesLabel}
                 kolom={kolom}
                 sel={(properti) => ({
                   isi:
                     properti.facilities.length === 0
-                      ? 'Belum dicantumkan'
+                      ? t.facilitiesEmpty
                       : properti.facilities.map((facility) => facility.name).join(', '),
                 })}
               />
 
               <Baris
-                label="Aturan wajib"
+                label={t.rulesLabel}
                 kolom={kolom}
                 sel={(properti) => {
                   const wajib = properti.rules.filter((rule) => rule.isMandatory)
                   return {
                     isi:
                       wajib.length === 0
-                        ? 'Tidak ada aturan wajib'
+                        ? t.noMandatoryRules
                         : wajib.map((rule) => rule.title).join(', '),
                   }
                 }}
               />
 
               <Baris
-                label="Verifikasi"
-                keterangan="Properti diperiksa admin sebelum tayang"
+                label={t.verificationLabel}
+                keterangan={t.verificationDesc}
                 kolom={kolom}
                 sel={(properti) => ({
                   lencana: properti.verificationStatus,
@@ -361,7 +364,7 @@ export default function BandingkanPage() {
               />
 
               <Baris
-                label="Alamat"
+                label={t.addressLabel}
                 kolom={kolom}
                 sel={(properti) => ({
                   isi: `${properti.address}, ${properti.district}, ${properti.city}`,
@@ -369,13 +372,13 @@ export default function BandingkanPage() {
               />
 
               <Baris
-                label="Pemilik"
+                label={t.ownerLabel}
                 kolom={kolom}
                 sel={(properti) => ({
                   isi: properti.owner.businessName ?? properti.owner.name,
                   catatan: properti.owner.verified
-                    ? 'Identitas terverifikasi'
-                    : 'Verifikasi identitas dalam proses',
+                    ? t.ownerVerified
+                    : t.ownerVerificationPending,
                 })}
               />
             </tbody>
@@ -389,12 +392,12 @@ export default function BandingkanPage() {
             href="/kos"
             className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
           >
-            Tambah kos lain
+            {t.addAnother}
           </Link>
 
           {daftar.length < MAKS_BANDINGKAN && (
             <p className="text-xs text-muted-foreground">
-              Masih bisa menambahkan {MAKS_BANDINGKAN - daftar.length} kos lagi.
+              {fill(t.canAddMore, { count: MAKS_BANDINGKAN - daftar.length })}
             </p>
           )}
         </div>
@@ -402,9 +405,7 @@ export default function BandingkanPage() {
 
       {siapkah.length > 1 && (
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          Angka berlabel &ldquo;perkiraan&rdquo; berasal dari komponen biaya yang dicatat pemilik,
-          dan yang belum dikonfirmasi ditandai apa adanya. Konfirmasi dulu ke pemilik sebelum
-          memutuskan.
+          {t.footnote}
         </p>
       )}
     </div>
@@ -437,6 +438,9 @@ function Baris({
     lencana?: string
   }
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].bandingkan
+
   return (
     <tr className="border-b border-border last:border-b-0">
       <th scope="row" className="p-4 text-left align-top">
@@ -453,7 +457,7 @@ function Baris({
           {item.memuat ? (
             <span className="block h-4 w-24 animate-pulse rounded bg-muted" />
           ) : item.properti === null ? (
-            <span className="text-xs text-muted-foreground">Tidak tersedia</span>
+            <span className="text-xs text-muted-foreground">{t.unavailableCell}</span>
           ) : (
             (() => {
               const hasil = sel(item.properti)

@@ -1,6 +1,8 @@
 'use client'
 
 import { SiteShell } from '@/components/site-shell'
+import { useLanguage } from '@/components/language/language-provider'
+import { publicDict } from '@/lib/i18n-public'
 
 /**
  * Halaman 500.
@@ -15,16 +17,19 @@ export default function Error({
   error: Error
   reset: () => void
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].errors
+
   return (
     <SiteShell>
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 px-4 text-center">
-        <h2 className="text-lg font-medium">Terjadi kesalahan</h2>
+        <h2 className="text-lg font-medium">{t.title}</h2>
         <p className="text-sm text-muted-foreground">{error.message}</p>
         <button
           onClick={reset}
           className="rounded-md border px-4 py-2 text-sm"
         >
-          Coba lagi
+          {t.retry}
         </button>
       </div>
     </SiteShell>

@@ -8,11 +8,16 @@ import { PopularAreasSection } from '@/components/beranda/popular-areas-section'
 import { CampusSection } from '@/components/beranda/campus-section'
 import { fetchCampuses, fetchRegions } from '@/lib/api'
 import { JudulHalaman, Seksi } from '@/components/site/kerangka'
+import { getLocale } from '@/lib/i18n-server'
+import { publicDict } from '@/lib/i18n-public'
 
-export const metadata: Metadata = {
-  title: 'Beranda',
-  description:
-    'Rekomendasi kos berdasarkan lokasi Anda, pencarian dari lokasi ke lokasi, area terpopuler, dan kos di sekitar kampus di Indonesia.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = publicDict[await getLocale()].beranda
+
+  return {
+    title: t.metaTitle,
+    description: t.metaDescription,
+  }
 }
 
 /** Kerangka tiga kartu selama daftar rekomendasi diambil dari API. */
@@ -41,6 +46,9 @@ function KartuSkeleton() {
  * sederet pita dan bukan sebagai blok-blok di dalam satu wadah panjang.
  */
 export default async function BerandaPage() {
+  const locale = await getLocale()
+  const t = publicDict[locale].beranda
+
   // Diambil di sini, bukan di masing-masing bagian, karena dua bagian memakai
   // daftar yang sama: filter rute butuh keduanya sebagai pilihan titik, dan
   // bagian kampus menampilkannya. Satu pengambilan, dua pemakaian.
@@ -50,9 +58,9 @@ export default async function BerandaPage() {
     <>
       <Seksi garis={false}>
         <JudulHalaman
-          eyebrow="Rekomendasi kos"
-          title="Mau cari kos di mana?"
-          description="Mulai dari yang paling dekat dengan Anda, atau tentukan sendiri titik asal dan tujuannya. Setiap bagian di bawah menjawab satu cara menemukannya."
+          eyebrow={t.eyebrow}
+          title={t.title}
+          description={t.description}
         />
 
         <div className="mt-8">
@@ -67,24 +75,26 @@ export default async function BerandaPage() {
       <Suspense fallback={<Seksi><KartuSkeleton /></Seksi>}>
         <TypeSection
           type="KOS_PUTRA"
-          title="Kos putra"
-          description="Kos khusus penghuni laki-laki, dari pemilik yang propertinya sudah diverifikasi admin."
+          title={t.putraTitle}
+          description={t.putraDescription}
           href="/kos?type=KOS_PUTRA"
+          locale={locale}
         />
       </Suspense>
 
       <Suspense fallback={<Seksi><KartuSkeleton /></Seksi>}>
         <TypeSection
           type="KOS_PUTRI"
-          title="Kos putri"
-          description="Kos khusus penghuni perempuan, dengan status ketersediaan kamar yang diperbarui pemilik."
+          title={t.putriTitle}
+          description={t.putriDescription}
           href="/kos?type=KOS_PUTRI"
+          locale={locale}
         />
       </Suspense>
 
-      <PopularAreasSection regions={regions ?? []} />
+      <PopularAreasSection regions={regions ?? []} locale={locale} />
 
-      <CampusSection campuses={campuses ?? []} />
+      <CampusSection campuses={campuses ?? []} locale={locale} />
     </>
   )
 }

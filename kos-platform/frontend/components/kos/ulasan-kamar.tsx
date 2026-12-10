@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowUpRight, MessageSquareQuote, Star } from 'lucide-react'
 import { formatTanggal } from '@/lib/format'
+import { dictionaries, fill, type Locale } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import type { DaftarUlasan } from '@/lib/reviews'
 import { cn } from '@/lib/utils'
 
@@ -51,11 +53,15 @@ export function UlasanKamar({
   slug,
   propertyName,
   ulasan,
+  locale = 'id',
 }: {
   slug: string
   propertyName: string
   ulasan: DaftarUlasan | null
+  locale?: Locale
 }) {
+  const t = publicDict[locale].ulasanKamar
+  const detail = dictionaries[locale].kosDetail
   const ringkasan = ulasan?.meta.ringkasan
   const jumlah = ringkasan?.jumlahTayang ?? 0
   const daftar = ulasan?.items ?? []
@@ -63,10 +69,10 @@ export function UlasanKamar({
 
   const aspek = (
     [
-      ['Kebersihan', ringkasan?.kebersihan],
-      ['Lokasi', ringkasan?.lokasi],
-      ['Fasilitas', ringkasan?.fasilitas],
-      ['Layanan pemilik', ringkasan?.layananPemilik],
+      [detail.aspectCleanliness, ringkasan?.kebersihan],
+      [detail.aspectLocation, ringkasan?.lokasi],
+      [detail.aspectFacilities, ringkasan?.fasilitas],
+      [detail.aspectOwnerService, ringkasan?.layananPemilik],
     ] as const
   ).flatMap(([label, nilai]) => (nilai == null ? [] : [{ label, nilai }]))
 
@@ -83,20 +89,20 @@ export function UlasanKamar({
 
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-              Komentar &amp; ulasan
+              {t.eyebrow}
             </p>
             <h2
               id="ulasan-kamar"
               className="mt-0.5 font-heading text-lg font-semibold leading-tight tracking-tight"
             >
-              Apa kata penghuni
+              {t.title}
             </h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{propertyName}</p>
           </div>
 
           {jumlah > 0 && (
             <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-primary ring-1 ring-primary/15">
-              {jumlah} ulasan
+              {fill(t.reviewsCount, { count: jumlah })}
             </span>
           )}
         </div>
@@ -104,18 +110,18 @@ export function UlasanKamar({
         {rataRata != null && jumlah > 0 ? (
           <div className="mt-4 flex items-end gap-3">
             <span className="font-heading text-4xl font-semibold leading-none tracking-tight text-forest">
-              {rataRata.toFixed(1).replace('.', ',')}
+              {rataRata.toFixed(1).replace('.', locale === 'en' ? '.' : ',')}
             </span>
             <div className="pb-0.5">
               <BintangHijau nilai={rataRata} ukuran="md" />
-              <p className="mt-1 text-[11px] text-muted-foreground">dari {jumlah} ulasan tamu</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{fill(t.fromGuestReviews, { count: jumlah })}</p>
             </div>
           </div>
         ) : (
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             {ulasan === null
-              ? 'Ulasan belum bisa dimuat saat ini.'
-              : 'Belum ada ulasan yang tayang untuk kos ini.'}
+              ? detail.reviewsLoadError
+              : t.emptyShort}
           </p>
         )}
 
@@ -142,12 +148,11 @@ export function UlasanKamar({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
         {ulasan === null ? (
           <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            Ulasan belum bisa dimuat saat ini.
+            {detail.reviewsLoadError}
           </p>
         ) : daftar.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm leading-relaxed text-muted-foreground">
-            Belum ada ulasan untuk kos ini. Ulasan ditulis penghuni yang pernah menempati kamarnya
-            dan tayang setelah ditinjau admin.
+            {detail.reviewsEmpty}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -164,7 +169,7 @@ export function UlasanKamar({
                           {item.tenantName}
                         </p>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {formatTanggal(item.createdAt)}
+                          {formatTanggal(item.createdAt, locale)}
                         </p>
                       </div>
                     </div>
@@ -190,13 +195,13 @@ export function UlasanKamar({
       <div className="border-t border-border bg-muted/30 px-5 py-3">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Ulasan untuk kos ini, bukan per kamar.
+            {t.footerNote}
           </p>
           <Link
             href={`/kos/${slug}#ulasan`}
             className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary transition-colors hover:text-primary-strong"
           >
-            Semua ulasan
+            {t.allReviews}
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>

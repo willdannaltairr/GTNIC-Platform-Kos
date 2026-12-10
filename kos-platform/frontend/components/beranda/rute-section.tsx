@@ -5,6 +5,9 @@ import { ArrowRight, Loader2, Navigation } from 'lucide-react'
 import { PropertyCard } from '@/components/property-card'
 import { JudulSeksi, Seksi } from '@/components/site/kerangka'
 import { fetchProperties, type CampusPlace, type PropertyListItem, type RegionPlace } from '@/lib/api'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 
 /** Radius di sekitar tujuan. Sepuluh km kira-kira sejauh perjalanan yang masih masuk akal ditempuh harian. */
 const RADIUS_TUJUAN_KM = 10
@@ -67,6 +70,8 @@ export function RuteSection({
   campuses: CampusPlace[]
   regions: RegionPlace[]
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].rute
   const titik = titikDari(campuses, regions)
 
   const [asalKey, setAsalKey] = useState('gps')
@@ -80,26 +85,25 @@ export function RuteSection({
     new Promise((resolve) => {
       if (asalKey !== 'gps') {
         const dipilih = titik[Number(asalKey)]
-        return resolve(dipilih ? { titik: dipilih } : { galat: 'Titik asal tidak dikenali.' })
+        return resolve(dipilih ? { titik: dipilih } : { galat: t.originUnrecognized })
       }
 
       if (!('geolocation' in navigator)) {
-        return resolve({ galat: 'Peramban ini tidak mendukung penentuan lokasi.' })
+        return resolve({ galat: t.browserNoLocation })
       }
 
       navigator.geolocation.getCurrentPosition(
         (posisi) =>
           resolve({
             titik: {
-              label: 'lokasi Anda saat ini',
+              label: t.currentLocationLabel,
               lat: posisi.coords.latitude,
               lng: posisi.coords.longitude,
             },
           }),
         () =>
           resolve({
-            galat:
-              'Lokasi perangkat tidak bisa dibaca. Pilih titik asal dari daftar, atau izinkan akses lokasi lebih dulu.',
+            galat: t.locationUnreadable,
           }),
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
       )
@@ -109,7 +113,7 @@ export function RuteSection({
     event.preventDefault()
 
     if (!tujuanTerpilih) {
-      setHasil({ tahap: 'gagal', pesan: 'Pilih lokasi tujuan lebih dulu.' })
+      setHasil({ tahap: 'gagal', pesan: t.pickDestinationFirst })
       return
     }
 
@@ -137,7 +141,7 @@ export function RuteSection({
     if (data === null) {
       setHasil({
         tahap: 'gagal',
-        pesan: 'Daftar kos belum dapat dimuat. Pastikan server API berjalan, lalu coba lagi.',
+        pesan: t.listLoadError,
       })
       return
     }
@@ -157,9 +161,9 @@ export function RuteSection({
     <Seksi id="rute">
       <JudulSeksi
         id="rute-title"
-        eyebrow="Dari mana ke mana"
-        title="Dari lokasi mana ke lokasi mana"
-        description={`Pilih titik asal dan tujuan, misalnya dari rumah Anda sekarang ke kampus tujuan. Kos yang tampil adalah yang berada dalam radius ${RADIUS_TUJUAN_KM} km dari tujuan, dan tiap kartu menyebut jaraknya dari kedua titik.`}
+        eyebrow={t.eyebrow}
+        title={t.title}
+        description={fill(t.description, { radius: RADIUS_TUJUAN_KM })}
       />
 
       <form
@@ -168,7 +172,7 @@ export function RuteSection({
       >
         <div>
           <label htmlFor="rute-asal" className="text-sm font-semibold text-foreground">
-            Dari
+            {t.fromLabel}
           </label>
           <select
             id="rute-asal"
@@ -176,7 +180,7 @@ export function RuteSection({
             onChange={(event) => setAsalKey(event.target.value)}
             className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none"
           >
-            <option value="gps">Lokasi saya saat ini (GPS)</option>
+            <option value="gps">{t.currentLocationOption}</option>
             {titik.map((item, index) => (
               <option key={`asal-${item.label}-${index}`} value={String(index)}>
                 {item.label}
@@ -192,7 +196,7 @@ export function RuteSection({
 
         <div>
           <label htmlFor="rute-tujuan" className="text-sm font-semibold text-foreground">
-            Ke
+            {t.toLabel}
           </label>
           <select
             id="rute-tujuan"
@@ -201,7 +205,7 @@ export function RuteSection({
             disabled={titik.length === 0}
             className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm outline-none disabled:opacity-60"
           >
-            {titik.length === 0 && <option value="">Belum ada titik tujuan</option>}
+            {titik.length === 0 && <option value="">{t.noDestination}</option>}
             {titik.map((item, index) => (
               <option key={`tujuan-${item.label}-${index}`} value={String(index)}>
                 {item.label}
@@ -220,7 +224,7 @@ export function RuteSection({
           ) : (
             <Navigation className="size-4" aria-hidden="true" />
           )}
-          {memuat ? 'Menghitung…' : 'Cari kos di tujuan'}
+          {memuat ? t.searching : t.searchButton}
         </button>
       </form>
 
@@ -232,23 +236,22 @@ export function RuteSection({
 
       {hasil.tahap === 'kosong' && (
         <p className="mt-4 rounded-2xl border border-dashed border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
-          Belum ada kos dalam radius {RADIUS_TUJUAN_KM} km dari{' '}
-          <span className="font-medium text-foreground">{hasil.tujuan}</span>. Data properti di
-          platform ini masih terbatas pada beberapa kota.
+          {fill(t.emptyBefore, { radius: RADIUS_TUJUAN_KM })}
+          <span className="font-medium text-foreground">{hasil.tujuan}</span>{t.emptyAfter}
         </p>
       )}
 
       {hasil.tahap === 'siap' && (
         <>
           <p className="mt-4 text-sm text-muted-foreground">
-            Dari <span className="font-medium text-foreground">{hasil.asal}</span> ke{' '}
-            <span className="font-medium text-foreground">{hasil.tujuan}</span> -{' '}
-            {hasil.total} kos dalam radius {RADIUS_TUJUAN_KM} km dari tujuan.
+            {t.summaryBefore}<span className="font-medium text-foreground">{hasil.asal}</span>{t.summaryMid}
+            <span className="font-medium text-foreground">{hasil.tujuan}</span>
+            {fill(t.summaryAfter, { total: hasil.total, radius: RADIUS_TUJUAN_KM })}
           </p>
 
           <div className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {hasil.kos.map((kos) => (
-              <PropertyCard key={kos.id} property={kos} jarakDari="tujuan" />
+              <PropertyCard key={kos.id} property={kos} jarakDari="tujuan" locale={locale} />
             ))}
           </div>
         </>

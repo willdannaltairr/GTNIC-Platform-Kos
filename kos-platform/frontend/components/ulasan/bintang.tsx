@@ -1,6 +1,9 @@
 'use client'
 
 import { Star } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 /**
@@ -26,6 +29,9 @@ export function Bintang({
   ukuran?: keyof typeof UKURAN
   sertakanAngka?: boolean
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].bintang
+
   if (nilai === null || nilai === undefined) return null
 
   return (
@@ -43,7 +49,7 @@ export function Bintang({
           />
         ))}
       </span>
-      <span className="sr-only">{nilai} dari 5</span>
+      <span className="sr-only">{fill(t.outOfFive, { value: nilai })}</span>
       {sertakanAngka && <span className="text-xs font-medium">{nilai}</span>}
     </span>
   )
@@ -68,11 +74,14 @@ export function PilihBintang({
   nilai: number
   onChange: (nilai: number) => void
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].bintang
+
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground">{nilai > 0 ? `${nilai} dari 5` : 'Belum dinilai'}</span>
+        <span className="text-xs text-muted-foreground">{nilai > 0 ? fill(t.outOfFive, { value: nilai }) : t.notRated}</span>
       </div>
 
       {hint && <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>}
@@ -84,7 +93,7 @@ export function PilihBintang({
             type="button"
             role="radio"
             aria-checked={nilai === bintang}
-            aria-label={`${bintang} dari 5`}
+            aria-label={fill(t.outOfFive, { value: bintang })}
             onClick={() => onChange(bintang)}
             className="rounded-md p-0.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

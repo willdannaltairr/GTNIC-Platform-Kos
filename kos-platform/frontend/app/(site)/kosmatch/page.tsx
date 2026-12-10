@@ -7,6 +7,9 @@ import { KartuKecocokan } from '@/components/kosmatch/kartu-kecocokan'
 import { EmptyRow, Panel } from '@/components/dashboard/kit'
 import { FACILITY_FILTERS, LOCATIONS, TYPE_OPTIONS } from '@/lib/constants'
 import { fetchKosMatch, type HasilPencarianKosMatch, type PreferensiInput } from '@/lib/kosmatch'
+import { useLanguage } from '@/components/language/language-provider'
+import { dictionaries, fill, propertyTypeLabel, type Locale } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,17 +36,21 @@ type Keadaan =
 /** Pilihan kapasitas kamar yang ditawarkan; server membatasi 1 sampai 10. */
 const KAPASITAS = [1, 2, 3, 4]
 
-const pesanGalat = (error: GeolocationPositionError): string => {
+const pesanGalat = (error: GeolocationPositionError, locale: Locale): string => {
+  const t = publicDict[locale].kosmatch
   if (error.code === error.PERMISSION_DENIED) {
-    return 'Izin lokasi ditolak. Isi kota tujuan sebagai gantinya, atau buka setelan izin situs.'
+    return t.locDenied
   }
   if (error.code === error.POSITION_UNAVAILABLE) {
-    return 'Lokasi perangkat tidak tersedia. Isi kota tujuan sebagai gantinya.'
+    return t.locUnavailable
   }
-  return 'Pencarian lokasi memakan waktu terlalu lama. Coba lagi sebentar lagi.'
+  return t.locTimeout
 }
 
 export default function KosMatchPage() {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].kosmatch
+  const facilityLabels = dictionaries[locale].filters.facilityLabels
   const [anggaran, setAnggaran] = useState('')
   const [kota, setKota] = useState('')
   const [titik, setTitik] = useState<{ lat: number; lng: number } | null>(null)
@@ -57,7 +64,7 @@ export default function KosMatchPage() {
 
   const pakaiLokasi = useCallback((): void => {
     if (!('geolocation' in navigator)) {
-      setPesanLokasi('Peramban ini tidak menyediakan lokasi. Isi kota tujuan sebagai gantinya.')
+      setPesanLokasi(t.browserNoLocation)
       return
     }
 
@@ -70,14 +77,14 @@ export default function KosMatchPage() {
         setMencariLokasi(false)
       },
       (error) => {
-        setPesanLokasi(pesanGalat(error))
+        setPesanLokasi(pesanGalat(error, locale))
         setMencariLokasi(false)
       },
       // Akurasi tinggi tidak diminta: untuk mengukur jarak kos dalam kilometer,
       // perkiraan dari jaringan sudah memadai dan jauh lebih cepat selesai.
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
     )
-  }, [])
+  }, [locale, t.browserNoLocation])
 
   const cari = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -119,27 +126,25 @@ export default function KosMatchPage() {
       <header className="max-w-3xl">
         <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-accent-foreground">
           <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-          KosMatch
+          {t.badge}
         </p>
         <h1 className="mt-4 text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-          Kos paling cocok, beserta alasan angkanya
+          {t.title}
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Isi sebisanya. Faktor yang Anda kosongkan tidak dihitung dan tidak dianggap nol, jadi
-          skornya selalu menggambarkan hal yang benar-benar Anda minta. Setiap hasil membawa rincian
-          tiap faktornya, dan Anda bisa memeriksa sendiri dari mana persentasenya datang.
+          {t.intro}
         </p>
       </header>
 
       <form
         onSubmit={cari}
-        aria-label="Preferensi KosMatch"
+        aria-label={t.formAria}
         className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6"
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="match-anggaran" className="text-sm font-semibold text-foreground">
-              Anggaran bulanan
+              {t.budget}
             </label>
             <input
               id="match-anggaran"
@@ -149,25 +154,24 @@ export default function KosMatchPage() {
               inputMode="numeric"
               value={anggaran}
               onChange={(event) => setAnggaran(event.target.value)}
-              placeholder="Contoh: 1500000"
+              placeholder={t.budgetPlaceholder}
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
             />
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              Kos yang harganya sedikit di atas anggaran masih dipertimbangkan, tetapi nilainya
-              turun dan alasannya ditulis di kartunya.
+              {t.budgetNote}
             </p>
           </div>
 
           <div>
             <label htmlFor="match-kota" className="text-sm font-semibold text-foreground">
-              Kota tujuan
+              {t.city}
             </label>
             <input
               id="match-kota"
               list="match-kota-pilihan"
               value={kota}
               onChange={(event) => setKota(event.target.value)}
-              placeholder="Contoh: Sleman"
+              placeholder={t.cityPlaceholder}
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
             />
             <datalist id="match-kota-pilihan">
@@ -178,7 +182,7 @@ export default function KosMatchPage() {
           </div>
 
           <div>
-            <span className="text-sm font-semibold text-foreground">Titik acuan jarak</span>
+            <span className="text-sm font-semibold text-foreground">{t.referencePoint}</span>
             <div className="mt-2">
               <button
                 type="button"
@@ -196,20 +200,20 @@ export default function KosMatchPage() {
                 ) : (
                   <LocateFixed className="h-4 w-4" aria-hidden="true" />
                 )}
-                {titik ? 'Lokasi saya terpasang' : 'Pakai lokasi saya'}
+                {titik ? t.locationSet : t.useMyLocation}
               </button>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
               {pesanLokasi ??
                 (titik
-                  ? 'Jarak tiap kos diukur dari titik ini, dan titiknya tidak disimpan di server.'
-                  : 'Tanpa titik acuan, faktor lokasi tidak dihitung.')}
+                  ? t.locationNoteSet
+                  : t.locationNoteUnset)}
             </p>
           </div>
 
           <div>
             <label htmlFor="match-kamar-mandi" className="text-sm font-semibold text-foreground">
-              Kamar mandi
+              {t.bathroom}
             </label>
             <select
               id="match-kamar-mandi"
@@ -217,15 +221,15 @@ export default function KosMatchPage() {
               onChange={(event) => setKamarMandi(event.target.value)}
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none"
             >
-              <option value="">Tidak dipilih</option>
-              <option value="private">Kamar mandi dalam</option>
-              <option value="shared">Kamar mandi luar</option>
+              <option value="">{t.notSelected}</option>
+              <option value="private">{t.bathroomPrivate}</option>
+              <option value="shared">{t.bathroomShared}</option>
             </select>
           </div>
 
           <div>
             <label htmlFor="match-kapasitas" className="text-sm font-semibold text-foreground">
-              Cukup untuk
+              {t.enoughFor}
             </label>
             <select
               id="match-kapasitas"
@@ -233,10 +237,10 @@ export default function KosMatchPage() {
               onChange={(event) => setKapasitas(event.target.value)}
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none"
             >
-              <option value="">Tidak dipilih</option>
+              <option value="">{t.notSelected}</option>
               {KAPASITAS.map((orang) => (
                 <option key={orang} value={orang}>
-                  {orang} orang
+                  {fill(t.people, { count: orang })}
                 </option>
               ))}
             </select>
@@ -244,7 +248,7 @@ export default function KosMatchPage() {
 
           <div>
             <label htmlFor="match-jenis" className="text-sm font-semibold text-foreground">
-              Jenis kos
+              {t.kosType}
             </label>
             <select
               id="match-jenis"
@@ -252,7 +256,7 @@ export default function KosMatchPage() {
               onChange={(event) => setJenisKelamin(event.target.value)}
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none"
             >
-              <option value="">Tidak dipilih</option>
+              <option value="">{t.notSelected}</option>
               {TYPE_OPTIONS.map((opsi) => (
                 <option
                   key={opsi.value}
@@ -264,7 +268,7 @@ export default function KosMatchPage() {
                         : 'campur'
                   }
                 >
-                  {opsi.label}
+                  {propertyTypeLabel(opsi.value, locale)}
                 </option>
               ))}
             </select>
@@ -272,7 +276,7 @@ export default function KosMatchPage() {
         </div>
 
         <fieldset className="mt-5 border-t border-border pt-5">
-          <legend className="text-sm font-semibold text-foreground">Fasilitas yang dibutuhkan</legend>
+          <legend className="text-sm font-semibold text-foreground">{t.facilitiesLegend}</legend>
           <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2.5">
             {FACILITY_FILTERS.map((item) => (
               <label
@@ -292,13 +296,12 @@ export default function KosMatchPage() {
                   }
                   className="h-4 w-4 rounded border-input accent-[var(--primary)]"
                 />
-                {item.label}
+                {facilityLabels[item.slug] ?? item.label}
               </label>
             ))}
           </div>
           <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            Skor fasilitasnya adalah bagian yang tersedia dari yang Anda centang. Fasilitas kamar
-            maupun properti dihitung sama.
+            {t.facilitiesNote}
           </p>
         </fieldset>
 
@@ -313,7 +316,7 @@ export default function KosMatchPage() {
             ) : (
               <Search className="h-4 w-4" aria-hidden="true" />
             )}
-            {keadaan.tahap === 'memuat' ? 'Menghitung…' : 'Cari yang cocok'}
+            {keadaan.tahap === 'memuat' ? t.calculating : t.findMatch}
           </button>
 
           {adaPreferensi && (
@@ -332,7 +335,7 @@ export default function KosMatchPage() {
               }}
               className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              Kosongkan
+              {t.clear}
             </button>
           )}
         </div>
@@ -341,8 +344,7 @@ export default function KosMatchPage() {
       <div className="mt-8">
         {keadaan.tahap === 'diam' && (
           <EmptyRow>
-            Isi preferensi Anda lalu tekan Cari yang cocok. Yang sudah terisi tidak perlu lengkap:
-            skornya menyesuaikan diri dengan yang Anda isi.
+            {t.idleEmpty}
           </EmptyRow>
         )}
 
@@ -355,16 +357,15 @@ export default function KosMatchPage() {
 
         {keadaan.tahap === 'gagal' && (
           <EmptyRow>
-            Hasilnya belum bisa dihitung. Periksa koneksi ke layanan API, lalu tekan Cari yang cocok
-            sekali lagi.
+            {t.failEmpty}
           </EmptyRow>
         )}
 
         {keadaan.tahap === 'siap' && (
           <div className="grid gap-5">
             <Panel
-              title="Cara angka ini dihitung"
-              description="Ditampilkan apa adanya dari server yang menghitungnya."
+              title={t.howCalculatedTitle}
+              description={t.howCalculatedDesc}
             >
               <div className="grid gap-3 px-1 py-1">
                 <p className="flex gap-2.5 text-xs leading-relaxed text-muted-foreground">
@@ -417,38 +418,37 @@ export default function KosMatchPage() {
                 )}
 
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  Skor adalah estimasi kecocokan dengan yang Anda minta, bukan penilaian mutu kosnya.
-                  Angka seperti harga dan ketersediaan tetap berasal dari data pemiliknya, dan yang
-                  terakhir dikonfirmasi bisa berubah.
+                  {t.scoreNote}
                 </p>
               </div>
             </Panel>
 
             <p className="text-sm text-muted-foreground">
               {keadaan.hasil.items.length === 0
-                ? 'Tidak ada kos yang lolos penyaring preferensi Anda.'
-                : `${keadaan.hasil.meta.total} kos lolos penyaring, ${keadaan.hasil.meta.ditampilkan} teratas ditampilkan di bawah.`}
+                ? t.noResults
+                : fill(t.resultsSummary, {
+                    total: keadaan.hasil.meta.total,
+                    shown: keadaan.hasil.meta.ditampilkan,
+                  })}
             </p>
 
             {keadaan.hasil.items.length === 0 ? (
               <EmptyRow>
-                Coba longgarkan anggarannya, kurangi fasilitas yang diminta, atau ganti kotanya.
-                Penyaring yang terlalu ketat memang menyisakan sedikit pilihan.
+                {t.emptyResults}
               </EmptyRow>
             ) : (
               <div className="grid gap-4">
                 {keadaan.hasil.items.map((hasil, index) => (
-                  <KartuKecocokan key={hasil.id} hasil={hasil} peringkat={index + 1} />
+                  <KartuKecocokan key={hasil.id} hasil={hasil} peringkat={index + 1} locale={locale} />
                 ))}
               </div>
             )}
 
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Ingin membandingkan beberapa pilihan sekaligus?{' '}
+              {t.compareBefore}
               <Link href="/bandingkan" className="font-medium text-primary hover:underline">
-                Buka halaman bandingkan
-              </Link>{' '}
-              setelah menandai kosnya.
+                {t.compareLink}
+              </Link>{t.compareAfter}
             </p>
           </div>
         )}

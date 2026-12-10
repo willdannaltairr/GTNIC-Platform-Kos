@@ -8,6 +8,9 @@ import { useSession } from '@/components/session/session-provider'
 import { createBooking } from '@/lib/bookings'
 import { createVisit } from '@/lib/visits'
 import { formatRupiah } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { dictionaries, fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -37,6 +40,9 @@ export function RoomBookingActions({
   roomNumber,
   tersedia,
 }: Props) {
+  const { locale } = useLanguage()
+  const booking = dictionaries[locale].booking
+  const t = publicDict[locale].roomBooking
   const router = useRouter()
   const { status } = useSession()
   const [mode, setMode] = useState<'sewa' | 'survei'>(tersedia ? 'sewa' : 'survei')
@@ -69,7 +75,7 @@ export function RoomBookingActions({
           durasiBulan: durasi,
         })
 
-        setPesan({ nada: 'sukses', teks: 'Pengajuan terkirim. Membuka daftar booking...' })
+        setPesan({ nada: 'sukses', teks: booking.sentRentSuccess })
         router.push('/booking')
         router.refresh()
         return
@@ -83,13 +89,13 @@ export function RoomBookingActions({
         scheduledAt: new Date(`${tanggal}T10:00:00`).toISOString(),
       })
 
-      setPesan({ nada: 'sukses', teks: 'Jadwal survei tersimpan. Membuka daftar kunjungan...' })
+      setPesan({ nada: 'sukses', teks: booking.sentSurveySuccess })
       router.push('/kunjungan')
       router.refresh()
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Permintaan tidak tersimpan',
+        teks: error instanceof Error ? error.message : booking.saveErrorFallback,
       })
       setSibuk(false)
     }
@@ -108,7 +114,7 @@ export function RoomBookingActions({
             mode === 'sewa' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
           )}
         >
-          Ajukan sewa
+          {booking.rentTab}
         </button>
         <button
           type="button"
@@ -119,21 +125,20 @@ export function RoomBookingActions({
             mode === 'survei' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
           )}
         >
-          Jadwalkan survei
+          {booking.surveyTab}
         </button>
       </div>
 
       {!tersedia && (
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 ring-1 ring-amber-200">
-          Kamar {roomNumber} sedang tidak tersedia. Anda masih bisa menjadwalkan survei untuk
-          melihatnya, atau memilih kamar lain di halaman kos.
+          {fill(t.unavailableNote, { number: roomNumber })}
         </p>
       )}
 
       <form onSubmit={kirim} className="mt-3 space-y-3">
         <label className="grid gap-1.5">
           <span className="text-xs font-medium">
-            {mode === 'sewa' ? 'Tanggal masuk' : 'Tanggal survei'}
+            {mode === 'sewa' ? booking.moveInDate : booking.surveyDate}
           </span>
           <input
             type="date"
@@ -147,7 +152,7 @@ export function RoomBookingActions({
 
         {mode === 'sewa' && (
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium">Durasi sewa</span>
+            <span className="text-xs font-medium">{booking.leaseDuration}</span>
             <select
               value={durasi}
               onChange={(event) => setDurasi(Number(event.target.value))}
@@ -155,7 +160,7 @@ export function RoomBookingActions({
             >
               {[1, 3, 6, 12].map((bulan) => (
                 <option key={bulan} value={bulan}>
-                  {bulan} bulan
+                  {fill(booking.months, { months: bulan })}
                 </option>
               ))}
             </select>
@@ -185,14 +190,14 @@ export function RoomBookingActions({
           ) : (
             <CalendarDays className="size-4" aria-hidden="true" />
           )}
-          {mode === 'sewa' ? 'Ajukan sewa' : 'Jadwalkan survei'}
+          {mode === 'sewa' ? booking.rentTab : booking.surveyTab}
         </button>
 
         <Link
           href={`/kos/${propertySlug}`}
           className="block text-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Lihat semua kamar dan biaya di kos ini
+          {t.viewAllRooms}
         </Link>
       </form>
     </div>

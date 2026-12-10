@@ -4,11 +4,16 @@ import { PopularAreasSection } from '@/components/beranda/popular-areas-section'
 import { CampusSection } from '@/components/beranda/campus-section'
 import { fetchCampuses, fetchRegions } from '@/lib/api'
 import Link from 'next/link'
+import { getLocale } from '@/lib/i18n-server'
+import { publicDict } from '@/lib/i18n-public'
 
-export const metadata: Metadata = {
-  title: 'Kawasan',
-  description:
-    'Jelajahi kos per kota, kecamatan, dan kampus di Indonesia, lengkap dengan jumlah kos terverifikasi di tiap kawasan.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = publicDict[await getLocale()].kawasan
+
+  return {
+    title: t.metaTitle,
+    description: t.metaDescription,
+  }
 }
 
 /**
@@ -24,6 +29,9 @@ export const metadata: Metadata = {
  * komponen, jadi perubahan di kemudian hari tidak perlu dikerjakan dua kali.
  */
 export default async function KawasanPage() {
+  const locale = await getLocale()
+  const t = publicDict[locale].kawasan
+
   const [regions, campuses] = await Promise.all([
     fetchRegions(24),
     fetchCampuses({ limit: 24 }),
@@ -33,20 +41,20 @@ export default async function KawasanPage() {
     <>
       <Seksi garis={false}>
         <JudulHalaman
-          eyebrow="Kawasan"
-          title="Pilih kawasan, lalu lihat kosnya"
-          description="Setiap kawasan di bawah membuka pencarian yang sudah tersaring ke kawasan itu. Angka di sampingnya adalah jumlah kos terverifikasi yang benar-benar ada di sana hari ini, bukan perkiraan."
+          eyebrow={t.eyebrow}
+          title={t.title}
+          description={t.description}
           aksi={
             <Link href="/kos" className={TOMBOL_UTAMA}>
-              Cari semua kos
+              {t.searchAll}
             </Link>
           }
         />
       </Seksi>
 
-      <PopularAreasSection regions={regions ?? []} />
+      <PopularAreasSection regions={regions ?? []} locale={locale} />
 
-      <CampusSection campuses={campuses ?? []} />
+      <CampusSection campuses={campuses ?? []} locale={locale} />
 
       {/* Bagian ini bukan hiasan: kawasan yang salah adalah kesalahan yang
           paling mahal saat mencari kos, karena ongkosnya baru terasa setelah
@@ -54,25 +62,15 @@ export default async function KawasanPage() {
           saat survei, bukan janji platform. */}
       <Seksi id="memilih">
         <div className="max-w-3xl">
-          <BarisAngka nomor="01" judul="Ukur jarak ke tempat yang Anda tuju tiap hari">
-            Kampus, kantor, atau stasiun, bukan pusat kota. Jarak yang terlihat
-            pendek di peta bisa berubah drastis saat jam berangkat.
-          </BarisAngka>
-
-          <BarisAngka nomor="02" judul="Periksa akses kendaraan dan angkutan umum">
-            Jalan masuk yang sempit atau tidak dilewati angkutan membuat biaya
-            transportasi naik tanpa terlihat di harga sewa.
-          </BarisAngka>
-
-          <BarisAngka nomor="03" judul="Lihat keadaan lingkungan pada jam yang berbeda">
-            Pagi dan malam bisa terasa seperti dua tempat berbeda. Kalau
-            memungkinkan, datangi kawasan itu lebih dari sekali sebelum memutuskan.
-          </BarisAngka>
-
-          <BarisAngka nomor="04" judul="Bandingkan kawasan dengan ukuran yang sama">
-            Dua kawasan berbeda kota tidak bisa dibandingkan hanya dari harga.
-            Buka Bandingkan kos untuk menaruh pilihan Anda berdampingan.
-          </BarisAngka>
+          {t.steps.map((langkah, index) => (
+            <BarisAngka
+              key={langkah.judul}
+              nomor={String(index + 1).padStart(2, '0')}
+              judul={langkah.judul}
+            >
+              {langkah.teks}
+            </BarisAngka>
+          ))}
         </div>
       </Seksi>
     </>

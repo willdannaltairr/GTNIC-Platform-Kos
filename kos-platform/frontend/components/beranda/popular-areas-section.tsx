@@ -3,6 +3,8 @@ import { Building2, MapPin } from 'lucide-react'
 import { JudulSeksi, Seksi } from '@/components/site/kerangka'
 import type { RegionPlace } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
+import type { Locale } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 
 /**
  * Area dengan kos terbanyak.
@@ -15,13 +17,21 @@ import { formatNumber } from '@/lib/format'
  * yang berbeda di halaman pencarian: kota ke `city`, kecamatan ke `district`.
  * Menautkannya ke kolom yang salah akan membuka halaman yang kosong.
  */
-export function PopularAreasSection({ regions }: { regions: RegionPlace[] }) {
+export function PopularAreasSection({
+  regions,
+  locale = 'id',
+}: {
+  regions: RegionPlace[]
+  locale?: Locale
+}) {
+  const t = publicDict[locale].popularAreas
+
   if (regions.length === 0) {
     return (
       <Seksi id="area">
-        <JudulSeksi id="area-title" eyebrow="Daerah" title="Area kos terpopuler" />
+        <JudulSeksi id="area-title" eyebrow={t.eyebrow} title={t.title} />
         <p className="mt-8 rounded-2xl border border-dashed border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-          Data daerah belum dapat dimuat. Pastikan server API berjalan, lalu muat ulang halaman.
+          {t.loadError}
         </p>
       </Seksi>
     )
@@ -31,9 +41,9 @@ export function PopularAreasSection({ regions }: { regions: RegionPlace[] }) {
     <Seksi id="area">
       <JudulSeksi
         id="area-title"
-        eyebrow="Daerah"
-        title="Area kos terpopuler"
-        description="Daerah dengan kos terverifikasi terbanyak di platform ini."
+        eyebrow={t.eyebrow}
+        title={t.title}
+        description={t.description}
       />
 
       {/* Dua kolom di layar lebar, bukan tiga: kartu daerah adalah pintu masuk
@@ -63,7 +73,7 @@ export function PopularAreasSection({ regions }: { regions: RegionPlace[] }) {
                     {region.name}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {region.type === 'CITY' ? 'Kota' : 'Kecamatan'}
+                    {region.type === 'CITY' ? t.city : t.district}
                     {region.city && region.city !== region.name ? ` · ${region.city}` : ''}
                   </span>
                 </span>
@@ -71,7 +81,7 @@ export function PopularAreasSection({ regions }: { regions: RegionPlace[] }) {
 
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
                 <Building2 className="size-3.5" aria-hidden="true" />
-                {formatNumber(region.propertyCount)}
+                {formatNumber(region.propertyCount, locale)}
               </span>
             </Link>
           )

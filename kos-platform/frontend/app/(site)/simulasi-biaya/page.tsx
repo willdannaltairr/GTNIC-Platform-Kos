@@ -1,11 +1,16 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { SimulasiBiaya } from '@/components/tools/simulasi-biaya'
+import { getLocale } from '@/lib/i18n-server'
+import { publicDict } from '@/lib/i18n-public'
 
-export const metadata: Metadata = {
-  title: 'Simulasi biaya total',
-  description:
-    'Hitung biaya tinggal di kos selama sekian bulan, lengkap dengan komponen bulanan, biaya sekali bayar, dan deposit yang dikembalikan.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = publicDict[await getLocale()].simulasiPage
+
+  return {
+    title: t.metaTitle,
+    description: t.metaDescription,
+  }
 }
 
 /**

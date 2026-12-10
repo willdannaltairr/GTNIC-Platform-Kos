@@ -6,6 +6,9 @@ import { PropertyCard } from '@/components/property-card'
 import { JudulHalaman, MataSeksi, Seksi, TOMBOL_SEKUNDER } from '@/components/site/kerangka'
 import { fetchCampusDetail } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
+import { fill } from '@/lib/i18n'
+import { getLocale } from '@/lib/i18n-server'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 /** Radius yang bisa dipilih pengunjung, dalam kilometer. */
@@ -43,13 +46,14 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
+  const t = publicDict[await getLocale()].kampus
   const hasil = await fetchCampusDetail(slug)
 
   if (hasil === null) notFound()
 
   return {
-    title: `Kos dekat ${hasil.campus.name}`,
-    description: `Kos terverifikasi di sekitar ${hasil.campus.name}, ${hasil.campus.city}, diurutkan dari yang paling dekat dengan kampusnya.`,
+    title: fill(t.metaTitle, { name: hasil.campus.name }),
+    description: fill(t.metaDescription, { name: hasil.campus.name, city: hasil.campus.city }),
   }
 }
 
@@ -73,6 +77,8 @@ export default async function KampusPage({
   params: Promise<{ slug: string }>
   searchParams: Promise<SearchParams>
 }) {
+  const locale = await getLocale()
+  const t = publicDict[locale].kampus
   const { slug } = await params
   const sp = await searchParams
   const radiusKm = radiusDari(first(sp.radiusKm))
@@ -89,7 +95,7 @@ export default async function KampusPage({
       <Seksi garis={false}>
         <nav className="text-xs text-muted-foreground">
           <Link href="/kawasan" className="hover:text-foreground">
-            Kawasan
+            {t.breadcrumb}
           </Link>
           <span className="mx-2">/</span>
           <span className="text-foreground">{sebutan}</span>
@@ -97,26 +103,24 @@ export default async function KampusPage({
 
         <div className="mt-5">
           <JudulHalaman
-            eyebrow="Kampus"
-            title={`Kos dekat ${sebutan}`}
-            description={
-              <>
-                {campus.name}, {campus.city}, {campus.province}. Jarak di halaman ini diukur
-                dari kampusnya, bukan dari lokasi Anda, jadi urutannya sama untuk siapa pun dan
-                bisa dibandingkan antar-kos.
-              </>
-            }
+            eyebrow={t.eyebrow}
+            title={fill(t.title, { name: sebutan })}
+            description={fill(t.description, {
+              name: campus.name,
+              city: campus.city,
+              province: campus.province,
+            })}
             aksi={
               <Link href={`/kos?city=${encodeURIComponent(campus.city)}`} className={TOMBOL_SEKUNDER}>
                 <MapPin className="size-4" aria-hidden="true" />
-                Semua kos di {campus.city}
+                {fill(t.allInCity, { city: campus.city })}
               </Link>
             }
           />
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Jarak dari kampus</span>
+          <span className="text-xs font-medium text-muted-foreground">{t.distanceFromCampus}</span>
 
           {RADIUS.map((pilihan) => {
             const aktif = pilihan === radiusKm
@@ -147,18 +151,16 @@ export default async function KampusPage({
               <GraduationCap className="size-6" aria-hidden="true" />
             </span>
             <p className="mt-4 text-sm font-semibold">
-              Belum ada kos terverifikasi dalam {radiusKm} km dari {sebutan}
+              {fill(t.emptyTitle, { radius: radiusKm, name: sebutan })}
             </p>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-              Kos yang muncul di sini hanya yang sudah terbit dan lolos verifikasi admin, jadi
-              daftarnya memang bisa kosong di kampus yang belum banyak pemiliknya. Coba perluas
-              radiusnya, atau lihat seluruh kos di {campus.city}.
+              {fill(t.emptyText, { city: campus.city })}
             </p>
 
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               {RADIUS.filter((pilihan) => pilihan > radiusKm).map((pilihan) => (
                 <Link key={pilihan} href={`/kampus/${campus.slug}?radiusKm=${pilihan}`} className={TOMBOL_SEKUNDER}>
-                  Perluas ke {pilihan} km
+                  {fill(t.expandTo, { radius: pilihan })}
                 </Link>
               ))}
             </div>
@@ -168,11 +170,13 @@ export default async function KampusPage({
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
-                  {formatNumber(items.length)} kos dalam {radiusKm} km
+                  {fill(t.countTitle, {
+                    count: formatNumber(items.length, locale),
+                    radius: radiusKm,
+                  })}
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  Diurutkan dari yang paling dekat dengan {sebutan}. Angka di tiap kartu adalah
-                  jarak lurus propertinya ke kampus, bukan jarak tempuh lewat jalan.
+                  {fill(t.sortedText, { name: sebutan })}
                 </p>
               </div>
             </div>
@@ -180,7 +184,7 @@ export default async function KampusPage({
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => (
                 <li key={item.id} className="min-w-0">
-                  <PropertyCard property={item} jarakDari={sebutan} />
+                  <PropertyCard property={item} jarakDari={sebutan} locale={locale} />
                 </li>
               ))}
             </ul>
@@ -194,23 +198,18 @@ export default async function KampusPage({
           melainkan karena tidak ada yang memberi tahu bedanya. */}
       <Seksi nada="gelap">
         <div className="max-w-3xl">
-          <MataSeksi tone="dark">Cara membaca jaraknya</MataSeksi>
+          <MataSeksi tone="dark">{t.darkEyebrow}</MataSeksi>
 
           <h2 className="mt-3 text-balance font-heading text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-            Jarak lurus, bukan jarak tempuh.
+            {t.darkTitle}
           </h2>
 
           <p className="mt-4 text-[15px] leading-[1.8] text-primary-foreground/80">
-            Angka jarak di halaman ini dihitung dari koordinat kampus ke koordinat properti,
-            jadi bentuknya garis lurus. Jarak yang benar-benar Anda tempuh bisa lebih jauh,
-            tergantung jalan, belokan, dan angkutan yang dipakai. Pakai angka ini untuk menyaring
-            pilihan, lalu periksa rutenya di peta sebelum berangkat survei.
+            {t.darkText1}
           </p>
 
           <p className="mt-4 text-[15px] leading-[1.8] text-primary-foreground/80">
-            Kos yang belum punya koordinat tidak ikut dihitung jaraknya, karena mengarang titik
-            hanya akan menghasilkan angka yang tampak pasti padahal bukan. Kos seperti itu tetap
-            bisa ditemukan lewat pencarian biasa.
+            {t.darkText2}
           </p>
         </div>
       </Seksi>

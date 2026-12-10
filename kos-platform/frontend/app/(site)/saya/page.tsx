@@ -21,18 +21,17 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { JudulHalaman, MataSeksi, Seksi, TOMBOL_UTAMA } from '@/components/site/kerangka'
 
 interface Tautan {
   href: string
-  label: string
-  keterangan: string
   icon: LucideIcon
 }
 
 interface Kelompok {
-  judul: string
-  ringkas: string
   tautan: Tautan[]
 }
 
@@ -51,49 +50,39 @@ interface Kelompok {
  */
 const KELOMPOK: Kelompok[] = [
   {
-    judul: 'Sedang berjalan',
-    ringkas: 'Hal yang menunggu tindakan Anda atau sedang berlangsung.',
     tautan: [
-      { href: '/tagihan', label: 'Tagihan', keterangan: 'Yang perlu dibayar', icon: Receipt },
-      { href: '/pesan', label: 'Pesan', keterangan: 'Percakapan dengan pemilik atau penghuni', icon: MessageSquare },
-      { href: '/perbaikan', label: 'Perbaikan', keterangan: 'Laporan kerusakan dan penanganannya', icon: Wrench },
-      { href: '/kontrak', label: 'Kontrak sewa', keterangan: 'Kesepakatan yang sedang berlaku', icon: FileText },
+      { href: '/tagihan', icon: Receipt },
+      { href: '/pesan', icon: MessageSquare },
+      { href: '/perbaikan', icon: Wrench },
+      { href: '/kontrak', icon: FileText },
     ],
   },
   {
-    judul: 'Pilihan dan rencana',
-    ringkas: 'Kos yang Anda simpan, bandingkan, atau rencanakan untuk disurvei.',
     tautan: [
-      { href: '/pencarian-tersimpan', label: 'Pencarian tersimpan', keterangan: 'Diberi tahu saat ada kos baru cocok', icon: Bookmark },
-      { href: '/bandingkan', label: 'Bandingkan kos', keterangan: 'Dua sampai empat kos berdampingan', icon: Scale },
-      { href: '/booking', label: 'Booking', keterangan: 'Pengajuan sewa dan statusnya', icon: CalendarCheck },
-      { href: '/kunjungan', label: 'Jadwal kunjungan', keterangan: 'Rencana survei kos', icon: Home },
+      { href: '/pencarian-tersimpan', icon: Bookmark },
+      { href: '/bandingkan', icon: Scale },
+      { href: '/booking', icon: CalendarCheck },
+      { href: '/kunjungan', icon: Home },
     ],
   },
   {
-    judul: 'Catatan dan penilaian',
-    ringkas: 'Yang tercatat selama Anda menempati sebuah kos.',
     tautan: [
-      { href: '/kondisi-kamar', label: 'Kondisi kamar', keterangan: 'Catatan masuk dan keluar', icon: ClipboardCheck },
-      { href: '/ulasan', label: 'Ulasan', keterangan: 'Penilaian Anda atas kos yang pernah ditinggali', icon: Star },
-      { href: '/notifikasi', label: 'Notifikasi', keterangan: 'Pemberitahuan yang belum dibaca', icon: Bell },
+      { href: '/kondisi-kamar', icon: ClipboardCheck },
+      { href: '/ulasan', icon: Star },
+      { href: '/notifikasi', icon: Bell },
     ],
   },
   {
-    judul: 'Sebagai pemilik',
-    ringkas: 'Kelola properti, kamar, dan keuangannya. Halaman ini terbuka untuk akun pemilik kos.',
     tautan: [
-      { href: '/properti', label: 'Properti saya', keterangan: 'Daftar kos beserta kamarnya', icon: Building2 },
-      { href: '/keuangan', label: 'Keuangan', keterangan: 'Pemasukan dan biaya operasional', icon: CreditCard },
-      { href: '/verifikasi', label: 'Verifikasi pemilik', keterangan: 'Dokumen identitas dan kepemilikan', icon: ShieldCheck },
+      { href: '/properti', icon: Building2 },
+      { href: '/keuangan', icon: CreditCard },
+      { href: '/verifikasi', icon: ShieldCheck },
     ],
   },
   {
-    judul: 'Akun',
-    ringkas: 'Data diri dan ringkasan aktivitas Anda.',
     tautan: [
-      { href: '/profil', label: 'Profil saya', keterangan: 'Nama, kontak, dan status akun', icon: UserRound },
-      { href: '/dashboard', label: 'Dashboard', keterangan: 'Ringkasan sewa dan tagihan', icon: LayoutDashboard },
+      { href: '/profil', icon: UserRound },
+      { href: '/dashboard', icon: LayoutDashboard },
     ],
   },
 ]
@@ -107,6 +96,8 @@ const KELOMPOK: Kelompok[] = [
  * "Room Passport" atau "Kondisi kamar" sebelum membukanya.
  */
 export default function SayaPage() {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].saya
   const { user, status } = useSession()
   const namaDepan = user?.full_name?.split(/\s+/)[0]
 
@@ -114,36 +105,40 @@ export default function SayaPage() {
     <>
       <Seksi garis={false}>
         <JudulHalaman
-          eyebrow="Akun saya"
-          title={namaDepan ? `Halo, ${namaDepan}` : 'Semua milik Anda, di satu tempat'}
+          eyebrow={t.eyebrow}
+          title={namaDepan ? fill(t.greeting, { name: namaDepan }) : t.fallbackTitle}
           description={
             status === 'memuat'
-              ? 'Menyiapkan ringkasan akun Anda.'
+              ? t.loadingsDesc
               : user
-                ? 'Tautan di bawah menuju isi akun Anda. Halaman di dalamnya membaca data terbaru setiap kali dibuka.'
-                : 'Sebagian halaman di bawah butuh akun: halaman itu akan meminta Anda masuk dulu, lalu kembali ke tempat semula.'
+                ? t.userDesc
+                : t.guestDesc
           }
           aksi={
             !user && (
               <Link href="/masuk" className={TOMBOL_UTAMA}>
-                Masuk
+                {t.signIn}
               </Link>
             )
           }
         />
       </Seksi>
 
-      {KELOMPOK.map((kelompok) => (
-        <Seksi key={kelompok.judul}>
+      {KELOMPOK.map((kelompok, kelompokIndex) => {
+        const teksKelompok = t.groups[kelompokIndex]
+
+        return (
+        <Seksi key={teksKelompok.judul}>
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
             <h2 className="font-heading text-[clamp(1.25rem,2.4vw,1.6rem)] font-semibold tracking-[-0.03em]">
-              {kelompok.judul}
+              {teksKelompok.judul}
             </h2>
-            <p className="text-sm text-muted-foreground sm:text-right">{kelompok.ringkas}</p>
+            <p className="text-sm text-muted-foreground sm:text-right">{teksKelompok.ringkas}</p>
           </div>
 
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {kelompok.tautan.map((tautan) => {
+            {kelompok.tautan.map((tautan, tautanIndex) => {
+              const teks = teksKelompok.tautan[tautanIndex]
               const Icon = tautan.icon
 
               return (
@@ -158,10 +153,10 @@ export default function SayaPage() {
 
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-foreground">
-                        {tautan.label}
+                        {teks.label}
                       </span>
                       <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">
-                        {tautan.keterangan}
+                        {teks.keterangan}
                       </span>
                     </span>
                   </Link>
@@ -170,21 +165,19 @@ export default function SayaPage() {
             })}
           </ul>
         </Seksi>
-      ))}
+        )
+      })}
 
       <Seksi nada="gelap">
         <div className="max-w-3xl">
-          <MataSeksi tone="dark">Keamanan akun</MataSeksi>
+          <MataSeksi tone="dark">{t.securityEyebrow}</MataSeksi>
 
           <h2 className="mt-3 text-balance font-heading text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-            Sesi Anda berakhir sendiri saat tidak dipakai.
+            {t.securityTitle}
           </h2>
 
           <p className="mt-4 text-[15px] leading-[1.8] text-primary-foreground/80">
-            Token masuk berumur pendek dan diperpanjang selama tabnya masih
-            dibuka, jadi meninggalkan perangkat yang dipakai bersama tidak
-            membuat akun Anda terbuka untuk orang berikutnya. Untuk keluar
-            sepenuhnya, pakai tombol keluar di menu akun.
+            {t.securityText}
           </p>
         </div>
       </Seksi>

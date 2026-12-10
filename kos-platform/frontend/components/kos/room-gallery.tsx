@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { ImageOff } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 interface Foto {
@@ -28,6 +31,8 @@ interface Foto {
  * ilustrasi kamar rather than ikon generic hotel.
  */
 export function RoomGallery({ photos, judul }: { photos: Foto[]; judul: string }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].roomGallery
   const [aktif, setAktif] = useState(0)
   const terpilih = photos[aktif]
 
@@ -36,10 +41,10 @@ export function RoomGallery({ photos, judul }: { photos: Foto[]; judul: string }
       <div className="flex aspect-4/3 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/40">
         <div className="text-center">
           <p className="text-sm text-muted-foreground">
-            {judul}: Pemilik belum mengunggah foto.
+            {fill(t.emptyTitle, { title: judul })}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Tambah foto kamar dari panel properti agar kamar ini lebih menarik.
+            {t.emptyHint}
           </p>
         </div>
       </div>
@@ -61,7 +66,7 @@ export function RoomGallery({ photos, judul }: { photos: Foto[]; judul: string }
         ) : (
           <div className="grid h-full place-items-center">
             <p className="text-sm text-muted-foreground">
-              Foto kamar ini belum tersedia.
+              {t.photoUnavailable}
             </p>
           </div>
         )}
@@ -74,7 +79,7 @@ export function RoomGallery({ photos, judul }: { photos: Foto[]; judul: string }
               <button
                 type="button"
                 onClick={() => setAktif(index)}
-                aria-label={`Tampilkan foto ${index + 1} dari ${photos.length}`}
+                aria-label={fill(t.showPhoto, { index: index + 1, total: photos.length })}
                 aria-pressed={index === aktif}
                 className={cn(
                   'relative size-20 overflow-hidden rounded-xl ring-2 transition-colors sm:size-24',
@@ -85,7 +90,7 @@ export function RoomGallery({ photos, judul }: { photos: Foto[]; judul: string }
                   <Image src={foto.url} alt="" fill sizes="6rem" className="object-cover" />
                 ) : (
                   <span className="grid h-full place-items-center bg-muted text-[10px] text-muted-foreground">
-                    Tidak ada
+                    {t.noneThumb}
                   </span>
                 )}
               </button>

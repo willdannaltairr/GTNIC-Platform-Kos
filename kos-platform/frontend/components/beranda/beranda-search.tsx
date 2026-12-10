@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Search } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
+import { publicDict } from '@/lib/i18n-public'
 
 /**
  * Kolom pencarian di tengah atas beranda.
@@ -14,6 +16,8 @@ import { Search } from 'lucide-react'
  */
 export function BerandaSearch() {
   const router = useRouter()
+  const { locale } = useLanguage()
+  const t = publicDict[locale].berandaSearch
   const [q, setQ] = useState('')
 
   const submit = (event: React.FormEvent<HTMLFormElement>): void => {
@@ -26,7 +30,7 @@ export function BerandaSearch() {
   return (
     <form onSubmit={submit} className="mx-auto w-full max-w-2xl" role="search">
       <label htmlFor="beranda-q" className="sr-only">
-        Cari kos
+        {t.label}
       </label>
 
       <div className="flex items-center gap-2 rounded-full border border-border bg-card py-2 pl-5 pr-2 shadow-sm transition-shadow focus-within:shadow-md">
@@ -37,7 +41,7 @@ export function BerandaSearch() {
           name="q"
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          placeholder="Cari kos, kampus, atau daerah, mis. dekat UI"
+          placeholder={t.placeholder}
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
 
@@ -45,12 +49,12 @@ export function BerandaSearch() {
           type="submit"
           className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Cari
+          {t.button}
         </button>
       </div>
 
       <p className="mt-2 text-center text-xs text-muted-foreground">
-        Hasil lengkap beserta penyaring harga, fasilitas, dan tipe kos ada di halaman Cari Kos.
+        {t.note}
       </p>
     </form>
   )

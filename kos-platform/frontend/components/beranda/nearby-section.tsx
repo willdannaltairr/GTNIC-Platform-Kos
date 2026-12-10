@@ -6,6 +6,9 @@ import { Loader2, LocateFixed, MapPin, ShieldAlert } from 'lucide-react'
 import { PropertyCard } from '@/components/property-card'
 import { JudulSeksi, Seksi } from '@/components/site/kerangka'
 import { fetchProperties, type PropertyListItem } from '@/lib/api'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 
 /** Radius bawaan rekomendasi "sekitar saya". */
 const RADIUS_KM = 15
@@ -27,12 +30,16 @@ type Keadaan =
  * biasanya berhasil kalau dicoba lagi di tempat lain; menyuruh orang membuka
  * setelan untuk keduanya hanya membuang waktunya.
  */
-const pesanGalat = (error: GeolocationPositionError): string => {
+const pesanGalat = (
+  error: GeolocationPositionError,
+  locale: 'id' | 'en',
+): string => {
+  const t = publicDict[locale].nearby
   if (error.code === error.PERMISSION_DENIED) return 'ditolak'
   if (error.code === error.POSITION_UNAVAILABLE) {
-    return 'Lokasi perangkat tidak tersedia. Coba lagi di tempat dengan sinyal GPS lebih baik.'
+    return t.locUnavailable
   }
-  return 'Pencarian lokasi memakan waktu terlalu lama. Coba lagi sebentar lagi.'
+  return t.locTimeout
 }
 
 /**
@@ -48,6 +55,8 @@ const pesanGalat = (error: GeolocationPositionError): string => {
  * menambah satu langkah tanpa alasan.
  */
 export function NearbySection() {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].nearby
   const [keadaan, setKeadaan] = useState<Keadaan>({ tahap: 'diam' })
 
   const cari = useCallback((jarak: number): Promise<void> => {
@@ -68,7 +77,7 @@ export function NearbySection() {
           if (hasil === null) {
             setKeadaan({
               tahap: 'gagal',
-              pesan: 'Daftar kos belum dapat dimuat. Pastikan server API berjalan, lalu coba lagi.',
+              pesan: publicDict[locale].nearby.listLoadError,
             })
             return resolve()
           }
@@ -81,7 +90,7 @@ export function NearbySection() {
           resolve()
         },
         (error) => {
-          const pesan = pesanGalat(error)
+          const pesan = pesanGalat(error, locale)
           setKeadaan(pesan === 'ditolak' ? { tahap: 'ditolak' } : { tahap: 'gagal', pesan })
           resolve()
         },
@@ -91,7 +100,7 @@ export function NearbySection() {
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 },
       )
     })
-  }, [])
+  }, [locale])
 
   useEffect(() => {
     if (!('permissions' in navigator)) return
@@ -118,9 +127,9 @@ export function NearbySection() {
     <Seksi id="sekitar-saya">
       <JudulSeksi
         id="sekitar-saya-title"
-        eyebrow="Terdekat dari Anda"
-        title="Sekitar Anda"
-        description={`Kos terdekat dari lokasi perangkat, diurutkan dari yang paling dekat dalam radius ${RADIUS_KM} km.`}
+        eyebrow={t.eyebrow}
+        title={t.title}
+        description={fill(t.description, { radius: RADIUS_KM })}
         aksi={
           keadaan.tahap !== 'siap' && (
             <button
@@ -134,7 +143,7 @@ export function NearbySection() {
               ) : (
                 <LocateFixed className="size-4" aria-hidden="true" />
               )}
-              {memuat ? 'Mencari lokasi…' : 'Gunakan lokasi saya'}
+              {memuat ? t.locating : t.useLocation}
             </button>
           )
         }
@@ -142,9 +151,7 @@ export function NearbySection() {
 
       {keadaan.tahap === 'diam' && (
         <p className="mt-5 rounded-2xl border border-dashed border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-          Tekan <span className="font-medium text-foreground">Gunakan lokasi saya</span> dan
-          peramban akan meminta izin lokasi. Izin ini dipakai sekali untuk menghitung jarak ke
-          tiap kos, posisinya tidak disimpan di server maupun dibagikan ke pemilik kos.
+          {t.idleBefore}<span className="font-medium text-foreground">{t.idleButton}</span>{t.idleAfter}
         </p>
       )}
 
@@ -152,18 +159,15 @@ export function NearbySection() {
         <div className="mt-5 flex gap-3 rounded-2xl border border-border bg-card p-6">
           <ShieldAlert className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="text-sm leading-relaxed text-muted-foreground">
-            <p className="font-medium text-foreground">Izin lokasi ditolak.</p>
+            <p className="font-medium text-foreground">{t.deniedTitle}</p>
             <p className="mt-1">
-              Peramban memblokir permintaan lokasi untuk situs ini, jadi permintaan berikutnya
-              tidak akan memunculkan kotak izin lagi. Untuk mengaktifkannya, buka setelan situs di
-              ikon gembok pada bilah alamat, izinkan akses lokasi, lalu muat ulang halaman.
+              {t.deniedText}
             </p>
             <p className="mt-2">
-              Tanpa lokasi, Anda masih bisa mencari lewat{' '}
+              {t.deniedBefore}
               <Link href="/kos" className="font-medium text-primary hover:text-primary-strong">
-                halaman Cari Kos
-              </Link>{' '}
-             , kota dan kecamatan bisa diisi manual.
+                {t.deniedLink}
+              </Link>{t.deniedAfter}
             </p>
           </div>
         </div>
@@ -171,7 +175,7 @@ export function NearbySection() {
 
       {keadaan.tahap === 'gagal' && (
         <div className="mt-5 rounded-2xl border border-dashed border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-          <p className="font-medium text-foreground">Lokasi belum bisa dipakai.</p>
+          <p className="font-medium text-foreground">{t.failTitle}</p>
           <p className="mt-1">{keadaan.pesan}</p>
         </div>
       )}
@@ -179,15 +183,14 @@ export function NearbySection() {
       {keadaan.tahap === 'kosong' && (
         <div className="mt-5 rounded-2xl border border-dashed border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
           <p className="font-medium text-foreground">
-            Belum ada kos dalam radius {RADIUS_KM} km dari lokasi Anda.
+            {fill(t.emptyTitle, { radius: RADIUS_KM })}
           </p>
           <p className="mt-1">
-            Data properti di platform ini masih terbatas pada beberapa kota, jadi kota Anda mungkin
-            belum tercakup. Coba lihat{' '}
+            {t.emptyBefore}
             <Link href="/kos" className="font-medium text-primary hover:text-primary-strong">
-              seluruh kos yang tersedia
+              {t.emptyLink}
             </Link>
-            .
+            {t.emptyAfter}
           </p>
         </div>
       )}
@@ -196,13 +199,13 @@ export function NearbySection() {
         <>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {keadaan.kos.map((kos) => (
-              <PropertyCard key={kos.id} property={kos} />
+              <PropertyCard key={kos.id} property={kos} locale={locale} />
             ))}
           </div>
 
           <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-            {keadaan.total} kos dalam radius {RADIUS_KM} km, diurutkan dari yang terdekat.
+            {fill(t.readyFooter, { total: keadaan.total, radius: RADIUS_KM })}
           </p>
         </>
       )}

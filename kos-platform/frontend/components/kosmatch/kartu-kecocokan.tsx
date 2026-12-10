@@ -1,7 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Navigation } from 'lucide-react'
-import { PROPERTY_TYPE_LABEL, formatJarak, formatRupiah } from '@/lib/format'
+import { formatJarak, formatRupiah } from '@/lib/format'
+import { fill, propertyTypeLabel, type Locale } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import type { FaktorSkor, HasilKosMatch } from '@/lib/kosmatch'
 import { cn } from '@/lib/utils'
 
@@ -37,7 +39,8 @@ const lebar = (skor: number | null): string => {
   return `${Math.max(0, Math.min(100, skor))}%`
 }
 
-function BarisFaktor({ faktor }: { faktor: FaktorSkor }) {
+function BarisFaktor({ faktor, locale }: { faktor: FaktorSkor; locale: Locale }) {
+  const t = publicDict[locale].kartuKecocokan
   const dihitung = faktor.skor !== null
 
   return (
@@ -45,11 +48,11 @@ function BarisFaktor({ faktor }: { faktor: FaktorSkor }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="text-xs font-medium text-foreground">
           {faktor.label}
-          <span className="ml-1.5 font-normal text-muted-foreground">bobot {faktor.bobot}</span>
+          <span className="ml-1.5 font-normal text-muted-foreground">{fill(t.weight, { weight: faktor.bobot })}</span>
         </span>
 
         <span className={cn('text-xs font-semibold', dihitung ? 'text-foreground' : 'text-muted-foreground')}>
-          {dihitung ? `${faktor.skor}` : 'tidak dihitung'}
+          {dihitung ? `${faktor.skor}` : t.notScored}
         </span>
       </div>
 
@@ -65,7 +68,16 @@ function BarisFaktor({ faktor }: { faktor: FaktorSkor }) {
   )
 }
 
-export function KartuKecocokan({ hasil, peringkat }: { hasil: HasilKosMatch; peringkat: number }) {
+export function KartuKecocokan({
+  hasil,
+  peringkat,
+  locale = 'id',
+}: {
+  hasil: HasilKosMatch
+  peringkat: number
+  locale?: Locale
+}) {
+  const t = publicDict[locale].kartuKecocokan
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex flex-col gap-4 p-4 sm:flex-row">
@@ -83,7 +95,7 @@ export function KartuKecocokan({ hasil, peringkat }: { hasil: HasilKosMatch; per
             />
           ) : (
             <span className="grid h-full place-items-center px-2 text-center text-xs text-muted-foreground">
-              Foto belum tersedia
+              {t.photoUnavailable}
             </span>
           )}
         </Link>
@@ -92,7 +104,7 @@ export function KartuKecocokan({ hasil, peringkat }: { hasil: HasilKosMatch; per
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Peringkat {peringkat}
+                {fill(t.rank, { rank: peringkat })}
               </p>
               <h3 className="mt-1 text-base font-semibold tracking-tight">
                 <Link href={`/kos/${hasil.slug}`} className="hover:underline">
@@ -118,36 +130,36 @@ export function KartuKecocokan({ hasil, peringkat }: { hasil: HasilKosMatch; per
                 <span className="text-xs font-semibold">%</span>
               </span>
               <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.1em]">
-                kecocokan
+                {t.matchLabel}
               </span>
             </span>
           </div>
 
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
             <div>
-              <dt className="text-muted-foreground">Harga termurah</dt>
+              <dt className="text-muted-foreground">{t.cheapestPrice}</dt>
               <dd className="mt-0.5 font-semibold">
-                {formatRupiah(hasil.hargaTermurah)}
-                <span className="font-normal text-muted-foreground"> /bulan</span>
+                {formatRupiah(hasil.hargaTermurah, locale)}
+                <span className="font-normal text-muted-foreground">{t.perMonth}</span>
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Kamar tersedia</dt>
+              <dt className="text-muted-foreground">{t.roomsAvailable}</dt>
               <dd className="mt-0.5 font-semibold">{hasil.kamarTersedia}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Jarak</dt>
+              <dt className="text-muted-foreground">{t.distance}</dt>
               <dd className="mt-0.5 inline-flex items-center gap-1 font-semibold">
                 {hasil.jarakKm !== null && (
                   <Navigation className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
                 )}
-                {hasil.jarakKm === null ? 'Tidak diukur' : formatJarak(hasil.jarakKm)}
+                {hasil.jarakKm === null ? t.notMeasured : formatJarak(hasil.jarakKm, locale)}
               </dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Jenis</dt>
+              <dt className="text-muted-foreground">{t.type}</dt>
               <dd className="mt-0.5 font-semibold">
-                {PROPERTY_TYPE_LABEL[hasil.propertyType] ?? hasil.propertyType}
+                {propertyTypeLabel(hasil.propertyType, locale)}
               </dd>
             </div>
           </dl>
@@ -156,12 +168,12 @@ export function KartuKecocokan({ hasil, peringkat }: { hasil: HasilKosMatch; per
 
       <div className="border-t border-border px-4 pb-4 pt-3">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          Dari mana angka ini
+          {t.breakdownTitle}
         </p>
 
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {hasil.faktor.map((faktor) => (
-            <BarisFaktor key={faktor.id} faktor={faktor} />
+            <BarisFaktor key={faktor.id} faktor={faktor} locale={locale} />
           ))}
         </ul>
       </div>

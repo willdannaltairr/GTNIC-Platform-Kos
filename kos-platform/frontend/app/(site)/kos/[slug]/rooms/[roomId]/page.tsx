@@ -9,12 +9,10 @@ import { UlasanKamar } from '@/components/kos/ulasan-kamar'
 import { fetchRoom, fetchRoomsBySlug } from '@/lib/rooms'
 import { fetchProperty } from '@/lib/api'
 import { fetchUlasanProperti } from '@/lib/reviews'
-import {
-  BATHROOM_LABEL,
-  ROOM_STATUS_LABEL,
-  formatNumber,
-  formatRupiah,
-} from '@/lib/format'
+import { formatNumber, formatRupiah } from '@/lib/format'
+import { dictionaries, fill, roomStatusLabel } from '@/lib/i18n'
+import { getLocale } from '@/lib/i18n-server'
+import { publicDict } from '@/lib/i18n-public'
 
 /**
  * Detail satu kamar di dalam sebuah kos.
@@ -42,16 +40,24 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; roomId: string }>
 }): Promise<Metadata> {
+  const locale = await getLocale()
+  const t = publicDict[locale].room
   const { roomId } = await params
   const kamar = await fetchRoom(roomId)
 
   if (!kamar) {
-    return { title: 'Kamar tidak ditemukan' }
+    return { title: t.metaNotFound }
   }
 
   return {
-    title: `Kamar ${kamar.roomNumber}, ${kamar.propertyName}`,
-    description: `Kamar ${kamar.roomNumber} di ${kamar.propertyName}, ${kamar.district}, ${kamar.city}. ${formatRupiah(kamar.monthlyPrice)} per bulan.`,
+    title: fill(t.metaTitle, { number: kamar.roomNumber, property: kamar.propertyName }),
+    description: fill(t.metaDescription, {
+      number: kamar.roomNumber,
+      property: kamar.propertyName,
+      district: kamar.district,
+      city: kamar.city,
+      price: formatRupiah(kamar.monthlyPrice, locale),
+    }),
   }
 }
 
@@ -60,6 +66,8 @@ export default async function KamarPublikPage({
 }: {
   params: Promise<{ slug: string; roomId: string }>
 }) {
+  const locale = await getLocale()
+  const t = publicDict[locale].room
   const { slug, roomId } = await params
 
   const kamar = await fetchRoom(roomId)
@@ -87,7 +95,7 @@ export default async function KamarPublikPage({
 
   const luas =
     kamar.areaWidth !== null && kamar.areaLength !== null
-      ? `${formatNumber(kamar.areaWidth)} x ${formatNumber(kamar.areaLength)} m`
+      ? `${formatNumber(kamar.areaWidth, locale)} x ${formatNumber(kamar.areaLength, locale)} m`
       : null
 
   return (
@@ -110,15 +118,15 @@ export default async function KamarPublikPage({
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <Home className="size-4" aria-hidden="true" />
-          Kembali ke beranda
+          {t.backHome}
         </Link>
       </div>
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-balance font-heading font-semibold leading-[1.08] tracking-[-0.035em] text-[clamp(1.75rem,3.6vw,2.6rem)]">
-            Kamar {kamar.roomNumber}
-            {kamar.roomName ? ` · ${kamar.roomName}` : ''}
+            {fill(t.roomTitle, { number: kamar.roomNumber })}
+            {kamar.roomName ? fill(t.roomNameSuffix, { name: kamar.roomName }) : ''}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {kamar.propertyName} · {kamar.district}, {kamar.city}
@@ -130,7 +138,7 @@ export default async function KamarPublikPage({
             STATUS_NADA[kamar.availabilityStatus] ?? STATUS_NADA.INACTIVE
           }`}
         >
-          {ROOM_STATUS_LABEL[kamar.availabilityStatus] ?? kamar.availabilityStatus}
+          {roomStatusLabel(kamar.availabilityStatus, locale)}
         </span>
       </header>
 
@@ -139,39 +147,39 @@ export default async function KamarPublikPage({
           photos={kamar.photos.map((foto) => ({
             id: foto.id,
             url: foto.url,
-            alt: foto.alt ?? `Kamar ${kamar.roomNumber}`,
+            alt: foto.alt ?? fill(t.photoAlt, { number: kamar.roomNumber }),
           }))}
-          judul={`Kamar ${kamar.roomNumber}`}
+          judul={fill(t.roomTitle, { number: kamar.roomNumber })}
         />
 
-        <UlasanKamar slug={slug} propertyName={properti.name} ulasan={ulasanProperti} />
+        <UlasanKamar slug={slug} propertyName={properti.name} ulasan={ulasanProperti} locale={locale} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold tracking-tight">Tentang kamar ini</h2>
+            <h2 className="text-sm font-semibold tracking-tight">{t.aboutTitle}</h2>
 
             <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <Fakta
                 ikon={<Ruler className="size-4" aria-hidden="true" />}
-                label="Luas"
-                nilai={luas ?? 'Belum dicatat pemilik'}
+                label={t.areaLabel}
+                nilai={luas ?? t.areaUnrecorded}
               />
               <Fakta
                 ikon={<Bath className="size-4" aria-hidden="true" />}
-                label="Kamar mandi"
-                nilai={BATHROOM_LABEL[kamar.bathroomType] ?? kamar.bathroomType}
+                label={t.bathroomLabel}
+                nilai={dictionaries[locale].filters.bathrooms[kamar.bathroomType] ?? kamar.bathroomType}
               />
               <Fakta
                 ikon={<Users className="size-4" aria-hidden="true" />}
-                label="Kapasitas"
-                nilai={`Maksimal ${kamar.maximumOccupants} orang`}
+                label={t.capacityLabel}
+                nilai={fill(t.capacityValue, { count: kamar.maximumOccupants })}
               />
               <Fakta
                 ikon={<Maximize className="size-4" aria-hidden="true" />}
-                label="Lantai"
-                nilai={kamar.floorNumber === null ? 'Tidak dicatat' : `Lantai ${kamar.floorNumber}`}
+                label={t.floorLabel}
+                nilai={kamar.floorNumber === null ? t.floorUnrecorded : fill(t.floorValue, { floor: kamar.floorNumber })}
               />
             </dl>
 
@@ -181,19 +189,17 @@ export default async function KamarPublikPage({
               </p>
             ) : (
               <p className="mt-5 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
-                Pemilik belum menuliskan deskripsi kamar ini. Yang tercatat hanya luas, tipe kamar
-                mandi, dan kapasitasnya.
+                {t.descriptionEmpty}
               </p>
             )}
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold tracking-tight">Fasilitas kamar</h2>
+            <h2 className="text-sm font-semibold tracking-tight">{t.facilitiesTitle}</h2>
 
             {kamar.facilities.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">
-                Pemilik belum mencatat fasilitas khusus untuk kamar ini. Fasilitas bersama biasanya
-                ada di halaman kosnya.
+                {t.facilitiesEmpty}
               </p>
             ) : (
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -211,7 +217,7 @@ export default async function KamarPublikPage({
             {properti.facilities.filter((item) => item.category === 'PROPERTY').length > 0 && (
               <>
                 <h3 className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Fasilitas bersama
+                  {t.sharedFacilitiesTitle}
                 </h3>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {properti.facilities
@@ -231,7 +237,7 @@ export default async function KamarPublikPage({
 
           {kamarLain.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-5">
-              <h2 className="text-sm font-semibold tracking-tight">Kamar lain yang tersedia</h2>
+              <h2 className="text-sm font-semibold tracking-tight">{t.otherRoomsTitle}</h2>
               <ul className="mt-3 divide-y divide-border">
                 {kamarLain.slice(0, 5).map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -239,11 +245,11 @@ export default async function KamarPublikPage({
                       href={`/kos/${slug}/rooms/${item.id}`}
                       className="truncate text-sm font-medium hover:underline"
                     >
-                      Kamar {item.roomNumber}
-                      {item.roomName ? ` · ${item.roomName}` : ''}
+                      {fill(t.roomTitle, { number: item.roomNumber })}
+                      {item.roomName ? fill(t.roomNameSuffix, { name: item.roomName }) : ''}
                     </Link>
                     <span className="shrink-0 text-sm text-muted-foreground">
-                      {formatRupiah(item.monthlyPrice)}
+                      {formatRupiah(item.monthlyPrice, locale)}
                     </span>
                   </li>
                 ))}
@@ -255,15 +261,14 @@ export default async function KamarPublikPage({
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-              Sewa per bulan
+              {t.rentPerMonth}
             </p>
             <p className="mt-1 text-2xl font-bold tracking-tight">
-              {formatRupiah(kamar.monthlyPrice)}
+              {formatRupiah(kamar.monthlyPrice, locale)}
             </p>
 
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              Deposit dan biaya lain ditetapkan pemilik saat pengajuan ditinjau. Rincian lengkapnya
-              ada di halaman kos.
+              {t.depositNote}
             </p>
 
             <RoomBookingActions

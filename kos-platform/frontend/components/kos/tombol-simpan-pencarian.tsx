@@ -4,6 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { BellRing, BookmarkPlus, Check, Loader2 } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { simpanPencarian } from '@/lib/saved-searches'
 
 /**
@@ -31,6 +34,8 @@ export function TombolSimpanPencarian({
   /** Apakah ada setidaknya satu penyaring yang terisi. */
   adaIsi: boolean
 }) {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].simpanPencarian
   const { user, status } = useSession()
   const [terbuka, setTerbuka] = useState(false)
   const [nama, setNama] = useState('')
@@ -50,7 +55,7 @@ export function TombolSimpanPencarian({
       await simpanPencarian(bersih, filters)
       setTerbuka(false)
       setNama('')
-      setPesan({ nada: 'sukses', teks: `Pencarian "${bersih}" disimpan.` })
+      setPesan({ nada: 'sukses', teks: fill(t.savedSuccess, { name: bersih }) })
     } catch (error) {
       setPesan({ nada: 'bahaya', teks: (error as Error).message })
     } finally {
@@ -64,8 +69,7 @@ export function TombolSimpanPencarian({
   if (!adaIsi) {
     return (
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Isi minimal satu penyaring kalau ingin menyimpan pencarian ini dan diberi tahu saat ada kos
-        baru yang cocok.
+        {t.noFilterNote}
       </p>
     )
   }
@@ -81,7 +85,7 @@ export function TombolSimpanPencarian({
         className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"
       >
         <BellRing className="size-4" aria-hidden="true" />
-        Masuk untuk menyimpan pencarian
+        {t.signInToSave}
       </Link>
     )
   }
@@ -96,12 +100,12 @@ export function TombolSimpanPencarian({
       {terbuka ? (
         <form onSubmit={simpan} className="flex flex-wrap items-center gap-2">
           <label className="min-w-0 flex-1">
-            <span className="sr-only">Nama pencarian</span>
+            <span className="sr-only">{t.searchNameLabel}</span>
             <input
               type="text"
               value={nama}
               onChange={(event) => setNama(event.target.value)}
-              placeholder="Nama pencarian, mis. Kos putri Bandung"
+              placeholder={t.searchNamePlaceholder}
               autoFocus
               maxLength={80}
               className="h-9 w-full rounded-full border border-input bg-background px-4 text-sm outline-none focus:border-primary"
@@ -114,7 +118,7 @@ export function TombolSimpanPencarian({
             className="inline-flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
           >
             {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            Simpan
+            {t.save}
           </button>
 
           <button
@@ -125,7 +129,7 @@ export function TombolSimpanPencarian({
             }}
             className="inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
           >
-            Batal
+            {t.cancel}
           </button>
         </form>
       ) : (
@@ -135,7 +139,7 @@ export function TombolSimpanPencarian({
           className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/40"
         >
           <BookmarkPlus className="size-4" aria-hidden="true" />
-          Simpan pencarian ini
+          {t.saveThisSearch}
         </button>
       )}
 
@@ -152,14 +156,14 @@ export function TombolSimpanPencarian({
           {pesan.teks}
           {pesan.nada === 'sukses' && (
             <Link href="/pencarian-tersimpan" className="font-medium underline">
-              Lihat daftarnya
+              {t.viewList}
             </Link>
           )}
         </p>
       )}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Kami akan memberi tahu Anda saat ada kos baru yang cocok dengan penyaring ini.
+        {t.notifyNote}
       </p>
     </div>
   )

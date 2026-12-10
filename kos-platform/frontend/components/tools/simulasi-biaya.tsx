@@ -6,28 +6,16 @@ import { useSearchParams } from 'next/navigation'
 import { AlertTriangle, Loader2, Search, SlidersHorizontal } from 'lucide-react'
 import { JudulHalaman, Seksi, TOMBOL_SEKUNDER } from '@/components/site/kerangka'
 import { fetchProperties, fetchProperty, type PropertyDetail, type PropertyListItem } from '@/lib/api'
-import { COST_CONFIDENCE_CLASS, COST_CONFIDENCE_LABEL, formatRupiah } from '@/lib/format'
+import { COST_CONFIDENCE_CLASS, formatRupiah } from '@/lib/format'
+import { useLanguage } from '@/components/language/language-provider'
+import { costConfidenceLabel, fill } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 import { cn } from '@/lib/utils'
 
 /** Lama sewa yang bisa diproyeksikan: satu bulan sampai dua tahun. */
 const MIN_BULAN = 1
 const MAKS_BULAN = 24
 const PILIHAN_BULAN = [3, 6, 12, 24]
-
-/**
- * Nama jenis tagihan dalam bahasa sehari-hari.
- *
- * `FIXED` dan `MONTHLY` tumpang tindih di database dan diperlakukan sama oleh
- * perhitungan biaya, jadi keduanya diberi label yang sama di sini. Dua label
- * berbeda untuk dua hal yang tidak berbeda hanya membuat pembacanya mencari
- * perbedaan yang tidak ada.
- */
-const BILLING_LABEL: Record<string, string> = {
-  MONTHLY: 'Bulanan tetap',
-  FIXED: 'Bulanan tetap',
-  VARIABLE: 'Bulanan, mengikuti pemakaian',
-  ONE_TIME: 'Sekali bayar',
-}
 
 type HasilCari =
   | { tahap: 'diam' }
@@ -53,6 +41,8 @@ type HasilCari =
  * besar terlihat jauh lebih mahal daripada sebenarnya.
  */
 export function SimulasiBiaya() {
+  const { locale } = useLanguage()
+  const t = publicDict[locale].simulasi
   const params = useSearchParams()
   const slugAwal = params.get('kos')
 
@@ -129,24 +119,23 @@ export function SimulasiBiaya() {
     <>
       <Seksi garis={false}>
         <JudulHalaman
-          eyebrow="Alat"
-          title="Simulasi biaya total"
-          description="Harga sewa bulanan jarang menjadi biaya sebenarnya. Pilih kos, tentukan lama tinggal, lalu lihat seluruh komponen biayanya: mana yang tetap, mana yang mengikuti pemakaian, dan mana yang hanya sekali bayar."
+          eyebrow={t.eyebrow}
+          title={t.title}
+          description={t.description}
         />
       </Seksi>
 
       <Seksi>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight">Pilih kos yang dihitung</h2>
+            <h2 className="text-base font-semibold tracking-tight">{t.chooseTitle}</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              Cari berdasarkan nama atau daerahnya. Yang bisa dipilih hanya kos yang sudah terbit
-              dan terverifikasi, karena hanya kos itu yang data biayanya lengkap.
+              {t.chooseText}
             </p>
 
             <form onSubmit={cariKos} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
               <label className="relative flex-1">
-                <span className="sr-only">Kata kunci kos</span>
+                <span className="sr-only">{t.keywordLabel}</span>
                 <Search
                   className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
@@ -155,33 +144,32 @@ export function SimulasiBiaya() {
                   type="search"
                   value={kata}
                   onChange={(event) => setKata(event.target.value)}
-                  placeholder="Mis. Melati, atau Kebayoran"
+                  placeholder={t.keywordPlaceholder}
                   className="h-11 w-full rounded-full bg-card pl-11 pr-4 text-sm text-foreground outline-none ring-1 ring-border/70 transition-shadow placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
                 />
               </label>
 
               <button type="submit" className={TOMBOL_SEKUNDER}>
-                Cari kos
+                {t.searchButton}
               </button>
             </form>
 
             {hasilCari.tahap === 'memuat' && (
               <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Mencari kos...
+                {t.searching}
               </p>
             )}
 
             {hasilCari.tahap === 'gagal' && (
               <p className="mt-4 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-800 ring-1 ring-amber-200">
-                Daftar kos tidak bisa dimuat sekarang. Coba lagi sebentar lagi.
+                {t.searchFail}
               </p>
             )}
 
             {hasilCari.tahap === 'hasil' && hasilCari.items.length === 0 && (
               <p className="mt-4 rounded-xl border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground">
-                Tidak ada kos terverifikasi yang cocok dengan kata kunci itu. Coba nama daerah atau
-                nama kos yang lain.
+                {t.searchEmpty}
               </p>
             )}
 
@@ -205,8 +193,8 @@ export function SimulasiBiaya() {
                       </span>
                       <span className="mt-2 block text-sm font-semibold tabular-nums text-primary">
                         {item.minMonthlyPrice === null
-                          ? 'Harga belum dicatat'
-                          : `${formatRupiah(item.minMonthlyPrice)}/bulan`}
+                          ? t.priceNotRecorded
+                          : `${formatRupiah(item.minMonthlyPrice, locale)}${t.perMonth}`}
                       </span>
                     </button>
                   </li>
@@ -219,12 +207,11 @@ export function SimulasiBiaya() {
             <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
               <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
                 <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
-                Lama tinggal
+                {t.stayTitle}
               </h2>
 
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                Perkiraan biaya berubah menurut lama tinggal, karena biaya sekali bayar hanya
-                muncul di awal.
+                {t.stayText}
               </p>
 
               <div className="mt-4 flex flex-wrap gap-2">
@@ -241,16 +228,16 @@ export function SimulasiBiaya() {
                         : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/40',
                     )}
                   >
-                    {pilihan} bulan
+                    {fill(t.months, { months: pilihan })}
                   </button>
                 ))}
               </div>
 
               <label className="mt-5 block">
                 <span className="flex items-baseline justify-between text-xs font-medium text-muted-foreground">
-                  <span>Lama tinggal</span>
+                  <span>{t.stayLabel}</span>
                   <span className="text-sm font-semibold tabular-nums text-foreground">
-                    {bulan} bulan
+                    {fill(t.stayValue, { months: bulan })}
                   </span>
                 </span>
 
@@ -265,7 +252,7 @@ export function SimulasiBiaya() {
                 />
 
                 <span className="mt-1 block text-[11px] text-muted-foreground">
-                  {MIN_BULAN} sampai {MAKS_BULAN} bulan
+                  {fill(t.rangeText, { min: MIN_BULAN, max: MAKS_BULAN })}
                 </span>
               </label>
             </div>
@@ -283,13 +270,12 @@ export function SimulasiBiaya() {
       {!slug && !memuatProperti && (
         <Seksi>
           <div className="rounded-3xl border border-dashed border-border bg-card px-6 py-12 text-center">
-            <p className="text-sm font-semibold">Belum ada kos yang dipilih</p>
+            <p className="text-sm font-semibold">{t.noneSelectedTitle}</p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Cari kos di atas, atau buka simulasi langsung dari halaman kos mana pun. Rincian
-              biayanya juga bisa Anda tambahkan ke perbandingan lewat halaman Bandingkan kos.
+              {t.noneSelectedText}
             </p>
             <Link href="/kos" className={cn(TOMBOL_SEKUNDER, 'mt-5')}>
-              Cari kos dulu
+              {t.searchFirstButton}
             </Link>
           </div>
         </Seksi>
@@ -298,10 +284,9 @@ export function SimulasiBiaya() {
       {slug && !memuatProperti && properti === null && (
         <Seksi>
           <div className="rounded-3xl border border-border bg-card px-6 py-10 text-center">
-            <p className="text-sm font-semibold">Kos ini tidak bisa dibuka</p>
+            <p className="text-sm font-semibold">{t.cannotOpenTitle}</p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Kemungkinan pemiliknya menariknya dari peredaran atau kosnya belum terverifikasi.
-              Pilih kos lain dari hasil pencarian di atas.
+              {t.cannotOpenText}
             </p>
           </div>
         </Seksi>
@@ -324,76 +309,75 @@ export function SimulasiBiaya() {
                   COST_CONFIDENCE_CLASS[ringkasan.confidence] ?? 'bg-muted ring-border',
                 )}
               >
-                {COST_CONFIDENCE_LABEL[ringkasan.confidence] ?? ringkasan.confidence}
+                {costConfidenceLabel(ringkasan.confidence, locale)}
               </span>
             </div>
 
             <dl className="mt-6 grid gap-4 sm:grid-cols-3">
               <div className="rounded-3xl border border-border bg-card p-5">
                 <dt className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Biaya hangus per bulan
+                  {t.monthlyBurnTitle}
                 </dt>
                 <dd className="mt-2 text-2xl font-bold tabular-nums text-foreground">
-                  {rataBulan === null ? '-' : formatRupiah(rataBulan)}
+                  {rataBulan === null ? '-' : formatRupiah(rataBulan, locale)}
                 </dd>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                  Rata-rata selama {bulan} bulan, tanpa deposit karena uang itu kembali saat keluar.
+                  {fill(t.monthlyBurnNote, { months: bulan })}
                 </p>
               </div>
 
               <div className="rounded-3xl border border-border bg-card p-5">
                 <dt className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Biaya awal masuk
+                  {t.upfrontTitle}
                 </dt>
                 <dd className="mt-2 text-2xl font-bold tabular-nums text-foreground">
-                  {formatRupiah(ringkasan.upfrontTotal)}
+                  {formatRupiah(ringkasan.upfrontTotal, locale)}
                 </dd>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                  Sewa bulan pertama, deposit {formatRupiah(ringkasan.depositAmount)}
+                  {t.upfrontNoteBefore}{formatRupiah(ringkasan.depositAmount, locale)}
                   {ringkasan.oneTimeOther > 0 &&
-                    `, dan biaya lain ${formatRupiah(ringkasan.oneTimeOther)}`}
-                  .
+                    `${t.upfrontOther}${formatRupiah(ringkasan.oneTimeOther, locale)}`}
+                  {t.upfrontNoteAfter}
                 </p>
               </div>
 
               <div className="rounded-3xl border border-border bg-accent/60 p-5">
                 <dt className="text-xs font-medium uppercase tracking-[0.12em] text-accent-foreground/80">
-                  Total uang selama {bulan} bulan
+                  {fill(t.totalSpentTitle, { months: bulan })}
                 </dt>
                 <dd className="mt-2 text-2xl font-bold tabular-nums text-accent-foreground">
-                  {total === null ? '-' : formatRupiah(total)}
+                  {total === null ? '-' : formatRupiah(total, locale)}
                 </dd>
                 <p className="mt-1.5 text-xs leading-relaxed text-accent-foreground/80">
-                  Termasuk deposit {formatRupiah(ringkasan.depositAmount)} yang kembali saat keluar.
-                  Biaya hangusnya {hangus === null ? '-' : formatRupiah(hangus)}.
+                  {fill(t.totalNote, {
+                    deposit: formatRupiah(ringkasan.depositAmount, locale),
+                    spent: hangus === null ? '-' : formatRupiah(hangus, locale),
+                  })}
                 </p>
               </div>
             </dl>
           </Seksi>
 
           <Seksi>
-            <h2 className="text-lg font-semibold tracking-tight">Rincian komponen biaya</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{t.detailTitle}</h2>
             <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Seluruh baris di bawah dicatat oleh pemilik kosnya. Yang masih bertanda perkiraan
-              berarti pemiliknya sendiri belum memastikan nominalnya, dan itu pertanyaan yang layak
-              Anda ajukan saat survei.
+              {t.detailText}
             </p>
 
             {komponen.length === 0 ? (
               <p className="mt-5 rounded-2xl border border-border bg-card px-4 py-3.5 text-sm text-muted-foreground">
-                Pemilik kos ini belum mencatat komponen biaya apa pun. Yang bisa dihitung hanya
-                harga sewa kamarnya, yaitu {formatRupiah(ringkasan.monthlyRent)} per bulan.
+                {fill(t.noComponents, { rent: formatRupiah(ringkasan.monthlyRent, locale) })}
               </p>
             ) : (
               <div className="mt-5 grid gap-5 lg:grid-cols-2">
                 <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
                   <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Bulanan
+                    {t.monthlyHeading}
                   </h3>
 
                   {bulanan.length === 0 ? (
                     <p className="mt-3 text-sm text-muted-foreground">
-                      Tidak ada biaya bulanan selain sewa.
+                      {t.noMonthly}
                     </p>
                   ) : (
                     <ul className="mt-3">
@@ -405,7 +389,7 @@ export function SimulasiBiaya() {
                           <div className="min-w-0">
                             <p className="text-sm font-medium">{item.name}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {BILLING_LABEL[item.billingType] ?? item.billingType}
+                              {t.billing[item.billingType] ?? item.billingType}
                             </p>
                             {item.description && (
                               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -416,7 +400,7 @@ export function SimulasiBiaya() {
 
                           <div className="shrink-0 text-right">
                             <p className="text-sm font-semibold tabular-nums">
-                              {formatRupiah(item.amount)}
+                              {formatRupiah(item.amount, locale)}
                             </p>
                             <span
                               className={cn(
@@ -424,7 +408,7 @@ export function SimulasiBiaya() {
                                 COST_CONFIDENCE_CLASS[item.confidence] ?? 'bg-muted ring-border',
                               )}
                             >
-                              {COST_CONFIDENCE_LABEL[item.confidence] ?? item.confidence}
+                              {costConfidenceLabel(item.confidence, locale)}
                             </span>
                           </div>
                         </li>
@@ -433,21 +417,21 @@ export function SimulasiBiaya() {
                   )}
 
                   <div className="mt-4 flex items-center justify-between rounded-2xl bg-background px-4 py-3">
-                    <span className="text-sm text-muted-foreground">Sewa + biaya bulanan</span>
+                    <span className="text-sm text-muted-foreground">{t.rentPlusMonthly}</span>
                     <span className="text-sm font-bold tabular-nums">
-                      ± {formatRupiah(ringkasan.monthlyTotalEstimated)}
+                      ± {formatRupiah(ringkasan.monthlyTotalEstimated, locale)}
                     </span>
                   </div>
                 </div>
 
                 <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
                   <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Sekali bayar
+                    {t.oneTimeHeading}
                   </h3>
 
                   {sekaliBayar.length === 0 ? (
                     <p className="mt-3 text-sm text-muted-foreground">
-                      Tidak ada biaya sekali bayar yang dicatat, termasuk deposit.
+                      {t.noOneTime}
                     </p>
                   ) : (
                     <ul className="mt-3">
@@ -460,8 +444,8 @@ export function SimulasiBiaya() {
                             <p className="text-sm font-medium">{item.name}</p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {item.isRefundable
-                                ? 'Dikembalikan saat keluar'
-                                : 'Tidak dikembalikan'}
+                                ? t.refundable
+                                : t.nonRefundable}
                             </p>
                             {item.description && (
                               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -472,7 +456,7 @@ export function SimulasiBiaya() {
 
                           <div className="shrink-0 text-right">
                             <p className="text-sm font-semibold tabular-nums">
-                              {formatRupiah(item.amount)}
+                              {formatRupiah(item.amount, locale)}
                             </p>
                             <span
                               className={cn(
@@ -480,7 +464,7 @@ export function SimulasiBiaya() {
                                 COST_CONFIDENCE_CLASS[item.confidence] ?? 'bg-muted ring-border',
                               )}
                             >
-                              {COST_CONFIDENCE_LABEL[item.confidence] ?? item.confidence}
+                              {costConfidenceLabel(item.confidence, locale)}
                             </span>
                           </div>
                         </li>
@@ -489,9 +473,9 @@ export function SimulasiBiaya() {
                   )}
 
                   <div className="mt-4 flex items-center justify-between rounded-2xl bg-background px-4 py-3">
-                    <span className="text-sm text-muted-foreground">Total di muka</span>
+                    <span className="text-sm text-muted-foreground">{t.upfrontTotalLabel}</span>
                     <span className="text-sm font-bold tabular-nums">
-                      ± {formatRupiah(ringkasan.depositAmount + ringkasan.oneTimeOther)}
+                      ± {formatRupiah(ringkasan.depositAmount + ringkasan.oneTimeOther, locale)}
                     </span>
                   </div>
                 </div>
@@ -499,7 +483,7 @@ export function SimulasiBiaya() {
             )}
 
             <div className="mt-5 rounded-2xl border border-border bg-background px-4 py-3.5">
-              <p className="text-xs font-semibold text-foreground">Rumus yang dipakai</p>
+              <p className="text-xs font-semibold text-foreground">{t.formulaTitle}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {ringkasan.formulas.projection}
               </p>
@@ -509,16 +493,15 @@ export function SimulasiBiaya() {
               <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm text-amber-800 ring-1 ring-amber-200">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span className="leading-relaxed">
-                  <span className="font-semibold">Tanyakan saat survei: </span>
-                  {ringkasan.unknowns.join(', ')}. Selama komponen itu belum dipastikan pemiliknya,
-                  angka di halaman ini adalah perkiraan, bukan tagihan.
+                  <span className="font-semibold">{t.askOnVisitPrefix}</span>
+                  {ringkasan.unknowns.join(', ')}{t.askOnVisitSuffix}
                 </span>
               </div>
             )}
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href={`/kos/${properti.slug}`} className={TOMBOL_SEKUNDER}>
-                Buka halaman kosnya
+                {t.openPropertyButton}
               </Link>
             </div>
           </Seksi>

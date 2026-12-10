@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react'
 import { PropertyCard } from '@/components/property-card'
 import { JudulSeksi, Seksi } from '@/components/site/kerangka'
 import { fetchProperties } from '@/lib/api'
+import { fill, type Locale } from '@/lib/i18n'
+import { publicDict } from '@/lib/i18n-public'
 
 /**
  * Satu baris rekomendasi untuk satu tipe kos.
@@ -20,19 +22,22 @@ export async function TypeSection({
   title,
   description,
   href,
+  locale = 'id',
 }: {
   type: 'KOS_PUTRA' | 'KOS_PUTRI'
   title: string
   description: string
   href: string
+  locale?: Locale
 }) {
+  const t = publicDict[locale].typeSection
   const hasil = await fetchProperties({ type, sort: 'newest', limit: 3 })
 
   return (
     <Seksi id={`tipe-${type}`}>
       <JudulSeksi
         id={`tipe-${type}`}
-        eyebrow="Rekomendasi"
+        eyebrow={t.eyebrow}
         title={title}
         description={description}
         aksi={
@@ -40,7 +45,7 @@ export async function TypeSection({
             href={href}
             className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-strong"
           >
-            Lihat semua
+            {t.viewAll}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         }
@@ -49,14 +54,14 @@ export async function TypeSection({
       {hasil && hasil.items.length > 0 ? (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {hasil.items.map((property) => (
-            <PropertyCard key={property.id} property={property} />
+            <PropertyCard key={property.id} property={property} locale={locale} />
           ))}
         </div>
       ) : (
         <p className="mt-8 rounded-2xl border border-dashed border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
           {hasil === null
-            ? 'Daftar kos belum dapat dimuat. Pastikan server API berjalan, lalu muat ulang halaman.'
-            : `Belum ada ${title.toLowerCase()} terverifikasi yang dipublikasikan.`}
+            ? t.loadError
+            : fill(t.empty, { title: title.toLowerCase() })}
         </p>
       )}
     </Seksi>
