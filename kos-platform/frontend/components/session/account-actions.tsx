@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Loader2, LogIn, LogOut } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
 import { useSession } from '@/components/session/session-provider'
 
 /** Inisial nama untuk avatar: maksimal dua huruf pertama. */
@@ -26,6 +27,7 @@ const initials = (name: string): string =>
  */
 export function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
   const { user, status, logout } = useSession()
+  const { dict } = useLanguage()
   const [keluar, setKeluar] = useState(false)
 
   const handleLogout = async (): Promise<void> => {
@@ -50,7 +52,7 @@ export function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
         className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
         <LogIn className="size-4 shrink-0" aria-hidden="true" />
-        Masuk
+        {dict.account.signIn}
       </Link>
     )
   }
@@ -77,8 +79,8 @@ export function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
         type="button"
         onClick={handleLogout}
         disabled={keluar}
-        aria-label="Keluar dari akun"
-        title="Keluar"
+        aria-label={dict.account.signOutAria}
+        title={dict.account.signOut}
         className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
       >
         {keluar ? (

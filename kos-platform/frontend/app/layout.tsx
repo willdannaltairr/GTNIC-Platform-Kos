@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { LanguageProvider } from '@/components/language/language-provider'
 import { SessionProvider } from '@/components/session/session-provider'
+import { getLocale } from '@/lib/i18n-server'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -18,9 +20,15 @@ export const metadata: Metadata = {
  * route group, landing punya chrome sendiri, sementara halaman lain memakai
  * header dan footer situs yang sudah ada.
  */
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Locale dibaca di sini, sekali: layout akar adalah satu-satunya tempat
+  // yang membungkus semua grup rute, jadi nilai awal provider dan atribut
+  // `lang` dokumen selalu sama, dan komponen server di bawahnya bisa membaca
+  // bahasa yang sama lewat `getLocale()` tanpa mengoper parameter manual.
+  const locale = await getLocale()
+
   return (
-    <html lang="id">
+    <html lang={locale}>
       <head>
         {/* Font dimuat lewat <link>, bukan next/font, karena next/font
             mengunduh berkasnya saat build, build akan gagal di mesin tanpa
@@ -41,8 +49,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col">
         {/* Provider dipasang di akar, bukan per route group, supaya landing,
             halaman situs, dan halaman auth membaca sesi yang sama, dan
-            perpanjangan token hanya berjalan sekali, bukan sekali per group. */}
-        <SessionProvider>{children}</SessionProvider>
+            perpanjangan token hanya berjalan sekali, bukan sekali per group.
+            LanguageProvider di luarnya dengan alasan yang sama: pilihan bahasa
+            tidak boleh ter-reset hanya karena pengguna berpindah grup rute. */}
+        <LanguageProvider initialLocale={locale}>
+          <SessionProvider>{children}</SessionProvider>
+        </LanguageProvider>
       </body>
     </html>
   )

@@ -1,14 +1,33 @@
-/** Pemformatan angka dan label dalam locale Indonesia. */
+/**
+ * Pemformatan angka dan label.
+ *
+ * Parameter locale bersifat opsional dan bawaan Indonesia: halaman yang
+ * belum dilokalkan tetap berperilaku seperti dulu, sedangkan halaman yang
+ * sudah memakai kamus (`lib/i18n.ts`) meneruskan locale aktifnya ke sini.
+ * Pemisahan ini disengaja — mengganti tanda tangan fungsi ini sekaligus di
+ * seluruh aplikasi akan menyentuh puluhan berkas untuk satu perubahan bahasa.
+ */
+import { dictionaries, fill, intlLocale, type Locale } from './i18n'
 
-const rupiah = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-})
+const rupiahFormatters: Record<Locale, Intl.NumberFormat> = {
+  id: new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }),
+  en: new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }),
+}
 
-export const formatRupiah = (value: number | null | undefined): string => {
-  if (value === null || value === undefined) return 'Belum ada harga'
-  return rupiah.format(value)
+export const formatRupiah = (
+  value: number | null | undefined,
+  locale: Locale = 'id',
+): string => {
+  if (value === null || value === undefined) return dictionaries[locale].property.noPrice
+  return rupiahFormatters[locale].format(value)
 }
 
 /**
@@ -23,7 +42,8 @@ export const formatRupiahRingkas = (value: number | null | undefined): string =>
   return formatRupiah(value)
 }
 
-export const formatNumber = (value: number): string => new Intl.NumberFormat('id-ID').format(value)
+export const formatNumber = (value: number, locale: Locale = 'id'): string =>
+  new Intl.NumberFormat(intlLocale(locale)).format(value)
 
 /**
  * Jarak untuk ditampilkan: "800 m" di bawah satu kilometer, "4,3 km" di atasnya.
@@ -31,10 +51,11 @@ export const formatNumber = (value: number): string => new Intl.NumberFormat('id
  * Di bawah 1 km, "0,8 km" menyembunyikan hal yang justru paling menentukan -
  * bahwa kosnya bisa dicapai jalan kaki.
  */
-export const formatJarak = (km: number | null | undefined): string => {
+export const formatJarak = (km: number | null | undefined, locale: Locale = 'id'): string => {
   if (km === null || km === undefined) return '-'
-  if (km < 1) return `${formatNumber(Math.round(km * 1000))} m`
-  return `${km.toFixed(1).replace('.', ',')} km`
+  if (km < 1) return `${formatNumber(Math.round(km * 1000), locale)} m`
+  const satuan = km.toFixed(1)
+  return `${locale === 'en' ? satuan : satuan.replace('.', ',')} km`
 }
 
 export const PROPERTY_TYPE_LABEL: Record<string, string> = {
@@ -68,40 +89,48 @@ export const COST_CONFIDENCE_CLASS: Record<string, string> = {
   NEEDS_CONFIRMATION: 'bg-rose-50 text-rose-700 ring-rose-200',
 }
 
-/** "Diperbarui 2 hari lalu", null berarti pemilik belum pernah mengonfirmasi. */
-export const formatLastConfirmed = (days: number | null): string => {
-  if (days === null) return 'Belum pernah dikonfirmasi pemilik'
-  if (days <= 0) return 'Dikonfirmasi hari ini'
-  if (days === 1) return 'Dikonfirmasi kemarin'
-  return `Dikonfirmasi ${days} hari lalu`
+/**
+ * "Diperbarui 2 hari lalu", null berarti pemilik belum pernah mengonfirmasi.
+ *
+ * Teksnya dari kamus, supaya kartu yang sama bisa berbahasa Inggris tanpa
+ * menyalin kalimat Indonesia ke komponennya.
+ */
+export const formatLastConfirmed = (days: number | null, locale: Locale = 'id'): string => {
+  const teks = dictionaries[locale].format
+  if (days === null) return teks.neverConfirmed
+  if (days <= 0) return teks.confirmedToday
+  if (days === 1) return teks.confirmedYesterday
+  return fill(teks.confirmedDaysAgo, { days })
 }
 
 /** Tanggal ringkas untuk daftar: "8 Nov 2026". */
-const tanggal = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
-
-export const formatTanggal = (value: string | null | undefined): string => {
+export const formatTanggal = (
+  value: string | null | undefined,
+  locale: Locale = 'id',
+): string => {
   if (!value) return '-'
   const waktu = new Date(value)
   if (Number.isNaN(waktu.getTime())) return '-'
-  return tanggal.format(waktu)
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(waktu)
 }
 
 /** Tanggal dan jam untuk percakapan: "8 Nov 2026, 14.05". */
-const tanggalJam = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-export const formatTanggalJam = (value: string | null | undefined): string => {
+export const formatTanggalJam = (
+  value: string | null | undefined,
+  locale: Locale = 'id',
+): string => {
   if (!value) return '-'
   const waktu = new Date(value)
   if (Number.isNaN(waktu.getTime())) return '-'
-  return tanggalJam.format(waktu)
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(waktu)
 }

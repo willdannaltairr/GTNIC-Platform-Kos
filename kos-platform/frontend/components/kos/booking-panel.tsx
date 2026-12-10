@@ -7,6 +7,8 @@ import { CalendarDays, Loader2 } from 'lucide-react'
 import { useSession } from '@/components/session/session-provider'
 import { createBooking } from '@/lib/bookings'
 import { createVisit } from '@/lib/visits'
+import { useLanguage } from '@/components/language/language-provider'
+import { fill } from '@/lib/i18n'
 import { formatRupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +38,7 @@ export function BookingPanel({
 }) {
   const router = useRouter()
   const { status } = useSession()
+  const { locale, dict } = useLanguage()
   const [mode, setMode] = useState<'sewa' | 'survei'>('sewa')
   const [roomId, setRoomId] = useState(rooms[0]?.id ?? '')
   const [tanggal, setTanggal] = useState('')
@@ -58,7 +61,7 @@ export function BookingPanel({
 
     try {
       if (mode === 'sewa') {
-        if (!roomId) throw new Error('Pilih kamar yang ingin diajukan')
+        if (!roomId) throw new Error(dict.booking.chooseRoomError)
 
         await createBooking({
           propertyId,
@@ -68,7 +71,7 @@ export function BookingPanel({
           catatan: catatan.trim() || undefined,
         })
 
-        setPesan({ nada: 'sukses', teks: 'Pengajuan terkirim. Membuka daftar booking...' })
+        setPesan({ nada: 'sukses', teks: dict.booking.sentRentSuccess })
         router.push('/booking')
         router.refresh()
         return
@@ -84,13 +87,13 @@ export function BookingPanel({
         catatan: catatan.trim() || undefined,
       })
 
-      setPesan({ nada: 'sukses', teks: 'Jadwal survei tersimpan. Membuka daftar kunjungan...' })
+      setPesan({ nada: 'sukses', teks: dict.booking.sentSurveySuccess })
       router.push('/kunjungan')
       router.refresh()
     } catch (error) {
       setPesan({
         nada: 'bahaya',
-        teks: error instanceof Error ? error.message : 'Permintaan tidak tersimpan',
+        teks: error instanceof Error ? error.message : dict.booking.saveErrorFallback,
       })
       setSibuk(false)
     }
@@ -102,15 +105,15 @@ export function BookingPanel({
   if (tamu) {
     return (
       <div className="rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-base font-bold tracking-tight">Ajukan sewa atau survei</h2>
+        <h2 className="text-base font-bold tracking-tight">{dict.booking.title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Masuk dulu untuk memilih kamar, mengajukan sewa, atau menjadwalkan kunjungan.
+          {dict.booking.signInPrompt}
         </p>
         <Link
           href="/masuk"
           className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong"
         >
-          Masuk untuk melanjutkan
+          {dict.booking.signInContinue}
         </Link>
       </div>
     )
@@ -128,7 +131,7 @@ export function BookingPanel({
             mode === 'sewa' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
           )}
         >
-          Ajukan sewa
+          {dict.booking.rentTab}
         </button>
         <button
           type="button"
@@ -139,24 +142,30 @@ export function BookingPanel({
             mode === 'survei' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
           )}
         >
-          Jadwalkan survei
+          {dict.booking.surveyTab}
         </button>
       </div>
 
       <form onSubmit={kirim} className="mt-4 space-y-3">
         <label className="grid gap-1.5">
           <span className="text-xs font-medium">
-            Kamar {mode === 'survei' && <span className="text-muted-foreground">(opsional)</span>}
+            {dict.booking.roomLabel}{' '}
+            {mode === 'survei' && (
+              <span className="text-muted-foreground">{dict.booking.optional}</span>
+            )}
           </span>
           <select
             value={roomId}
             onChange={(event) => setRoomId(event.target.value)}
             className="h-10 rounded-xl border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {mode === 'survei' && <option value="">Belum menentukan kamar</option>}
+            {mode === 'survei' && <option value="">{dict.booking.undecidedRoom}</option>}
             {rooms.map((kamar) => (
               <option key={kamar.id} value={kamar.id}>
-                Kamar {kamar.roomNumber}, {formatRupiah(kamar.monthlyPrice)} per bulan
+                {fill(dict.booking.roomOption, {
+                  number: kamar.roomNumber,
+                  price: formatRupiah(kamar.monthlyPrice, locale),
+                })}
               </option>
             ))}
           </select>
@@ -164,7 +173,7 @@ export function BookingPanel({
 
         <label className="grid gap-1.5">
           <span className="text-xs font-medium">
-            {mode === 'sewa' ? 'Tanggal masuk' : 'Tanggal survei'}
+            {mode === 'sewa' ? dict.booking.moveInDate : dict.booking.surveyDate}
           </span>
           <input
             type="date"
@@ -176,14 +185,14 @@ export function BookingPanel({
           />
           {mode === 'survei' && (
             <span className="text-[11px] text-muted-foreground">
-              Survei dijadwalkan pukul 10.00. Ubah waktunya dengan pemilik lewat catatan.
+              {dict.booking.surveyTimeNote}
             </span>
           )}
         </label>
 
         {mode === 'sewa' && (
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium">Durasi sewa</span>
+            <span className="text-xs font-medium">{dict.booking.leaseDuration}</span>
             <select
               value={durasi}
               onChange={(event) => setDurasi(Number(event.target.value))}
@@ -191,7 +200,7 @@ export function BookingPanel({
             >
               {[1, 3, 6, 12].map((bulan) => (
                 <option key={bulan} value={bulan}>
-                  {bulan} bulan
+                  {fill(dict.booking.months, { months: bulan })}
                 </option>
               ))}
             </select>
@@ -199,7 +208,7 @@ export function BookingPanel({
         )}
 
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Catatan untuk pemilik</span>
+          <span className="text-xs font-medium">{dict.booking.noteLabel}</span>
           <textarea
             value={catatan}
             onChange={(event) => setCatatan(event.target.value)}
@@ -207,8 +216,8 @@ export function BookingPanel({
             maxLength={1000}
             placeholder={
               mode === 'sewa'
-                ? 'Mis. butuh kamar lantai bawah, rencana masuk awal bulan'
-                : 'Mis. ingin melihat kamar dan area parkir'
+                ? dict.booking.notePlaceholderRent
+                : dict.booking.notePlaceholderSurvey
             }
             className="rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
@@ -216,9 +225,9 @@ export function BookingPanel({
 
         {mode === 'sewa' && perkiraan > 0 && (
           <p className="rounded-xl bg-muted px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-            Perkiraan sewa {durasi} bulan: <strong className="text-foreground">{formatRupiah(perkiraan)}</strong>.
-            Deposit dan biaya lain ditambahkan pemilik saat pengajuan ditinjau, jadi angka ini belum
-            termasuk keduanya.
+            {fill(dict.booking.estimatePrefix, { months: durasi })}{' '}
+            <strong className="text-foreground">{formatRupiah(perkiraan, locale)}</strong>
+            {dict.booking.estimateSuffix}
           </p>
         )}
 
@@ -245,13 +254,12 @@ export function BookingPanel({
           ) : (
             <CalendarDays className="size-4" aria-hidden="true" />
           )}
-          {mode === 'sewa' ? 'Ajukan sewa' : 'Jadwalkan survei'}
+          {mode === 'sewa' ? dict.booking.rentTab : dict.booking.surveyTab}
         </button>
 
         {rooms.length === 0 && (
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Belum ada kamar yang berstatus tersedia di kos ini. Coba jadwalkan survei dulu, atau
-            hubungi pemilik lewat catatan.
+            {dict.booking.noAvailableRooms}
           </p>
         )}
       </form>

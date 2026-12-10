@@ -6,12 +6,17 @@ import { cn } from '@/lib/utils'
 import type { PropertyListItem } from '@/lib/api'
 import {
   COST_CONFIDENCE_CLASS,
-  COST_CONFIDENCE_LABEL,
-  PROPERTY_TYPE_LABEL,
   formatJarak,
   formatLastConfirmed,
   formatRupiah,
 } from '@/lib/format'
+import {
+  costConfidenceLabel,
+  dictionaries,
+  fill,
+  propertyTypeLabel,
+  type Locale,
+} from '@/lib/i18n'
 
 /**
  * Kartu properti untuk daftar pencarian dan rekomendasi di beranda.
@@ -29,9 +34,15 @@ export function PropertyCard({
   gated = false,
   jarakDari = 'lokasi Anda',
   alasan = [],
+  locale = 'id',
 }: {
   property: PropertyListItem
   gated?: boolean
+  /**
+   * Bahasa kartu. Halaman pencarian yang sudah dilokalkan meneruskannya dari
+   * cookie; pemanggil lama yang belum dilokalkan tetap Indonesia lewat bawaan.
+   */
+  locale?: Locale
   /** Sebutan titik yang jadi acuan `distanceKm`, mis. "tujuan" atau "kampus". */
   jarakDari?: string
   /**
@@ -43,16 +54,29 @@ export function PropertyCard({
    */
   alasan?: string[]
 }) {
+  const dict = dictionaries[locale]
   const available = property.availableRooms
   const total = property.totalRooms
   const bathroom =
     property.bathroomTypes.length === 1
       ? property.bathroomTypes[0] === 'private'
-        ? 'KM dalam'
-        : 'KM luar'
+        ? dict.property.bathroomPrivate
+        : dict.property.bathroomShared
       : property.bathroomTypes.length > 1
-        ? 'KM dalam & luar'
-        : 'KM belum diisi'
+        ? dict.property.bathroomBoth
+        : dict.property.bathroomUnset
+
+  // Sebutan titik acuan datang dari pemanggil dalam Bahasa Indonesia; dalam
+  // mode Inggris padanannya diterjemahkan di sini, bukan mengubah kontrak
+  // prop yang dipakai halaman kampus dan rekomendasi.
+  const referenceLabel =
+    locale === 'en' && jarakDari === 'lokasi Anda'
+      ? 'your location'
+      : locale === 'en' && jarakDari === 'kampus'
+        ? 'campus'
+        : locale === 'en' && jarakDari === 'tujuan'
+          ? 'destination'
+          : jarakDari
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md">
@@ -70,18 +94,18 @@ export function PropertyCard({
           />
         ) : (
           <span className="grid h-full place-items-center text-sm text-muted-foreground">
-            Foto belum tersedia
+            {dict.property.photoUnavailable}
           </span>
         )}
 
         <span className="absolute left-3 top-3 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-medium text-foreground ring-1 ring-border">
-          {PROPERTY_TYPE_LABEL[property.propertyType] ?? property.propertyType}
+          {propertyTypeLabel(property.propertyType, locale)}
         </span>
 
         {property.distanceKm !== null && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary/95 px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
             <Navigation className="size-3 shrink-0" aria-hidden="true" />
-            {formatJarak(property.distanceKm)}
+            {formatJarak(property.distanceKm, locale)}
           </span>
         )}
       </Link>
@@ -115,11 +139,17 @@ export function PropertyCard({
 
         {property.distanceKm !== null && (
           <p className="text-xs font-medium text-primary">
-            {formatJarak(property.distanceKm)} dari {jarakDari}
+            {fill(dict.property.fromReference, {
+              distance: formatJarak(property.distanceKm, locale),
+              reference: referenceLabel,
+            })}
             {property.distanceFromOriginKm !== null && (
               <span className="font-normal text-muted-foreground">
                 {' '}
-                · {formatJarak(property.distanceFromOriginKm)} dari titik asal
+                ·{' '}
+                {fill(dict.property.fromOrigin, {
+                  distance: formatJarak(property.distanceFromOriginKm, locale),
+                })}
               </span>
             )}
           </p>
@@ -145,35 +175,37 @@ export function PropertyCard({
           </span>
           <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
             <Users className="h-3 w-3" aria-hidden />
-            {available} dari {total} kamar tersedia
+            {fill(dict.property.roomsAvailable, { available, total })}
           </span>
         </div>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {property.facilities.slice(0, 3).join(' · ') || 'Fasilitas belum diisi'}
-          {property.facilities.length > 3 ? ` · +${property.facilities.length - 3} lagi` : ''}
+          {property.facilities.slice(0, 3).join(' · ') || dict.property.facilitiesUnset}
+          {property.facilities.length > 3
+            ? ` · ${fill(dict.property.moreFacilities, { count: property.facilities.length - 3 })}`
+            : ''}
         </p>
 
         <div className="mt-auto flex items-end justify-between gap-2 border-t border-border pt-3">
           <div>
             <p className="text-sm font-bold text-foreground">
-              {formatRupiah(property.minMonthlyPrice)}
-              <span className="text-xs font-normal text-muted-foreground"> /bulan</span>
+              {formatRupiah(property.minMonthlyPrice, locale)}
+              <span className="text-xs font-normal text-muted-foreground"> {dict.property.perMonth}</span>
             </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{formatLastConfirmed(property.availabilityConfirmedDaysAgo)}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{formatLastConfirmed(property.availabilityConfirmedDaysAgo, locale)}</p>
           </div>
           <span
             className={`rounded-full px-2 py-1 text-[10px] font-medium ring-1 ${
               COST_CONFIDENCE_CLASS[property.costConfidence] ?? 'bg-muted text-muted-foreground ring-border'
             }`}
           >
-            {COST_CONFIDENCE_LABEL[property.costConfidence] ?? property.costConfidence}
+            {costConfidenceLabel(property.costConfidence, locale)}
           </span>
         </div>
 
         {property.isAvailabilityStale && (
           <p className="rounded-md bg-amber-50 px-2 py-1.5 text-[11px] leading-snug text-amber-700 ring-1 ring-amber-200">
-            Ketersediaan perlu dikonfirmasi ulang ke pemilik.
+            {dict.property.staleNotice}
           </p>
         )}
       </div>

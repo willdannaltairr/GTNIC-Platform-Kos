@@ -1,5 +1,7 @@
+'use client'
+
 import Link from 'next/link'
-import { FOOTER_LINKS } from '@/lib/constants'
+import { useLanguage } from '@/components/language/language-provider'
 import { Logo } from '@/components/landing/logo'
 
 /**
@@ -17,6 +19,12 @@ import { Logo } from '@/components/landing/logo'
  * yang menjanjikan halaman kosong.
  */
 export function SiteFooter() {
+  // Client component, bukan server: berkas ini juga dipasang langsung oleh
+  // error.tsx yang merupakan client component, dan modul server
+  // (`next/headers`) tidak boleh masuk ke pohon klien. Bahasa awal tetap
+  // benar karena provider di layout akar menerima locale dari cookie server.
+  const { dict } = useLanguage()
+
   return (
     <footer className="relative overflow-hidden border-t border-border/70 bg-card">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none overflow-hidden">
@@ -36,17 +44,16 @@ export function SiteFooter() {
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-14 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(3,minmax(0,1fr))] lg:gap-x-8">
           <div className="col-span-2 max-w-sm md:col-span-1">
-            <Link href="/" aria-label="HuniKos" className="inline-flex items-center gap-2.5">
+            <Link href="/" aria-label={dict.footer.homeAria} className="inline-flex items-center gap-2.5">
               <Logo />
             </Link>
 
             <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
-              Platform pencarian dan pengelolaan kos yang mengutamakan transparansi biaya,
-              kecocokan kebutuhan, dan kepercayaan antara penghuni dengan pemilik kos.
+              {dict.footer.description}
             </p>
           </div>
 
-          {FOOTER_LINKS.map((group) => (
+          {dict.footer.columns.map((group) => (
             <nav key={group.title} aria-label={group.title}>
               <h2 className="mb-4 text-[11px] font-bold uppercase tracking-[0.14em] text-foreground/90">
                 {group.title}
@@ -68,11 +75,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 border-t border-border/70 pt-6 text-xs leading-relaxed text-muted-foreground">
-          <p>
-            HuniKos adalah proyek pengembangan platform kos. Seluruh properti dan akun demo
-            berisi data fiktif untuk keperluan demonstrasi. Pembayaran pada mode demo diproses
-            melalui sandbox penyedia pembayaran dan tidak melibatkan uang sungguhan.
-          </p>
+          <p>{dict.footer.demoNote}</p>
         </div>
       </div>
     </footer>

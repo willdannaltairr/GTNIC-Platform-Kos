@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { Check, Scale } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
 import { MAKS_BANDINGKAN, useBandingkan } from '@/lib/bandingkan'
+import { fill } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -29,14 +31,15 @@ export function TombolBandingkan({
   className?: string
 }) {
   const { daftar, penuh, tambah, hapus } = useBandingkan()
+  const { dict } = useLanguage()
   const terpilih = daftar.includes(slug)
   const mati = !terpilih && penuh
 
   const label = terpilih
-    ? 'Hapus dari perbandingan'
+    ? dict.compare.removeFromCompare
     : mati
-      ? `Perbandingan penuh, maksimal ${MAKS_BANDINGKAN} kos`
-      : 'Tambahkan ke perbandingan'
+      ? fill(dict.compare.fullList, { max: MAKS_BANDINGKAN })
+      : dict.compare.addToCompare
 
   const tekan = (event: React.MouseEvent): void => {
     event.preventDefault()
@@ -70,22 +73,21 @@ export function TombolBandingkan({
           ) : (
             <Scale className="size-4 shrink-0" aria-hidden="true" />
           )}
-          {terpilih ? 'Masuk daftar perbandingan' : 'Bandingkan kos ini'}
+          {terpilih ? dict.compare.inListButton : dict.compare.compareButton}
         </button>
 
         {terpilih && (
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Kos ini ada di daftar perbandingan Anda.{' '}
+            {dict.compare.inListNote}{' '}
             <Link href="/bandingkan" className="font-medium text-primary hover:text-primary-strong">
-              Buka perbandingan
+              {dict.compare.openCompare}
             </Link>
           </p>
         )}
 
         {mati && (
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            Daftar perbandingan sudah berisi {MAKS_BANDINGKAN} kos. Lepas salah satu dulu untuk
-            menambahkan yang ini.
+            {fill(dict.compare.fullNote, { max: MAKS_BANDINGKAN })}
           </p>
         )}
       </div>

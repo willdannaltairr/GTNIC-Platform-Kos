@@ -6,6 +6,8 @@ import { Pagination } from '@/components/pagination'
 import { PropertyCard } from '@/components/property-card'
 import { JudulHalaman, Seksi } from '@/components/site/kerangka'
 import { fetchProperties } from '@/lib/api'
+import { dictionaries, fill, type Locale } from '@/lib/i18n'
+import { getLocale } from '@/lib/i18n-server'
 
 export const metadata: Metadata = {
   title: 'Cari Kos',
@@ -53,7 +55,8 @@ function KosResultsSkeleton() {
   )
 }
 
-async function KosResults({ query }: { query: KosQuery }) {
+async function KosResults({ query, locale }: { query: KosQuery; locale: Locale }) {
+  const dict = dictionaries[locale]
   const result = await fetchProperties({
     q: query.q || undefined,
     city: query.city || undefined,
@@ -71,10 +74,9 @@ async function KosResults({ query }: { query: KosQuery }) {
   if (result === null) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-        <p className="text-sm font-semibold text-foreground">Daftar kos belum dapat dimuat.</p>
+        <p className="text-sm font-semibold text-foreground">{dict.kosSearch.loadErrorTitle}</p>
         <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-          Server API tidak merespons saat halaman ini dirender. Periksa koneksi ke layanan API
-          lalu muat ulang halaman ini.
+          {dict.kosSearch.loadErrorText}
         </p>
       </div>
     )
@@ -83,11 +85,9 @@ async function KosResults({ query }: { query: KosQuery }) {
   if (result.items.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-        <p className="text-sm font-semibold text-foreground">
-          Tidak ada kos yang cocok dengan filter Anda.
-        </p>
+        <p className="text-sm font-semibold text-foreground">{dict.kosSearch.emptyTitle}</p>
         <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
-          Coba longgarkan rentang harga, hapus beberapa fasilitas, atau ubah kata kunci pencarian.
+          {dict.kosSearch.emptyText}
         </p>
       </div>
     )
@@ -107,12 +107,12 @@ async function KosResults({ query }: { query: KosQuery }) {
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        Menampilkan {result.items.length} dari {result.meta.total} kos terverifikasi.
+        {fill(dict.kosSearch.showing, { shown: result.items.length, total: result.meta.total })}
       </p>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {result.items.map((property) => (
-          <PropertyCard key={property.id} property={property} />
+          <PropertyCard key={property.id} property={property} locale={locale} />
         ))}
       </div>
 
@@ -135,6 +135,8 @@ async function KosResults({ query }: { query: KosQuery }) {
  * yang tersisa.
  */
 export default async function KosPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const locale = await getLocale()
+  const dict = dictionaries[locale]
   const sp = await searchParams
   const facilitiesParam = first(sp.facilities)
 
@@ -193,9 +195,9 @@ export default async function KosPage({ searchParams }: { searchParams: Promise<
     <>
       <Seksi garis={false}>
         <JudulHalaman
-          eyebrow="Pencarian"
-          title="Cari kos"
-          description="Saring menurut kota, kecamatan, rentang harga, tipe kamar, dan fasilitas. Pilihan Anda ditulis kembali ke alamat halaman, jadi hasil yang sama bisa dibagikan atau dibuka lagi nanti."
+          eyebrow={dict.kosSearch.eyebrow}
+          title={dict.kosSearch.title}
+          description={dict.kosSearch.description}
         />
 
         <div className="mt-8">
@@ -218,7 +220,7 @@ export default async function KosPage({ searchParams }: { searchParams: Promise<
           halaman "tidak ditemukan" berstatus 200, bukan 404.
         */}
         <Suspense fallback={<KosResultsSkeleton />}>
-          <KosResults query={query} />
+          <KosResults query={query} locale={locale} />
         </Suspense>
       </Seksi>
     </>

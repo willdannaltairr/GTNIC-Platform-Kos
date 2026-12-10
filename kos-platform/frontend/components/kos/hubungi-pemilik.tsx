@@ -4,8 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2, MessageSquare } from 'lucide-react'
+import { useLanguage } from '@/components/language/language-provider'
 import { useSession } from '@/components/session/session-provider'
 import { mulaiPercakapan } from '@/lib/conversations'
+import { fill } from '@/lib/i18n'
 
 /**
  * Tombol "Tanya pemilik" di halaman detail kos.
@@ -26,6 +28,7 @@ export function HubungiPemilik({
 }) {
   const router = useRouter()
   const { status } = useSession()
+  const { dict } = useLanguage()
   const [terbuka, setTerbuka] = useState(false)
   const [isi, setIsi] = useState('')
   const [sibuk, setSibuk] = useState(false)
@@ -40,7 +43,7 @@ export function HubungiPemilik({
         className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold transition-colors hover:bg-muted"
       >
         <MessageSquare className="size-4" aria-hidden="true" />
-        Masuk untuk bertanya
+        {dict.contactOwner.signInToAsk}
       </Link>
     )
   }
@@ -56,7 +59,7 @@ export function HubungiPemilik({
       const percakapan = await mulaiPercakapan({ propertyId, pesan: isi.trim() })
       router.push(`/pesan/${percakapan.id}`)
     } catch (error) {
-      setPesan(error instanceof Error ? error.message : 'Pertanyaan tidak terkirim')
+      setPesan(error instanceof Error ? error.message : dict.contactOwner.sendErrorFallback)
       setSibuk(false)
     }
   }
@@ -70,10 +73,10 @@ export function HubungiPemilik({
           className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold transition-colors hover:bg-muted"
         >
           <MessageSquare className="size-4" aria-hidden="true" />
-          Tanya pemilik
+          {dict.contactOwner.askOwner}
         </button>
         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-          Pertanyaan tentang kamar, biaya tambahan, atau jadwal survei dijawab di halaman pesan.
+          {dict.contactOwner.askHint}
         </p>
       </>
     )
@@ -82,7 +85,9 @@ export function HubungiPemilik({
   return (
     <form onSubmit={kirim} className="mt-4 space-y-3">
       <label className="grid gap-1.5">
-        <span className="text-xs font-medium">Pertanyaan untuk {namaPemilik}</span>
+        <span className="text-xs font-medium">
+          {fill(dict.contactOwner.questionFor, { name: namaPemilik })}
+        </span>
         <textarea
           value={isi}
           onChange={(event) => setIsi(event.target.value)}
@@ -90,7 +95,7 @@ export function HubungiPemilik({
           maxLength={2000}
           required
           autoFocus
-          placeholder="Mis. kamar masih kosong untuk bulan depan?"
+          placeholder={dict.contactOwner.placeholder}
           className="rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
@@ -111,14 +116,14 @@ export function HubungiPemilik({
           className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-strong disabled:opacity-60"
         >
           {sibuk && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Kirim pertanyaan
+          {dict.contactOwner.send}
         </button>
         <button
           type="button"
           onClick={() => setTerbuka(false)}
           className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:bg-muted"
         >
-          Batal
+          {dict.contactOwner.cancel}
         </button>
       </div>
     </form>
