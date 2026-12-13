@@ -368,3 +368,20 @@
     }
   }
 }
+
+/* Penanda peta kos. Kelas ganda mengalahkan gaya ikon bawaan Leaflet
+   terlepas dari urutan CSS saat bundling, tanpa berkas gambar ikon. */
+.leaflet-div-icon.kos-map-pin {
+  background: transparent;
+  border: 0;
+}
+
+.kos-map-pin__titik {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  background: var(--primary);
+}

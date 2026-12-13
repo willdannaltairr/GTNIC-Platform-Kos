@@ -24,6 +24,9 @@ export interface PropertyListItem {
   costConfidence: CostConfidence
   imageUrl: string | null
   imageAlt: string
+  /** Titik kos; null bila pemilik belum mengisi koordinat. */
+  latitude: number | null
+  longitude: number | null
   minMonthlyPrice: number | null
   maxMonthlyPrice: number | null
   availableRooms: number

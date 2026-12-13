@@ -166,6 +166,8 @@ interface ListRow {
   facility_slugs: string[]
   image_url: string | null
   image_alt: string | null
+  latitude: number | string | null
+  longitude: number | string | null
   distance_km: string | null
   distance_from_origin_km: string | null
 }
@@ -185,6 +187,9 @@ const toListItem = (row: ListRow) => {
     costConfidence: row.cost_confidence,
     imageUrl: row.image_url,
     imageAlt: row.image_alt ?? row.name,
+    // Selalu dikirim walau kos belum bertitik: frontend tidak menebak lokasi.
+    latitude: row.latitude === null ? null : Number(row.latitude),
+    longitude: row.longitude === null ? null : Number(row.longitude),
     minMonthlyPrice: row.min_monthly_price === null ? null : Number(row.min_monthly_price),
     maxMonthlyPrice: row.max_monthly_price === null ? null : Number(row.max_monthly_price),
     availableRooms: row.available_rooms,
@@ -413,6 +418,7 @@ const fetchListRows = async (
     `SELECT
        p.id, p.name, p.slug, p.city, p.district, p.property_type, p.gender_policy,
        p.verification_status, p.cost_confidence, p.last_availability_confirmation_at,
+       p.latitude, p.longitude,
        rm.min_monthly_price, rm.max_monthly_price,
        COALESCE(rm.available_rooms, 0)::int AS available_rooms,
        COALESCE(rm.total_rooms, 0)::int     AS total_rooms,

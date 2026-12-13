@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { KosFilters, type KosFilterState } from '@/components/kos/kos-filters'
+import { KosMapLazy } from '@/components/kos/kos-map-lazy'
 import { TombolSimpanPencarian } from '@/components/kos/tombol-simpan-pencarian'
 import { Pagination } from '@/components/pagination'
 import { PropertyCard } from '@/components/property-card'
@@ -46,6 +47,7 @@ function KosResultsSkeleton() {
   return (
     <div>
       <div className="h-4 w-56 animate-pulse rounded bg-muted" />
+      <div className="mt-5 h-72 animate-pulse rounded-2xl bg-muted sm:h-96" />
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div key={index} className="h-72 animate-pulse rounded-xl bg-muted" />
@@ -109,6 +111,10 @@ async function KosResults({ query, locale }: { query: KosQuery; locale: Locale }
       <p className="text-sm text-muted-foreground">
         {fill(dict.kosSearch.showing, { shown: result.items.length, total: result.meta.total })}
       </p>
+
+      <div className="mt-5">
+        <KosMapLazy items={result.items} />
+      </div>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {result.items.map((property) => (

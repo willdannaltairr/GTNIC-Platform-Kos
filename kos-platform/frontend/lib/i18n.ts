@@ -180,6 +180,12 @@ const id = {
       'Coba longgarkan rentang harga, hapus beberapa fasilitas, atau ubah kata ' +
       'kunci pencarian.',
     showing: 'Menampilkan {shown} dari {total} kos terverifikasi.',
+    map: {
+      title: 'Peta kos',
+      plotted: '{count} kos bertitik di peta.',
+      noCoordinates: 'Koordinat belum tersedia untuk hasil di halaman ini.',
+      viewDetail: 'Lihat detail kos',
+    },
   },
   filters: {
     aria: 'Filter pencarian',
@@ -543,6 +549,12 @@ const en: Dictionary = {
     emptyText:
       'Try widening the price range, removing some facilities, or changing your search keyword.',
     showing: 'Showing {shown} of {total} verified kos.',
+    map: {
+      title: 'Kos map',
+      plotted: '{count} kos plotted on the map.',
+      noCoordinates: 'Coordinates are not available for the results on this page.',
+      viewDetail: 'View kos details',
+    },
   },
   filters: {
     aria: 'Search filters',
