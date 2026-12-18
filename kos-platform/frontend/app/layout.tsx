@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LanguageProvider } from '@/components/language/language-provider'
+import { PencatatNavigasi } from '@/components/navigation/pencatat-navigasi'
 import { SessionProvider } from '@/components/session/session-provider'
 import { getLocale } from '@/lib/i18n-server'
 import './globals.css'
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             LanguageProvider di luarnya dengan alasan yang sama: pilihan bahasa
             tidak boleh ter-reset hanya karena pengguna berpindah grup rute. */}
         <LanguageProvider initialLocale={locale}>
+          <PencatatNavigasi />
           <SessionProvider>{children}</SessionProvider>
         </LanguageProvider>
       </body>

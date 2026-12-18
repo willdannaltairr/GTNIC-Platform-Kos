@@ -24,20 +24,14 @@ function KartuSkeleton() {
 }
 
 /**
- * Isi beranda aplikasi, dipasang hanya sesudah gerbang sesi meloloskan
- * pengunjung.
+ * Isi beranda aplikasi.
  *
- * Kampus dan wilayah diambil di sini, di klien, bukan di server component
- * halaman: halaman yang dibungkus PenjagaSesi tetap me-render anak
- * server-nya di server saat gerbang masih memeriksa sesi, jadi pengambilan
- * data di halaman selalu berjalan — termasuk untuk tamu yang sedetik lagi
- * akan dialihkan ke halaman masuk. Dengan pengambilan di komponen ini,
- * permintaan itu tidak pernah terjadi untuk tamu.
- *
- * Daftar kampus dan wilayah diambil sekali di sini karena dua bagian
- * memakainya: filter rute butuh keduanya sebagai pilihan titik, dan bagian
- * kampus/area menampilkannya. Satu pengambilan, dua pemakaian — sama seperti
- * sebelumnya, hanya tempatnya yang pindah ke sesudah gerbang.
+ * Kampus dan wilayah diambil di klien, bukan di server component halaman,
+ * supaya halaman tetap ringan dan beranda bisa terbuka untuk tamu tanpa
+ * bergantung pada sesi. Daftar kampus dan wilayah diambil sekali di sini
+ * karena dua bagian memakainya: filter rute butuh keduanya sebagai pilihan
+ * titik, dan bagian kampus/area menampilkannya. Satu pengambilan, dua
+ * pemakaian.
  */
 export function BerandaApp() {
   const { locale } = useLanguage()

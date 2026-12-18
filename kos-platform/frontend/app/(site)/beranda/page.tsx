@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { BerandaApp } from '@/components/beranda/beranda-app'
-import { PenjagaSesi } from '@/components/session/penjaga-sesi'
 import { getLocale } from '@/lib/i18n-server'
 import { publicDict } from '@/lib/i18n-public'
 
@@ -23,16 +22,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * landing page: pengunjung yang sudah berada di dalam platform tidak
  * dilempar balik ke halaman pemasaran setiap kali menekan menu pertama.
  *
- * Halaman ini khusus akun, berbeda dari halaman publik lain di grup (site)
- * yang terbuka untuk tamu — gerbangnya dipasang di sini. Isinya
- * (`BerandaApp`) mengambil datanya sendiri di klien setelah terpasang, jadi
- * tamu yang dialihkan gerbang ke halaman masuk tidak pernah memicu
- * pengambilan data beranda di server.
+ * Beranda aplikasi terbuka untuk tamu, sama seperti halaman pencarian dan
+ * peta: isinya data publik (kampus, wilayah, kos terdekat), dan justru di
+ * sinilah pengunjung baru bisa mencari kos di sekitar lokasinya tanpa harus
+ * membuat akun lebih dulu. Aksi yang menyimpan data tetap meminta masuk di
+ * titik aksinya sendiri, sedangkan panel dan admin tetap dijaga gerbang sesi.
+ * Datanya tetap diambil di klien oleh `BerandaApp`, jadi halaman ini tidak
+ * bergantung pada sesi saat dirender di server.
  */
 export default function BerandaPage() {
-  return (
-    <PenjagaSesi>
-      <BerandaApp />
-    </PenjagaSesi>
-  )
+  return <BerandaApp />
 }

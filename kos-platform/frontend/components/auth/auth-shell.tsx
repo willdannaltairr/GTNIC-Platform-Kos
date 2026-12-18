@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 import Image from 'next/image'
-import Link from 'next/link'
 import { X } from 'lucide-react'
+import { TombolKembaliAuth } from '@/components/auth/tombol-kembali-auth'
 import { Logo } from '@/components/landing/logo'
 import { authDict } from '@/lib/i18n-auth'
 import { getLocale } from '@/lib/i18n-server'
@@ -46,8 +46,9 @@ const initials = (name: string): string =>
  * verifikasi email supaya kelimanya tidak bisa berbeda tata letak saat salah
  * satunya diubah. Tidak ada header maupun footer situs di sini, navigasi ke
  * halaman lain di tengah pengisian formulir hanya mengalihkan pandangan. Yang
- * tersedia hanya logo di atas dan tombol tutup di atas foto, keduanya menuju
- * beranda.
+ * tersedia hanya logo di atas dan tombol tutup di atas foto; keduanya kembali
+ * ke halaman terakhir yang dibuka pengunjung, dengan beranda aplikasi sebagai
+ * cadangan bila halaman ini dibuka langsung tanpa riwayat.
  *
  * Panel fotonya dibuat mengambang dengan sudut membulat di dalam bingkai
  * halaman, bukan menempel rapat ke tepi jendela: badan halaman yang lepas dari
@@ -76,13 +77,12 @@ export async function AuthShell({ image, quote, formWidth = 'max-w-sm', footer, 
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-2 lg:gap-4 lg:p-4">
       <div className="flex min-h-0 flex-col overflow-y-auto bg-background px-6 py-5 sm:px-10">
-        <Link
-          href="/"
-          aria-label={t.shell.homeAria}
+        <TombolKembaliAuth
+          ariaLabel={t.shell.homeAria}
           className="inline-flex shrink-0 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Logo />
-        </Link>
+        </TombolKembaliAuth>
 
         <div className={`m-auto w-full py-4 ${formWidth}`}>{children}</div>
 
@@ -135,13 +135,12 @@ export async function AuthShell({ image, quote, formWidth = 'max-w-sm', footer, 
           </figure>
         )}
 
-        <Link
-          href="/"
-          aria-label={t.shell.closeAria}
+        <TombolKembaliAuth
+          ariaLabel={t.shell.closeAria}
           className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-forest/45 text-white backdrop-blur-md transition-colors hover:bg-forest/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <X className="size-5" aria-hidden="true" />
-        </Link>
+        </TombolKembaliAuth>
       </div>
     </div>
   )

@@ -50,8 +50,8 @@ const idAuth = {
     demoQuoteNote: 'Kutipan contoh dari data demo platform.',
   },
   shell: {
-    homeAria: 'HuniKos, beranda',
-    closeAria: 'Tutup dan kembali ke beranda',
+    homeAria: 'HuniKos, kembali ke halaman sebelumnya',
+    closeAria: 'Tutup dan kembali ke halaman sebelumnya',
   },
   field: {
     showPassword: 'Tampilkan password',
@@ -222,8 +222,8 @@ const enAuth: typeof idAuth = {
     demoQuoteNote: 'Sample quote from the platform demo data.',
   },
   shell: {
-    homeAria: 'HuniKos, home',
-    closeAria: 'Close and return to home',
+    homeAria: 'HuniKos, back to the previous page',
+    closeAria: 'Close and go back to the previous page',
   },
   field: {
     showPassword: 'Show password',
