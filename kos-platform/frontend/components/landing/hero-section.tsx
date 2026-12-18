@@ -196,7 +196,6 @@ const HeroSection: FC = (): ReactNode => {
                   src={HERO.scenes[id].image}
                   alt=""
                   fill
-                  priority={id === 'pagi'}
                   sizes="100vw"
                   className="scale-125 object-cover object-top blur-2xl"
                 />
@@ -296,7 +295,10 @@ const HeroSection: FC = (): ReactNode => {
                     alt={dict.hero.scenes[id].imageAlt}
                     fill
                     priority={id === 'pagi'}
-                    sizes="(min-width: 1024px) 100vw, 150vw"
+                    // 100vw, sama seperti latar kabur di atas: satu berkas dan
+                    // satu URL per suasana dipakai berdua. 150vw di ponsel
+                    // memaksa unduhan 1920px terpisah yang tidak perlu.
+                    sizes="100vw"
                     className="object-cover object-[50%_78%]"
                   />
                 </div>
