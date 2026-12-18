@@ -218,6 +218,8 @@ const idPublic = {
       noMappable: 'Belum ada kos berkoordinat',
       noMapPoints:
         'Belum ada kos berkoordinat di halaman ini, jadi peta hanya menampilkan titik kampus dan lingkaran radius.',
+      gpsNoKos:
+        'Lokasi Anda ditandai titik biru di peta. Belum ada kos berkoordinat di halaman ini, jadi rute belum bisa dihitung.',
       locationUnsupported:
         'Peramban ini tidak menyediakan lokasi. Rute tetap bisa dihitung dari kampus.',
       locationDenied: 'Izin lokasi ditolak. Rute tetap bisa dihitung dari kampus.',
@@ -762,6 +764,8 @@ const enPublic: PublicDictionary = {
       noMappable: 'No kos with coordinates yet',
       noMapPoints:
         'No kos on this page has coordinates yet, so the map only shows the campus point and the radius circle.',
+      gpsNoKos:
+        'Your location is marked with a blue dot on the map. No kos on this page has coordinates yet, so no route can be calculated.',
       locationUnsupported:
         'This browser does not provide location. Routes can still be calculated from the campus.',
       locationDenied: 'Location permission was denied. Routes can still be calculated from the campus.',

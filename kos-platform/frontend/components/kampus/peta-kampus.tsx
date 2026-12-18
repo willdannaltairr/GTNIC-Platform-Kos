@@ -182,6 +182,7 @@ export function PetaKampus({
   const lapisanRef = useRef<{
     dasar: L.LayerGroup
     kos: L.LayerGroup
+    asal: L.LayerGroup
     rute: L.LayerGroup
   } | null>(null)
   const penandaRef = useRef<Map<string, L.Marker>>(new Map())
@@ -227,6 +228,7 @@ export function PetaKampus({
     lapisanRef.current = {
       dasar: L.layerGroup().addTo(peta),
       kos: L.layerGroup().addTo(peta),
+      asal: L.layerGroup().addTo(peta),
       rute: L.layerGroup().addTo(peta),
     }
     petaRef.current = peta
@@ -330,6 +332,50 @@ export function PetaKampus({
     return () => pengendali.abort()
   }, [originLat, originLng, terpilih, asal])
 
+  // Titik asal GPS berdiri sendiri, tidak menunggu ada kos tujuan: pengunjung
+  // yang membuka halaman kampus tanpa kos berkoordinat tetap perlu melihat di
+  // mana lokasinya berada.
+  useEffect(() => {
+    const peta = petaRef.current
+    const lapisan = lapisanRef.current
+    if (!peta || !lapisan) return
+
+    lapisan.asal.clearLayers()
+
+    if (asal === 'gps' && gps) {
+      L.circleMarker(gps, {
+        radius: 7,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#2b8cb8',
+        fillOpacity: 1,
+      })
+        .bindTooltip(teks.originGpsLabel, { direction: 'top', offset: [0, -8] })
+        .addTo(lapisan.asal)
+    }
+
+    // Tanpa kos tujuan, rute tidak mengatur tampilan peta. Saat asal diganti
+    // ke GPS, arahkan peta ke lokasi pengunjung; saat kembali ke kampus,
+    // kembalikan ke bingkai lingkaran radius.
+    if (terpilih) return
+
+    if (asal === 'gps' && gps) {
+      peta.setView(gps, 14, { animate: false })
+      return
+    }
+
+    const radius = L.latLng(posisiKampus).toBounds(radiusKm * 2000)
+    peta.fitBounds(radius, { padding: [16, 16], maxZoom: 15, animate: false })
+  }, [
+    asal,
+    gps,
+    terpilih,
+    teks.originGpsLabel,
+    posisiKampus[0],
+    posisiKampus[1],
+    radiusKm,
+  ])
+
   // Garis rute, atau garis lurus putus-putus bila layanan rute gagal.
   useEffect(() => {
     const peta = petaRef.current
@@ -340,18 +386,6 @@ export function PetaKampus({
     if (!terpilih) return
 
     const asalTitik: Titik = [originLat, originLng]
-
-    if (asal === 'gps') {
-      L.circleMarker(asalTitik, {
-        radius: 7,
-        color: '#ffffff',
-        weight: 3,
-        fillColor: '#2b8cb8',
-        fillOpacity: 1,
-      })
-        .bindTooltip(teks.originGpsLabel, { direction: 'top', offset: [0, -8] })
-        .addTo(lapisan.rute)
-    }
 
     if (rute.tahap === 'siap') {
       const points = rute.rute.points.filter(adalahTitik)
@@ -379,7 +413,7 @@ export function PetaKampus({
         animate: false,
       })
     }
-  }, [rute, terpilih, originLat, originLng, asal, teks.originGpsLabel])
+  }, [rute, terpilih, originLat, originLng])
 
   const pilihKampus = (): void => {
     tokenGpsRef.current += 1
@@ -529,7 +563,11 @@ export function PetaKampus({
         >
           {terpilih === null ? (
             <p className="text-muted-foreground">
-              {bertitik.length === 0 ? teks.noMapPoints : teks.routePrompt}
+              {bertitik.length === 0
+                ? asal === 'gps' && gps
+                  ? teks.gpsNoKos
+                  : teks.noMapPoints
+                : teks.routePrompt}
             </p>
           ) : rute.tahap === 'memuat' ? (
             <p className="flex items-center gap-2 text-muted-foreground">
