@@ -289,6 +289,31 @@ const idPublic = {
     totalSpentTitle: 'Total uang selama {months} bulan',
     totalNote:
       'Termasuk deposit {deposit} yang kembali saat keluar. Biaya hangusnya {spent}.',
+    monthlyCompositionTitle: 'Komposisi biaya bulanan',
+    monthlyCompositionAria:
+      'Komposisi biaya bulanan: sewa {rent}, biaya tetap {fixed}, biaya variabel {variable}',
+    rentLabel: 'Sewa bulanan',
+    fixedLabel: 'Biaya tetap bulanan',
+    variableLabel: 'Biaya variabel (estimasi)',
+    variableNote: 'Perkiraan yang mengikuti pemakaian',
+    minimumMonthly: 'Total minimum per bulan',
+    estimatedMonthly: 'Estimasi per bulan',
+    minimumNote:
+      'Minimum = sewa + biaya tetap. Estimasi menambahkan biaya variabel yang belum tentu terpakai sebesar itu.',
+    upfrontCompositionTitle: 'Komposisi biaya awal masuk',
+    upfrontCompositionNote:
+      'Dibayar di awal, tetapi deposit kembali saat keluar sehingga tidak dihitung sebagai biaya hangus.',
+    upfrontCompositionAria:
+      'Komposisi biaya awal: sewa bulan pertama {rent}, deposit {deposit}, biaya sekali bayar lain {other}',
+    firstMonthRent: 'Sewa bulan pertama',
+    depositLabel: 'Deposit',
+    depositNote: 'Kembali saat keluar, bukan biaya hangus',
+    otherOneTime: 'Biaya sekali bayar lain',
+    nonRefundableNote: 'Tidak dikembalikan',
+    projectionTitle: 'Proyeksi 3, 6, dan 12 bulan',
+    projectionNote:
+      'Mengikuti rumus dari server: sewa dan biaya bulanan dikali jumlah bulan, ditambah deposit dan biaya sekali bayar. Deposit tetap dikembalikan saat keluar.',
+    projectionAria: 'Proyeksi total biaya 3, 6, dan 12 bulan',
     detailTitle: 'Rincian komponen biaya',
     detailText:
       'Seluruh baris di bawah dicatat oleh pemilik kosnya. Yang masih bertanda perkiraan berarti pemiliknya sendiri belum memastikan nominalnya, dan itu pertanyaan yang layak Anda ajukan saat survei.',
@@ -303,9 +328,9 @@ const idPublic = {
     nonRefundable: 'Tidak dikembalikan',
     upfrontTotalLabel: 'Total di muka',
     formulaTitle: 'Rumus yang dipakai',
-    askOnVisitPrefix: 'Tanyakan saat survei: ',
-    askOnVisitSuffix:
-      '. Selama komponen itu belum dipastikan pemiliknya, angka di halaman ini adalah perkiraan, bukan tagihan.',
+    unknownsTitle: 'Pertanyaan wajib saat survei',
+    unknownsSuffix:
+      'Selama komponen di atas belum dipastikan pemiliknya, angka di halaman ini adalah perkiraan, bukan tagihan.',
     openPropertyButton: 'Buka halaman kosnya',
   },
   bandingkan: {
@@ -834,6 +859,31 @@ const enPublic: PublicDictionary = {
     upfrontNoteAfter: '.',
     totalSpentTitle: 'Total money over {months} months',
     totalNote: 'Including the {deposit} deposit, which comes back when you leave. The non-refundable cost is {spent}.',
+    monthlyCompositionTitle: 'Monthly cost composition',
+    monthlyCompositionAria:
+      'Monthly cost composition: rent {rent}, fixed costs {fixed}, variable costs {variable}',
+    rentLabel: 'Monthly rent',
+    fixedLabel: 'Fixed monthly costs',
+    variableLabel: 'Variable costs (estimate)',
+    variableNote: 'An estimate that follows usage',
+    minimumMonthly: 'Minimum total per month',
+    estimatedMonthly: 'Estimated per month',
+    minimumNote:
+      'Minimum = rent + fixed costs. The estimate adds variable costs that may not reach that amount.',
+    upfrontCompositionTitle: 'Upfront move-in cost composition',
+    upfrontCompositionNote:
+      'Paid at the start, but the deposit comes back when you leave, so it is not counted as money spent.',
+    upfrontCompositionAria:
+      'Upfront cost composition: first month rent {rent}, deposit {deposit}, other one-time costs {other}',
+    firstMonthRent: 'First month rent',
+    depositLabel: 'Deposit',
+    depositNote: 'Returned when you leave, not money spent',
+    otherOneTime: 'Other one-time costs',
+    nonRefundableNote: 'Not returned',
+    projectionTitle: '3, 6, and 12-month projections',
+    projectionNote:
+      'Following the server formula: rent and monthly costs times the number of months, plus deposit and one-time costs. The deposit is still returned when you leave.',
+    projectionAria: '3, 6, and 12-month total cost projections',
     detailTitle: 'Cost component breakdown',
     detailText:
       'Every row below was recorded by the kos owner. Rows still marked as estimates mean the owner themselves has not confirmed the amount yet — a fair question to ask during your visit.',
@@ -848,9 +898,9 @@ const enPublic: PublicDictionary = {
     nonRefundable: 'Not returned',
     upfrontTotalLabel: 'Upfront total',
     formulaTitle: 'Formula used',
-    askOnVisitPrefix: 'Ask during your visit: ',
-    askOnVisitSuffix:
-      '. While that component is unconfirmed by the owner, figures on this page are estimates, not a bill.',
+    unknownsTitle: 'Must-ask questions during your visit',
+    unknownsSuffix:
+      'While the components above are unconfirmed by the owner, figures on this page are estimates, not a bill.',
     openPropertyButton: 'Open the kos page',
   },
   bandingkan: {

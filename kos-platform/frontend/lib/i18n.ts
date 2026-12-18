@@ -309,20 +309,37 @@ const id = {
       'Belum ada ulasan untuk kos ini. Ulasan ditulis penghuni yang pernah menempati ' +
       'kamarnya, dan tayang setelah ditinjau admin.',
     costTitle: 'Simulasi Biaya',
-    lowestRent: 'Sewa terendah / bulan',
+    rentLabel: 'Sewa bulanan',
+    monthlyBreakdownTitle: 'Rincian biaya per bulan',
+    monthlyBreakdownAria:
+      'Komposisi biaya bulanan: sewa {rent}, biaya tetap {fixed}, biaya variabel {variable}',
+    variableNote: 'Perkiraan yang mengikuti pemakaian',
     fixedMonthly: 'Biaya tetap bulanan',
     variableMonthly: 'Biaya variabel (estimasi)',
-    estimatedMonthly: 'Perkiraan per bulan',
+    estimatedMonthly: 'Estimasi per bulan',
+    minimumMonthly: 'Total minimum per bulan',
+    minimumNote:
+      'Minimum = sewa + biaya tetap. Estimasi menambahkan biaya variabel yang belum tentu terpakai sebesar itu.',
     upfrontTitle: 'Biaya awal masuk',
+    upfrontBreakdownTitle: 'Rincian biaya awal masuk',
+    upfrontBreakdownAria:
+      'Komposisi biaya awal: sewa bulan pertama {rent}, deposit {deposit}, biaya sekali bayar lain {other}',
+    firstMonthRent: 'Sewa bulan pertama',
+    depositLabel: 'Deposit',
+    depositNote: 'Kembali saat keluar, bukan biaya hangus',
+    otherOneTime: 'Biaya sekali bayar lain',
+    nonRefundableNote: 'Tidak dikembalikan',
     upfrontNote:
       'Sewa bulan pertama {rent} + deposit {deposit}{other}. Deposit bukan biaya ' +
       'bulanan dan dikembalikan sesuai kesepakatan.',
     otherCosts: ' + biaya lain {amount}',
-    projectionsTitle: 'Estimasi biaya sampai',
+    projectionsTitle: 'Proyeksi total biaya',
+    projectionsAria: 'Proyeksi total biaya untuk beberapa lama tinggal',
     months: '{months} bulan',
-    unknownsPrefix: 'Perlu dikonfirmasi ke pemilik:',
+    unknownsTitle: 'Pertanyaan wajib saat survei',
     unknownsSuffix:
-      'Angka di atas adalah estimasi, bukan tagihan pasti. Tanyakan langsung saat survei.',
+      'Selama komponen di atas belum dipastikan pemiliknya, angka di halaman ini ' +
+      'adalah estimasi, bukan tagihan pasti.',
     availabilityTitle: 'Ketersediaan',
     roomsAvailableStatus: '{available} dari {total} kamar berstatus tersedia',
     staleNotice:
@@ -678,20 +695,37 @@ const en: Dictionary = {
       'No reviews for this kos yet. Reviews are written by tenants who have lived ' +
       'here and appear after admin moderation.',
     costTitle: 'Cost Simulator',
-    lowestRent: 'Lowest rent / month',
+    rentLabel: 'Monthly rent',
+    monthlyBreakdownTitle: 'Monthly cost breakdown',
+    monthlyBreakdownAria:
+      'Monthly cost composition: rent {rent}, fixed costs {fixed}, variable costs {variable}',
+    variableNote: 'An estimate that follows usage',
     fixedMonthly: 'Fixed monthly costs',
     variableMonthly: 'Variable costs (estimate)',
     estimatedMonthly: 'Estimated per month',
+    minimumMonthly: 'Minimum total per month',
+    minimumNote:
+      'Minimum = rent + fixed costs. The estimate adds variable costs that may not reach that amount.',
     upfrontTitle: 'Upfront move-in cost',
+    upfrontBreakdownTitle: 'Upfront move-in cost breakdown',
+    upfrontBreakdownAria:
+      'Upfront cost composition: first month rent {rent}, deposit {deposit}, other one-time costs {other}',
+    firstMonthRent: 'First month rent',
+    depositLabel: 'Deposit',
+    depositNote: 'Returned when you leave, not money spent',
+    otherOneTime: 'Other one-time costs',
+    nonRefundableNote: 'Not returned',
     upfrontNote:
       'First month rent {rent} + deposit {deposit}{other}. The deposit is not a ' +
       'monthly cost and is returned as agreed.',
     otherCosts: ' + other costs {amount}',
-    projectionsTitle: 'Estimated cost up to',
+    projectionsTitle: 'Total cost projections',
+    projectionsAria: 'Total cost projections for several lengths of stay',
     months: '{months} months',
-    unknownsPrefix: 'Please confirm with the owner:',
+    unknownsTitle: 'Must-ask questions during your visit',
     unknownsSuffix:
-      'The figures above are estimates, not a final bill. Ask directly during your visit.',
+      'While the components above are unconfirmed by the owner, the figures on this ' +
+      'page are estimates, not a final bill.',
     availabilityTitle: 'Availability',
     roomsAvailableStatus: '{available} of {total} rooms are available',
     staleNotice:

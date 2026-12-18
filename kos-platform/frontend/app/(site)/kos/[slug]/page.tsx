@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, ShieldCheck, UserRound } from 'lucide-react'
 import { BookingPanel } from '@/components/kos/booking-panel'
 import { HubungiPemilik } from '@/components/kos/hubungi-pemilik'
+import { KomposisiBiaya, ProyeksiBiaya } from '@/components/kos/rincian-biaya'
 import { TombolBandingkan } from '@/components/kos/tombol-bandingkan'
 import { PropertyCard } from '@/components/property-card'
 import { Bintang } from '@/components/ulasan/bintang'
@@ -396,33 +397,111 @@ export default async function PropertyDetailPage({
               </span>
             </div>
 
-            <dl className="mt-4 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">{dict.kosDetail.lowestRent}</dt>
-                <dd className="font-semibold">{formatRupiah(summary.monthlyRent, locale)}</dd>
+            <div className="mt-4 border-t border-border pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                {dict.kosDetail.monthlyBreakdownTitle}
+              </h3>
+              <div className="mt-3">
+                <KomposisiBiaya
+                  locale={locale}
+                  ariaLabel={fill(dict.kosDetail.monthlyBreakdownAria, {
+                    rent: formatRupiah(summary.monthlyRent, locale),
+                    fixed: formatRupiah(summary.monthlyFixed, locale),
+                    variable: formatRupiah(summary.monthlyEstimated, locale),
+                  })}
+                  segmen={[
+                    {
+                      kunci: 'sewa',
+                      label: dict.kosDetail.rentLabel,
+                      nilai: summary.monthlyRent,
+                      warna: 'bg-primary',
+                    },
+                    {
+                      kunci: 'tetap',
+                      label: dict.kosDetail.fixedMonthly,
+                      nilai: summary.monthlyFixed,
+                      warna: 'bg-sky-500',
+                    },
+                    {
+                      kunci: 'variabel',
+                      label: dict.kosDetail.variableMonthly,
+                      nilai: summary.monthlyEstimated,
+                      warna: 'bg-amber-400',
+                      catatan: dict.kosDetail.variableNote,
+                    },
+                  ]}
+                />
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">{dict.kosDetail.fixedMonthly}</dt>
-                <dd className="font-semibold">{formatRupiah(summary.monthlyFixed, locale)}</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-muted-foreground">{dict.kosDetail.variableMonthly}</dt>
-                <dd className="font-semibold">± {formatRupiah(summary.monthlyEstimated, locale)}</dd>
-              </div>
-              <div className="flex items-center justify-between border-t border-border pt-2.5">
-                <dt className="font-semibold text-foreground">{dict.kosDetail.estimatedMonthly}</dt>
-                <dd className="font-bold text-primary">
-                  ± {formatRupiah(summary.monthlyTotalEstimated, locale)}
-                </dd>
-              </div>
-            </dl>
 
-            <div className="mt-4 rounded-xl bg-muted p-3.5">
-              <p className="text-xs font-semibold text-foreground">{dict.kosDetail.upfrontTitle}</p>
-              <p className="mt-1 text-lg font-bold text-foreground">
-                ± {formatRupiah(summary.upfrontTotal, locale)}
+              <dl className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-background px-3 py-2.5 ring-1 ring-border">
+                  <dt className="text-[11px] font-medium text-muted-foreground">
+                    {dict.kosDetail.minimumMonthly}
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                    {formatRupiah(summary.monthlyTotalMin, locale)}
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-accent/60 px-3 py-2.5 ring-1 ring-primary/15">
+                  <dt className="text-[11px] font-medium text-muted-foreground">
+                    {dict.kosDetail.estimatedMonthly}
+                  </dt>
+                  <dd className="mt-0.5 text-sm font-bold tabular-nums text-primary">
+                    ± {formatRupiah(summary.monthlyTotalEstimated, locale)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                {dict.kosDetail.minimumNote}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            </div>
+
+            <div className="mt-5 border-t border-border pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                {dict.kosDetail.upfrontBreakdownTitle}
+              </h3>
+              <div className="mt-3">
+                <KomposisiBiaya
+                  locale={locale}
+                  ariaLabel={fill(dict.kosDetail.upfrontBreakdownAria, {
+                    rent: formatRupiah(summary.monthlyRent, locale),
+                    deposit: formatRupiah(summary.depositAmount, locale),
+                    other: formatRupiah(summary.oneTimeOther, locale),
+                  })}
+                  segmen={[
+                    {
+                      kunci: 'sewa',
+                      label: dict.kosDetail.firstMonthRent,
+                      nilai: summary.monthlyRent,
+                      warna: 'bg-primary',
+                    },
+                    {
+                      kunci: 'deposit',
+                      label: dict.kosDetail.depositLabel,
+                      nilai: summary.depositAmount,
+                      warna: 'bg-cyan-400',
+                      catatan: dict.kosDetail.depositNote,
+                    },
+                    {
+                      kunci: 'lain',
+                      label: dict.kosDetail.otherOneTime,
+                      nilai: summary.oneTimeOther,
+                      warna: 'bg-rose-400',
+                      catatan: dict.kosDetail.nonRefundableNote,
+                    },
+                  ]}
+                />
+              </div>
+
+              <div className="mt-3 flex items-center justify-between rounded-xl bg-muted px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-foreground">
+                  {dict.kosDetail.upfrontTitle}
+                </span>
+                <span className="text-sm font-bold tabular-nums text-foreground">
+                  ± {formatRupiah(summary.upfrontTotal, locale)}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
                 {fill(dict.kosDetail.upfrontNote, {
                   rent: formatRupiah(summary.monthlyRent, locale),
                   deposit: formatRupiah(summary.depositAmount, locale),
@@ -436,28 +515,38 @@ export default async function PropertyDetailPage({
               </p>
             </div>
 
-            <div className="mt-4">
-              <p className="text-xs font-semibold text-foreground">{dict.kosDetail.projectionsTitle}</p>
-              <ul className="mt-2 space-y-1.5 text-sm">
-                {summary.projections.map((projection) => (
-                  <li key={projection.months} className="flex items-center justify-between">
-                    <span className="text-muted-foreground">
-                      {fill(dict.kosDetail.months, { months: projection.months })}
-                    </span>
-                    <span className="font-semibold">± {formatRupiah(projection.total, locale)}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-5 border-t border-border pt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                {dict.kosDetail.projectionsTitle}
+              </h3>
+              <div className="mt-3">
+                <ProyeksiBiaya
+                  proyeksi={summary.projections}
+                  labelBulan={(jumlah) => fill(dict.kosDetail.months, { months: jumlah })}
+                  locale={locale}
+                  ariaLabel={dict.kosDetail.projectionsAria}
+                />
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                {summary.formulas.projection}
+              </p>
             </div>
 
             {summary.unknowns.length > 0 && (
-              <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800 ring-1 ring-amber-200">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>
-                  {dict.kosDetail.unknownsPrefix} {summary.unknowns.join(', ')}.{' '}
+              <div className="mt-4 rounded-xl bg-amber-50 px-3.5 py-3 ring-1 ring-amber-200">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {dict.kosDetail.unknownsTitle}
+                </p>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[11px] leading-relaxed text-amber-800">
+                  {summary.unknowns.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-amber-800">
                   {dict.kosDetail.unknownsSuffix}
-                </span>
-              </p>
+                </p>
+              </div>
             )}
           </div>
 

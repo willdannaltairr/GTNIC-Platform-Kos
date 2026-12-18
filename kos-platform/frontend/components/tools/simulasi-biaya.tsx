@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { AlertTriangle, Loader2, Search, SlidersHorizontal } from 'lucide-react'
 import { JudulHalaman, Seksi, TOMBOL_SEKUNDER } from '@/components/site/kerangka'
+import { KomposisiBiaya, ProyeksiBiaya } from '@/components/kos/rincian-biaya'
 import { fetchProperties, fetchProperty, type PropertyDetail, type PropertyListItem } from '@/lib/api'
 import { COST_CONFIDENCE_CLASS, formatRupiah } from '@/lib/format'
 import { useLanguage } from '@/components/language/language-provider'
@@ -356,6 +357,130 @@ export function SimulasiBiaya() {
                 </p>
               </div>
             </dl>
+
+            <div className="mt-6 grid gap-5 lg:grid-cols-2">
+              <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
+                <h3 className="text-sm font-semibold tracking-tight">{t.monthlyCompositionTitle}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t.minimumNote}
+                </p>
+
+                <div className="mt-4">
+                  <KomposisiBiaya
+                    locale={locale}
+                    ariaLabel={fill(t.monthlyCompositionAria, {
+                      rent: formatRupiah(ringkasan.monthlyRent, locale),
+                      fixed: formatRupiah(ringkasan.monthlyFixed, locale),
+                      variable: formatRupiah(ringkasan.monthlyEstimated, locale),
+                    })}
+                    segmen={[
+                      {
+                        kunci: 'sewa',
+                        label: t.rentLabel,
+                        nilai: ringkasan.monthlyRent,
+                        warna: 'bg-primary',
+                      },
+                      {
+                        kunci: 'tetap',
+                        label: t.fixedLabel,
+                        nilai: ringkasan.monthlyFixed,
+                        warna: 'bg-sky-500',
+                      },
+                      {
+                        kunci: 'variabel',
+                        label: t.variableLabel,
+                        nilai: ringkasan.monthlyEstimated,
+                        warna: 'bg-amber-400',
+                        catatan: t.variableNote,
+                      },
+                    ]}
+                  />
+                </div>
+
+                <dl className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-2xl bg-background px-3.5 py-3 ring-1 ring-border">
+                    <dt className="text-[11px] font-medium text-muted-foreground">
+                      {t.minimumMonthly}
+                    </dt>
+                    <dd className="mt-1 text-base font-bold tabular-nums text-foreground">
+                      {formatRupiah(ringkasan.monthlyTotalMin, locale)}
+                    </dd>
+                  </div>
+                  <div className="rounded-2xl bg-accent/60 px-3.5 py-3 ring-1 ring-primary/15">
+                    <dt className="text-[11px] font-medium text-muted-foreground">
+                      {t.estimatedMonthly}
+                    </dt>
+                    <dd className="mt-1 text-base font-bold tabular-nums text-primary">
+                      ± {formatRupiah(ringkasan.monthlyTotalEstimated, locale)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
+                <h3 className="text-sm font-semibold tracking-tight">{t.upfrontCompositionTitle}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {t.upfrontCompositionNote}
+                </p>
+
+                <div className="mt-4">
+                  <KomposisiBiaya
+                    locale={locale}
+                    ariaLabel={fill(t.upfrontCompositionAria, {
+                      rent: formatRupiah(ringkasan.monthlyRent, locale),
+                      deposit: formatRupiah(ringkasan.depositAmount, locale),
+                      other: formatRupiah(ringkasan.oneTimeOther, locale),
+                    })}
+                    segmen={[
+                      {
+                        kunci: 'sewa',
+                        label: t.firstMonthRent,
+                        nilai: ringkasan.monthlyRent,
+                        warna: 'bg-primary',
+                      },
+                      {
+                        kunci: 'deposit',
+                        label: t.depositLabel,
+                        nilai: ringkasan.depositAmount,
+                        warna: 'bg-cyan-400',
+                        catatan: t.depositNote,
+                      },
+                      {
+                        kunci: 'lain',
+                        label: t.otherOneTime,
+                        nilai: ringkasan.oneTimeOther,
+                        warna: 'bg-rose-400',
+                        catatan: t.nonRefundableNote,
+                      },
+                    ]}
+                  />
+                </div>
+
+                <div className="mt-4 flex items-center justify-between rounded-2xl bg-muted px-4 py-3">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {t.upfrontTotalLabel}
+                  </span>
+                  <span className="text-sm font-bold tabular-nums text-foreground">
+                    ± {formatRupiah(ringkasan.upfrontTotal, locale)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-3xl border border-border bg-card p-5 sm:p-6">
+              <h3 className="text-sm font-semibold tracking-tight">{t.projectionTitle}</h3>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                {t.projectionNote}
+              </p>
+              <div className="mt-4 max-w-xl">
+                <ProyeksiBiaya
+                  proyeksi={ringkasan.projections}
+                  labelBulan={(jumlah) => fill(t.months, { months: jumlah })}
+                  locale={locale}
+                  ariaLabel={t.projectionAria}
+                />
+              </div>
+            </div>
           </Seksi>
 
           <Seksi>
@@ -490,12 +615,19 @@ export function SimulasiBiaya() {
             </div>
 
             {ringkasan.unknowns.length > 0 && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm text-amber-800 ring-1 ring-amber-200">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <span className="leading-relaxed">
-                  <span className="font-semibold">{t.askOnVisitPrefix}</span>
-                  {ringkasan.unknowns.join(', ')}{t.askOnVisitSuffix}
-                </span>
+              <div className="mt-4 rounded-2xl bg-amber-50 px-4 py-3.5 ring-1 ring-amber-200">
+                <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                  {t.unknownsTitle}
+                </p>
+                <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm leading-relaxed text-amber-800">
+                  {ringkasan.unknowns.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-sm leading-relaxed text-amber-800">
+                  {t.unknownsSuffix}
+                </p>
               </div>
             )}
 
