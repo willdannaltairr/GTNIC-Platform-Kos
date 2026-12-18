@@ -156,9 +156,12 @@ export function KosMap({ items }: { items: KosMapItem[] }) {
           {fill(teks.plotted, { count: bertitik.length })}
         </p>
       </div>
+      {/* isolate mengurung z-index internal Leaflet (pane 400, kontrol 1000)
+          di dalam peta, supaya peta tidak menimpa navbar sticky (z-40) saat
+          halaman digulir. */}
       <div
         ref={wadahRef}
-        className="h-72 w-full overflow-hidden rounded-2xl border border-border bg-muted sm:h-96"
+        className="relative isolate z-0 h-72 w-full overflow-hidden rounded-2xl border border-border bg-muted sm:h-96"
       />
     </div>
   )

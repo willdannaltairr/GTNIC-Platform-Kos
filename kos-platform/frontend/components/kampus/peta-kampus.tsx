@@ -548,11 +548,14 @@ export function PetaKampus({
         )}
 
         <div className="mt-4">
+          {/* isolate mengurung z-index internal Leaflet (pane 400, kontrol
+              1000) di dalam peta, supaya peta tidak menimpa navbar sticky
+              (z-40) saat halaman digulir. */}
           <div
             ref={wadahRef}
             role="region"
             aria-label={fill(teks.mapAria, { campus: namaKampus, radius: radiusKm })}
-            className="h-80 w-full overflow-hidden rounded-2xl border border-border bg-muted sm:h-[26rem]"
+            className="relative isolate z-0 h-80 w-full overflow-hidden rounded-2xl border border-border bg-muted sm:h-[26rem]"
           />
         </div>
 
