@@ -16,9 +16,10 @@ di `README.md` root.
 1. **Dwi-bahasa custom**, tanpa package baru: kamus bertipe per domain
    (`lib/i18n.ts`, `lib/i18n-landing.ts`, `lib/i18n-auth.ts`, `lib/i18n-public.ts`,
    `lib/i18n-panel.ts`), cookie `hunikos_locale`, format `Intl`. Default: Indonesia.
-2. **Alur tamu terbuka**: `/kos`, detail, alat, dan "Saya" boleh dibuka tanpa login.
-   Login hanya menjaga subtree akun (panel, admin, beranda aplikasi). Aksi yang
-   butuh akun meminta masuk di titik aksi dengan parameter `lanjut` yang sudah disanitasi.
+2. **Alur tamu terbuka**: `/kos`, detail, alat, "Saya", dan beranda aplikasi
+   boleh dibuka tanpa login (beranda sejak ADR-0006). Login hanya menjaga
+   subtree akun (panel, admin). Aksi yang butuh akun meminta masuk di titik
+   aksi dengan parameter `lanjut` yang sudah disanitasi.
 3. **Teks yang disimpan server selalu kanonis (Indonesia)**: checklist kunjungan,
    deskripsi baris tagihan, catatan suspend/restore admin. Lokalisasi hanya untuk tampil.
 4. **Batch perbaikan audit terakhir** (`7038df2`): gambar storage, key filter URL,

@@ -1,7 +1,8 @@
 # ADR-0004: Pencarian terbuka untuk tamu, login di titik aksi
 
 ## Status
-Accepted
+Accepted (sebagian diubah oleh [ADR-0006](0006-beranda-terbuka-untuk-tamu.md):
+`/beranda` kini terbuka untuk tamu)
 
 ## Date
 2026-12-10

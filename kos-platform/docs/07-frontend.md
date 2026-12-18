@@ -14,22 +14,25 @@ monorepo oleh npm workspaces.
 | `(panel)` | `app/(panel)/layout.tsx` — gerbang sesi + peran | `/dashboard` (+`/kalender`, `/kamar`), `/properti` (+`baru`, `[id]`, kamar), `/booking`, `/kontrak`, `/tagihan`, `/kunjungan`, `/perbaikan`, `/kondisi-kamar`, `/pesan`, `/notifikasi`, `/ulasan`, `/pencarian-tersimpan`, `/keuangan`, `/verifikasi`, `/profil` |
 | akar | `app/layout.tsx` | `not-found` + `error` dengan header/footer situs |
 
-\* Di dalam `(site)`: `/beranda` dan subtree `/admin` (layout sendiri di
-`app/(site)/admin/layout.tsx`) dijaga login. Halaman publik lain terbuka
-untuk tamu — lihat [ADR-0004](adr/0004-alur-tamu-terbuka.md).
+\* Di dalam `(site)`, hanya subtree `/admin` (layout sendiri di
+`app/(site)/admin/layout.tsx`) yang dijaga login. Halaman publik lain —
+termasuk `/beranda` sejak [ADR-0006](adr/0006-beranda-terbuka-untuk-tamu.md) —
+terbuka untuk tamu; lihat [ADR-0004](adr/0004-alur-tamu-terbuka.md).
 
 ## Alur tamu (guest flow)
 
-- Pencarian, detail, alat, dan "Saya" bisa dibuka tanpa login.
-- Login hanya menjaga subtree akun: layout panel, layout admin, dan
-  halaman beranda aplikasi.
+- Pencarian, detail, alat, "Saya", dan beranda aplikasi bisa dibuka tanpa
+  login.
+- Login hanya menjaga subtree akun: layout panel dan layout admin.
 - Aksi yang butuh akun (simpan kos, ajukan sewa, hubungi pemilik) meminta
   masuk **di titik aksi**, membawa parameter `lanjut` yang sudah
   disanitasi ke path internal saja (`components/auth/login-form.tsx`) —
   tidak pernah ke origin luar.
-- Halaman beranda aplikasi mengambil data di klien **setelah** gerbang
-  sesi lolos, supaya tamu tidak pernah melihat kerangka kosong
-  (`components/beranda/beranda-app.tsx`).
+- Beranda aplikasi (`components/beranda/beranda-app.tsx`) mengambil data
+  kampus dan wilayah di klien, tanpa bergantung pada sesi.
+- Logo dan tombol tutup di halaman auth kembali ke halaman sebelumnya lewat
+  riwayat peramban, dengan `/beranda` sebagai cadangan
+  (`components/auth/tombol-kembali-auth.tsx`).
 
 ## Dwi-bahasa (i18n custom)
 

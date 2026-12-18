@@ -88,8 +88,9 @@ Semua alat ini sudah berjalan:
 
 - **Akun** (`/masuk`, `/daftar`): pencari kos atau pemilik kos. Sesi lewat
   cookie HttpOnly ([ADR-0002](adr/0002-cookie-sesi-httponly.md)).
-- **Beranda aplikasi** (`/beranda`): dijaga login; data dimuat klien
-  setelah gerbang sesi lolos.
+- **Beranda aplikasi** (`/beranda`): terbuka untuk tamu sejak
+  [ADR-0006](adr/0006-beranda-terbuka-untuk-tamu.md); data kampus dan wilayah
+  dimuat klien.
 - **Pencarian tersimpan**: hasil saringan disimpan, pengguna diberi tahu
   saat ada kos baru yang cocok.
 - **Pengajuan sewa**: booking → keputusan pemilik → kontrak → tagihan →

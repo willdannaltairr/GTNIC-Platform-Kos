@@ -24,9 +24,11 @@ sebagai [ADR-0002](adr/0002-cookie-sesi-httponly.md).
 - Setiap rute memeriksa peran (TENANT/OWNER/ADMIN) dan kepemilikan data.
 - Yang tidak berhak dijawab **404** bila 403 akan membocorkan keberadaan
   datanya.
-- Subtree akun dijaga di layout: panel, admin, beranda aplikasi. Halaman
-  publik tetap terbuka tetapi aksi akun meminta login di titik aksi dengan
-  `lanjut` yang disanitasi ke path internal ([ADR-0004](adr/0004-alur-tamu-terbuka.md)).
+- Subtree akun dijaga di layout: panel dan admin. Halaman publik (termasuk
+  beranda aplikasi sejak
+  [ADR-0006](adr/0006-beranda-terbuka-untuk-tamu.md)) terbuka untuk tamu,
+  tetapi aksi akun meminta login di titik aksi dengan `lanjut` yang
+  disanitasi ke path internal ([ADR-0004](adr/0004-alur-tamu-terbuka.md)).
 
 ## Data dan query
 

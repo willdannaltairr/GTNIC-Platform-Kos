@@ -38,11 +38,13 @@ Tailwind CSS v4. Grup rute di `frontend/app/`:
 | Grup | Layout | Isi ringkas |
 | --- | --- | --- |
 | `(landing)` | chrome landing sendiri (tipografi DM Sans + Space Grotesk + JetBrains Mono) | `/` beranda penjelasan platform |
-| `(site)` | chrome situs umum, **tanpa** gerbang sesi grup | `/kos`, detail, alat, kampus, kawasan, beranda aplikasi*, admin* |
+| `(site)` | chrome situs umum, **tanpa** gerbang sesi grup | `/kos`, detail, alat, kampus, kawasan, beranda aplikasi, admin* |
 | `(auth)` | dua kolom | `/masuk`, `/daftar`, `/lupa-sandi`, `/reset-sandi`, `/verifikasi-email` |
 | `(panel)` | gerbang sesi + peran | dashboard, properti, booking, tagihan, kontrak, kunjungan, perbaikan, kondisi kamar, pesan, notifikasi, ulasan, keuangan, profil |
 
-\* Di dalam `(site)`, hanya `/beranda` dan subtree `/admin` yang dijaga login
+\* Di dalam `(site)`, hanya subtree `/admin` yang dijaga login lewat layout
+sendiri; beranda aplikasi terbuka untuk tamu sejak
+[ADR-0006](adr/0006-beranda-terbuka-untuk-tamu.md)
 (layout sendiri). Detail rute ada di [07-frontend.md](07-frontend.md).
 
 ## Server API — satu Edge Function
