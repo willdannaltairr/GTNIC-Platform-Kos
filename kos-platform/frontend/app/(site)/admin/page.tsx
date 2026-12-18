@@ -115,7 +115,7 @@ export default function AdminDashboardPage() {
             tanpa daftar ini bagian yang tidak disebut di halaman ini hanya bisa
             ditemukan dari mengingat alamatnya. */}
         <nav aria-label={t.navAria} className="mt-4 flex flex-wrap gap-2">
-          {['/admin/properti', '/admin/ulasan', '/admin/pemilik', '/admin/pengguna'].map(
+          {['/admin/properti', '/admin/ulasan', '/admin/konfirmasi-ketersediaan', '/admin/pemilik', '/admin/pengguna'].map(
             (href, index) => {
               const label = t.navLabels[index]
               const item = { label, href }

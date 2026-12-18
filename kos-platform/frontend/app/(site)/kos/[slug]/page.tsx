@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { AlertTriangle, CheckCircle2, MapPin, ShieldCheck, UserRound } from 'lucide-react'
 import { BookingPanel } from '@/components/kos/booking-panel'
 import { HubungiPemilik } from '@/components/kos/hubungi-pemilik'
+import { KonfirmasiKetersediaan } from '@/components/kos/konfirmasi-ketersediaan'
 import { KomposisiBiaya, ProyeksiBiaya } from '@/components/kos/rincian-biaya'
 import { TombolBandingkan } from '@/components/kos/tombol-bandingkan'
 import { PropertyCard } from '@/components/property-card'
@@ -570,6 +571,8 @@ export default async function PropertyDetailPage({
                 {dict.kosDetail.staleNotice}
               </p>
             )}
+
+            <KonfirmasiKetersediaan slug={property.slug} />
           </div>
 
           {/* Pemilik */}

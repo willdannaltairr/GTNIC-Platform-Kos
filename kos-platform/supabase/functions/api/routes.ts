@@ -22,6 +22,13 @@ import {
   verifyPropertySchema,
 } from './admin.validator.ts'
 import { authService } from './auth.service.ts'
+import { availabilityConfirmationsService } from './availability-confirmations.service.ts'
+import {
+  availabilityConfirmationIdParam,
+  createAvailabilityConfirmationSchema,
+  listAvailabilityConfirmationsQuerySchema,
+  moderateAvailabilityConfirmationSchema,
+} from './availability-confirmations.validator.ts'
 import { bookingsService } from './bookings.service.ts'
 import {
   bookingIdParam,
@@ -535,6 +542,28 @@ router.get('/properties/:slug', async (ctx: Ctx) => {
   const properti = await propertiesService.detailPublic(ctx.params.slug)
 
   return jsonOk(ctx.req, { message: 'Detail properti', data: properti })
+})
+
+/**
+ * Konfirmasi ketersediaan komunitas.
+ *
+ * Ringkasannya boleh dibaca tamu supaya pengunjung yang belum masuk pun tahu
+ * apa kata penghuni lain; menulis konfirmasi menuntut sesi, dan yang boleh
+ * mengonfirmasi ditentukan service (properti harus publik dan terverifikasi).
+ */
+router.get('/properties/:slug/availability-confirmations', async (ctx: Ctx) => {
+  const user = await optionalAuthenticate(ctx.req)
+  const data = await availabilityConfirmationsService.summary(ctx.params.slug, user)
+
+  return jsonOk(ctx.req, { message: 'Ringkasan konfirmasi ketersediaan', data })
+})
+
+router.post('/properties/:slug/availability-confirmations', async (ctx: Ctx) => {
+  const user = await authenticate(ctx.req)
+  const input = createAvailabilityConfirmationSchema.parse(await readJson(ctx.req))
+  const data = await availabilityConfirmationsService.create(user, ctx.params.slug, input)
+
+  return jsonOk(ctx.req, { message: 'Konfirmasi ketersediaan tersimpan', data }, 201)
 })
 
 // ─── KosMatch ───────────────────────────────────────────────────────────────
@@ -1521,6 +1550,45 @@ router.post('/admin/ulasan/:id/moderasi', async (ctx: Ctx) => {
         : input.status === 'REJECTED'
           ? 'Ulasan ditolak, alasannya tersimpan dan dikirim ke penulisnya'
           : 'Ulasan disembunyikan dari halaman kosnya',
+    data,
+  })
+})
+
+/**
+ * Moderasi konfirmasi ketersediaan komunitas.
+ *
+ * Diletakkan di blok admin dengan batas kewenangan yang sama seperti rute
+ * admin lain: `authenticate` lalu `authorize(user, 'ADMIN')` di rute ini
+ * sendiri, bukan hanya di service.
+ */
+router.get('/admin/konfirmasi-ketersediaan', async (ctx: Ctx) => {
+  const user = await authenticate(ctx.req)
+  authorize(user, 'ADMIN')
+  const params = listAvailabilityConfirmationsQuerySchema.parse(kueriObjek(ctx.url))
+  const hasil = await availabilityConfirmationsService.listAdmin(params)
+
+  return jsonOk(ctx.req, {
+    message: 'Daftar konfirmasi ketersediaan',
+    data: hasil.items,
+    meta: hasil.meta,
+  })
+})
+
+router.post('/admin/konfirmasi-ketersediaan/:id/moderasi', async (ctx: Ctx) => {
+  const user = await authenticate(ctx.req)
+  authorize(user, 'ADMIN')
+  const input = moderateAvailabilityConfirmationSchema.parse(await readJson(ctx.req))
+  const data = await availabilityConfirmationsService.moderate(
+    user,
+    availabilityConfirmationIdParam(ctx.params.id),
+    input,
+  )
+
+  return jsonOk(ctx.req, {
+    message:
+      input.status === 'HIDDEN'
+        ? 'Konfirmasi disembunyikan dari ringkasan publik'
+        : 'Konfirmasi ditampilkan lagi di ringkasan publik',
     data,
   })
 })

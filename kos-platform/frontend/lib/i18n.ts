@@ -345,6 +345,22 @@ const id = {
     staleNotice:
       'Informasi ketersediaan ini sudah lama tidak diperbarui, jadi statusnya belum ' +
       'bisa dianggap pasti. Konfirmasi dulu ke pemilik sebelum memesan.',
+    communityTitle: 'Konfirmasi komunitas',
+    communityLoading: 'Memuat konfirmasi komunitas...',
+    communityLoadError: 'Konfirmasi komunitas belum bisa dimuat.',
+    communityCounts: '{available} menyatakan masih tersedia, {full} menyatakan sudah penuh bulan ini.',
+    communityEmpty: 'Belum ada konfirmasi komunitas bulan ini.',
+    communityPrompt: 'Anda melihat langsung keadaan kos ini?',
+    communityHint:
+      'Pilih keadaan yang Anda lihat sendiri. Satu konfirmasi per akun per bulan, dan bisa diubah bila keadaannya berubah.',
+    communityAvailable: 'Masih tersedia',
+    communityFull: 'Sudah penuh',
+    communitySignIn: 'Masuk untuk mengonfirmasi',
+    communityMine: 'Konfirmasi Anda: {status} ({date}).',
+    communitySaved: 'Terima kasih, konfirmasi Anda tersimpan.',
+    communityError: 'Konfirmasi gagal dikirim. Coba lagi.',
+    communityHidden:
+      'Konfirmasi Anda disembunyikan admin, jadi tidak dihitung untuk pengunjung lain.',
     ownerTitle: 'Pemilik',
     ownerVerified: 'Identitas terverifikasi',
     ownerVerificationPending: 'Verifikasi identitas dalam proses',
@@ -731,6 +747,22 @@ const en: Dictionary = {
     staleNotice:
       'This availability information has not been updated for a long time, so it cannot ' +
       'be treated as certain. Confirm with the owner before booking.',
+    communityTitle: 'Community confirmation',
+    communityLoading: 'Loading community confirmations...',
+    communityLoadError: 'Community confirmations could not be loaded yet.',
+    communityCounts: '{available} say still available, {full} say already full this month.',
+    communityEmpty: 'No community confirmations yet this month.',
+    communityPrompt: 'Did you see this kos in person?',
+    communityHint:
+      'Pick the state you saw yourself. One confirmation per account per month, and you can change it if the situation changes.',
+    communityAvailable: 'Still available',
+    communityFull: 'Already full',
+    communitySignIn: 'Sign in to confirm',
+    communityMine: 'Your confirmation: {status} ({date}).',
+    communitySaved: 'Thank you, your confirmation is saved.',
+    communityError: 'Confirmation could not be sent. Please try again.',
+    communityHidden:
+      'Your confirmation was hidden by an admin, so it is not counted for other visitors.',
     ownerTitle: 'Owner',
     ownerVerified: 'Identity verified',
     ownerVerificationPending: 'Identity verification in progress',
