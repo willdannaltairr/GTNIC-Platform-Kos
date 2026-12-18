@@ -48,6 +48,22 @@ export const haversineSql = (
 END)`
 
 /**
+ * Jarak garis lurus antara dua titik dalam kilometer.
+ *
+ * Dipakai untuk menolak permintaan rute yang terlalu jauh sebelum memanggil
+ * layanan rute. Rumusnya sama dengan `haversineSql`, hanya dihitung di Deno.
+ */
+export const haversineKm = (dari: GeoPoint, ke: GeoPoint): number => {
+  const rad = (derajat: number): number => (derajat * Math.PI) / 180
+  const dLat = rad(ke.lat - dari.lat)
+  const dLng = rad(ke.lng - dari.lng)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(dari.lat)) * Math.cos(rad(ke.lat)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/**
  * Bungkus ekspresi jarak dengan pembulatan satu desimal untuk dikirim ke klien.
  *
  * Hasilnya `numeric`, bukan `double precision`: angka pecahan biner bisa

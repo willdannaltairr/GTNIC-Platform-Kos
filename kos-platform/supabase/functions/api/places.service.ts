@@ -1,11 +1,18 @@
 import { query, queryOne } from './_shared/db.ts'
-import { distanceFromPoint, haversineSql, roundedDistanceSql, type GeoPoint } from './_shared/geo.ts'
+import {
+  distanceFromPoint,
+  haversineKm,
+  haversineSql,
+  roundedDistanceSql,
+  type GeoPoint,
+} from './_shared/geo.ts'
 import { HttpError } from './_shared/http.ts'
 import { propertiesService } from './properties.service.ts'
 import type {
   CampusDetailQuery,
   ListCampusesQuery,
   ListRegionsQuery,
+  RouteQuery,
 } from './places.validator.ts'
 
 /**
@@ -58,6 +65,36 @@ interface RegionRow {
 
 /** Kolom numeric dikembalikan driver sebagai string; null tetap null. */
 const angka = (nilai: string | null): number | null => (nilai === null ? null : Number(nilai))
+
+/**
+ * Perkiraan rute jalan dari layanan OSRM publik.
+ *
+ * Titik dikirim sebagai pasangan [lintang, bujur] agar sama dengan urutan
+ * yang dipakai Leaflet di frontend. OSRM sendiri memakai [bujur, lintang],
+ * jadi konversinya hanya terjadi di fungsi ini.
+ */
+export interface RouteEstimate {
+  distanceKm: number
+  durationMinutes: number
+  profile: 'driving'
+  points: [number, number][]
+}
+
+const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving'
+const ROUTE_MAX_STRAIGHT_KM = 100
+const ROUTE_TIMEOUT_MS = 8000
+const ROUTE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+const ROUTE_CACHE_MAX = 200
+const routeCache = new Map<string, { value: RouteEstimate; expiresAt: number }>()
+
+interface OsrmResponse {
+  code?: string
+  routes?: {
+    distance?: number
+    duration?: number
+    geometry?: { coordinates?: unknown }
+  }[]
+}
 
 export const placesService = {
   async listCampuses(params: ListCampusesQuery, titik?: GeoPoint) {
@@ -191,6 +228,96 @@ export const placesService = {
       items,
       radiusKm: params.radiusKm,
     }
+  },
+
+  /**
+   * Perkiraan rute jalan antara dua titik.
+   *
+   * Proxy ini menjaga kunci dan kebijakan pemakaian layanan rute tetap di
+   * server, sekaligus memberi frontend satu bentuk jawaban yang stabil. Hasil
+   * disimpan singkat di memori fungsi karena isolat Edge Function bisa dipakai
+   * ulang: pilihan kos yang sama tidak perlu memanggil layanan luar berulang.
+   * Bila layanan gagal, galat 503 diteruskan supaya frontend bisa jatuh ke
+   * garis lurus yang diberi label jelas, bukan mengarang rute.
+   */
+  async route(params: RouteQuery): Promise<RouteEstimate> {
+    const dari: GeoPoint = { lat: params.fromLat, lng: params.fromLng }
+    const ke: GeoPoint = { lat: params.toLat, lng: params.toLng }
+
+    if (haversineKm(dari, ke) > ROUTE_MAX_STRAIGHT_KM) {
+      throw new HttpError(400, 'Rute hanya dihitung untuk jarak lurus maksimal 100 km')
+    }
+
+    const key = [dari.lat, dari.lng, ke.lat, ke.lng]
+      .map((nilai) => nilai.toFixed(5))
+      .join(',')
+    const now = Date.now()
+    const tersimpan = routeCache.get(key)
+    if (tersimpan && tersimpan.expiresAt > now) {
+      return tersimpan.value
+    }
+    if (tersimpan) routeCache.delete(key)
+
+    const koordinat = `${dari.lng},${dari.lat};${ke.lng},${ke.lat}`
+    const url = `${OSRM_BASE}/${koordinat}?overview=full&geometries=geojson&steps=false&alternatives=false`
+
+    let respons: Response
+    try {
+      respons = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'HuniKos/1.0 (https://huni-kos.vercel.app)',
+        },
+        signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS),
+      })
+    } catch {
+      throw new HttpError(503, 'Layanan rute jalan sedang tidak dapat dihubungi')
+    }
+
+    if (!respons.ok) {
+      throw new HttpError(503, 'Layanan rute jalan sedang bermasalah')
+    }
+
+    const data = (await respons.json().catch(() => null)) as OsrmResponse | null
+    const jalur = data?.routes?.[0]
+    const mentah = Array.isArray(jalur?.geometry?.coordinates)
+      ? (jalur.geometry.coordinates as unknown[])
+      : []
+
+    const points = mentah.flatMap((pasangan): [number, number][] => {
+      if (!Array.isArray(pasangan) || pasangan.length < 2) return []
+      const lng = Number(pasangan[0])
+      const lat = Number(pasangan[1])
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return []
+      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return []
+      return [[lat, lng]]
+    })
+
+    if (
+      data?.code !== 'Ok' ||
+      typeof jalur?.distance !== 'number' ||
+      !Number.isFinite(jalur.distance) ||
+      typeof jalur?.duration !== 'number' ||
+      !Number.isFinite(jalur.duration) ||
+      points.length < 2
+    ) {
+      throw new HttpError(404, 'Rute jalan tidak ditemukan')
+    }
+
+    const value: RouteEstimate = {
+      distanceKm: Math.round((jalur.distance / 1000) * 10) / 10,
+      durationMinutes: Math.max(1, Math.round(jalur.duration / 60)),
+      profile: 'driving',
+      points,
+    }
+
+    if (routeCache.size >= ROUTE_CACHE_MAX) {
+      const tertua = routeCache.keys().next().value
+      if (tertua !== undefined) routeCache.delete(tertua)
+    }
+    routeCache.set(key, { value, expiresAt: now + ROUTE_CACHE_TTL_MS })
+
+    return value
   },
 
   async listRegions(params: ListRegionsQuery) {

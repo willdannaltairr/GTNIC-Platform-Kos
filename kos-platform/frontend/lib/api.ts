@@ -89,6 +89,14 @@ export interface CampusDetail {
   radiusKm: number
 }
 
+/** Perkiraan rute jalan; titik koordinat memakai urutan [lintang, bujur]. */
+export interface RouteEstimate {
+  distanceKm: number
+  durationMinutes: number
+  profile: 'driving'
+  points: [number, number][]
+}
+
 /** Daerah acuan (kota atau kecamatan) beserta jumlah kosnya. */
 export interface RegionPlace {
   id: string
@@ -368,6 +376,53 @@ export async function fetchCampusDetail(
     }
 
     return { items: payload.data, campus: payload.meta.campus, radiusKm: payload.meta.radiusKm }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Perkiraan rute jalan dari endpoint server.
+ *
+ * Mengembalikan `null` untuk semua kegagalan (jaringan, layanan rute mati,
+ * API lama yang belum punya endpoint ini) supaya peta bisa menampilkan garis
+ * lurus berlabel jelas alih-alih memutus alurnya.
+ */
+export async function fetchRoute(
+  params: { fromLat: number; fromLng: number; toLat: number; toLng: number },
+  signal?: AbortSignal,
+): Promise<RouteEstimate | null> {
+  const query = new URLSearchParams({
+    fromLat: String(params.fromLat),
+    fromLng: String(params.fromLng),
+    toLat: String(params.toLat),
+    toLng: String(params.toLng),
+  })
+
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/places/route?${query.toString()}`, {
+      cache: 'no-store',
+      signal,
+    })
+
+    if (!response.ok) return null
+
+    const payload = (await response.json()) as { data?: RouteEstimate }
+    const data = payload.data
+
+    if (
+      !data ||
+      typeof data.distanceKm !== 'number' ||
+      !Number.isFinite(data.distanceKm) ||
+      typeof data.durationMinutes !== 'number' ||
+      !Number.isFinite(data.durationMinutes) ||
+      !Array.isArray(data.points) ||
+      data.points.length < 2
+    ) {
+      return null
+    }
+
+    return data
   } catch {
     return null
   }

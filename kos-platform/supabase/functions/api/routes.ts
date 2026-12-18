@@ -110,6 +110,7 @@ import {
   campusDetailQuerySchema,
   listCampusesQuerySchema,
   listRegionsQuerySchema,
+  routeQuerySchema,
 } from './places.validator.ts'
 import { matchService } from './match.service.ts'
 import { matchQuerySchema } from './match.validator.ts'
@@ -344,6 +345,21 @@ router.get('/places/campuses/:slug', async (ctx: Ctx) => {
     data: hasil.items,
     meta: { campus: hasil.campus, radiusKm: hasil.radiusKm, total: hasil.items.length },
   })
+})
+
+/**
+ * Perkiraan rute jalan antara dua titik, untuk peta kampus.
+ *
+ * Rutenya dihitung di server agar frontend tidak perlu mengetahui penyedia
+ * pihak ketiga dan bisa memakai fallback yang sama ketika layanan sedang mati.
+ * Tidak ada data pengguna yang disimpan; titik asal dan tujuan hanya dipakai
+ * untuk menghitung rute.
+ */
+router.get('/places/route', async (ctx: Ctx) => {
+  const query = routeQuerySchema.parse(Object.fromEntries(ctx.url.searchParams))
+  const data = await placesService.route(query)
+
+  return jsonOk(ctx.req, { message: 'Perkiraan rute jalan', data })
 })
 
 router.get('/places/regions', async (ctx: Ctx) => {

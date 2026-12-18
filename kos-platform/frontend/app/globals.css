@@ -384,4 +384,28 @@
   border-radius: 9999px;
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
   background: var(--primary);
+  transition: transform 150ms ease;
+}
+
+/* Pin kos yang sedang dipilih pada peta kampus: lebih besar dan memakai
+   aksen jingga agar berbeda dari pin kos lain tanpa bergantung pada warna
+   hijau yang sama dengan jalur. */
+.kos-map-pin--aktif .kos-map-pin__titik {
+  transform: scale(1.35);
+  background: var(--sun);
+  box-shadow:
+    0 0 0 3px rgb(242 100 58 / 28%),
+    0 1px 4px rgb(0 0 0 / 35%);
+}
+
+.kos-map-pin__kampus {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
+  background: var(--forest);
+  color: #fff;
 }

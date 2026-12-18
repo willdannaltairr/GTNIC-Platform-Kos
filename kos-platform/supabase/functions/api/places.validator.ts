@@ -76,6 +76,21 @@ export const campusDetailQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(24).default(9),
 })
 
+/**
+ * Query perkiraan rute jalan antara dua titik.
+ *
+ * Empat koordinat wajib dikirim lengkap: rute tidak bisa dihitung dari satu
+ * titik saja, dan titik yang salah ketik ditolak sebagai 400 alih-alih
+ * diteruskan ke layanan rute pihak ketiga.
+ */
+export const routeQuerySchema = z.object({
+  fromLat: latitude,
+  fromLng: longitude,
+  toLat: latitude,
+  toLng: longitude,
+})
+
 export type ListCampusesQuery = z.infer<typeof listCampusesQuerySchema>
 export type ListRegionsQuery = z.infer<typeof listRegionsQuerySchema>
 export type CampusDetailQuery = z.infer<typeof campusDetailQuerySchema>
+export type RouteQuery = z.infer<typeof routeQuerySchema>

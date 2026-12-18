@@ -203,6 +203,40 @@ const idPublic = {
       'Angka jarak di halaman ini dihitung dari koordinat kampus ke koordinat properti, jadi bentuknya garis lurus. Jarak yang benar-benar Anda tempuh bisa lebih jauh, tergantung jalan, belokan, dan angkutan yang dipakai. Pakai angka ini untuk menyaring pilihan, lalu periksa rutenya di peta sebelum berangkat survei.',
     darkText2:
       'Kos yang belum punya koordinat tidak ikut dihitung jaraknya, karena mengarang titik hanya akan menghasilkan angka yang tampak pasti padahal bukan. Kos seperti itu tetap bisa ditemukan lewat pencarian biasa.',
+    peta: {
+      eyebrow: 'Peta kampus',
+      title: 'Peta kos dalam radius {radius} km',
+      description:
+        'Tanda gelap adalah kampus, lingkaran putus-putus adalah batas radius {radius} km, dan pin hijau adalah kos terverifikasi yang tampil di halaman ini. Pilih kos untuk melihat perkiraan rute jalan dari kampus atau dari lokasi Anda.',
+      mapAria: 'Peta kos di sekitar {campus} dalam radius {radius} km',
+      originLabel: 'Titik asal rute',
+      originCampus: 'Dari kampus',
+      originGps: 'Lokasi saya (GPS)',
+      originGpsLabel: 'lokasi Anda saat ini',
+      locating: 'Mencari lokasi…',
+      destinationLabel: 'Kos yang dituju',
+      noMappable: 'Belum ada kos berkoordinat',
+      noMapPoints:
+        'Belum ada kos berkoordinat di halaman ini, jadi peta hanya menampilkan titik kampus dan lingkaran radius.',
+      locationUnsupported:
+        'Peramban ini tidak menyediakan lokasi. Rute tetap bisa dihitung dari kampus.',
+      locationDenied: 'Izin lokasi ditolak. Rute tetap bisa dihitung dari kampus.',
+      locationUnreadable:
+        'Lokasi perangkat tidak bisa dibaca. Rute tetap bisa dihitung dari kampus.',
+      routePrompt:
+        'Pilih kos di peta atau daftar di atas untuk melihat perkiraan rute jalan dari titik asal.',
+      routeLoading: 'Menghitung perkiraan rute jalan ke {destination}…',
+      routeReady: 'Perkiraan rute kendaraan dari {origin} ke {destination}',
+      routeMetrics:
+        '{distance} lewat jalan, sekitar {minutes} menit dengan mobil; waktu tempuh motor biasanya lebih cepat.',
+      routeNote:
+        'Perkiraan memakai profil mobil dari data jalan OpenStreetMap, bukan jadwal angkutan umum atau waktu jalan kaki.',
+      routeStraight: 'Jarak lurus dari {campus}: {distance}.',
+      routeFailedTitle: 'Rute jalan dari {origin} ke {destination} belum bisa dihitung.',
+      routeFailedText:
+        'Layanan rute jalan sedang tidak tersedia. Garis putus-putus di peta hanya menghubungkan titik asal ke kos, bukan rute yang bisa diikuti.',
+      viewDetail: 'Buka detail kos',
+    },
   },
   simulasiPage: {
     metaTitle: 'Simulasi biaya total',
@@ -713,6 +747,40 @@ const enPublic: PublicDictionary = {
       'Distance figures on this page are calculated from the campus coordinates to the property coordinates, so they form a straight line. The distance you actually travel can be further, depending on the roads, turns, and transport used. Use these figures to filter your choices, then check the route on a map before heading out on a visit.',
     darkText2:
       'Kos without coordinates are not included in the distance calculation, because inventing a point would only produce a figure that looks certain when it is not. Such kos can still be found through regular search.',
+    peta: {
+      eyebrow: 'Campus map',
+      title: 'Kos map within a {radius} km radius',
+      description:
+        'The dark marker is the campus, the dashed circle is the {radius} km radius, and the green pins are verified kos shown on this page. Pick a kos to see an estimated road route from the campus or from your location.',
+      mapAria: 'Map of kos around {campus} within a {radius} km radius',
+      originLabel: 'Route starting point',
+      originCampus: 'From campus',
+      originGps: 'My location (GPS)',
+      originGpsLabel: 'your current location',
+      locating: 'Finding location…',
+      destinationLabel: 'Kos to visit',
+      noMappable: 'No kos with coordinates yet',
+      noMapPoints:
+        'No kos on this page has coordinates yet, so the map only shows the campus point and the radius circle.',
+      locationUnsupported:
+        'This browser does not provide location. Routes can still be calculated from the campus.',
+      locationDenied: 'Location permission was denied. Routes can still be calculated from the campus.',
+      locationUnreadable:
+        'Device location could not be read. Routes can still be calculated from the campus.',
+      routePrompt:
+        'Pick a kos on the map or in the list above to see an estimated road route from the starting point.',
+      routeLoading: 'Calculating an estimated road route to {destination}…',
+      routeReady: 'Estimated vehicle route from {origin} to {destination}',
+      routeMetrics:
+        '{distance} by road, about {minutes} minutes by car; a motorcycle is usually quicker.',
+      routeNote:
+        'The estimate uses a car profile from OpenStreetMap road data, not public transport schedules or walking time.',
+      routeStraight: 'Straight-line distance from {campus}: {distance}.',
+      routeFailedTitle: 'The road route from {origin} to {destination} could not be calculated yet.',
+      routeFailedText:
+        'The road routing service is unavailable right now. The dashed line on the map only connects the starting point to the kos; it is not a route you can follow.',
+      viewDetail: 'Open kos details',
+    },
   },
   simulasiPage: {
     metaTitle: 'Total cost simulator',

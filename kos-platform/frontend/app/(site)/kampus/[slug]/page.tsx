@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GraduationCap, MapPin } from 'lucide-react'
+import { PetaKampusLazy } from '@/components/kampus/peta-kampus-lazy'
 import { PropertyCard } from '@/components/property-card'
 import { JudulHalaman, MataSeksi, Seksi, TOMBOL_SEKUNDER } from '@/components/site/kerangka'
 import { fetchCampusDetail } from '@/lib/api'
@@ -89,6 +90,17 @@ export default async function KampusPage({
 
   const { campus, items } = hasil
   const sebutan = campus.abbreviation ?? campus.name
+  const petaItems = items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    slug: item.slug,
+    district: item.district,
+    city: item.city,
+    latitude: item.latitude,
+    longitude: item.longitude,
+    minMonthlyPrice: item.minMonthlyPrice,
+    distanceKm: item.distanceKm,
+  }))
 
   return (
     <>
@@ -142,6 +154,28 @@ export default async function KampusPage({
             )
           })}
         </div>
+      </Seksi>
+
+      {/* Peta selalu tampil, termasuk saat daftar kosong: titik kampus dan
+          lingkaran radius tetap menjawab "seberapa jauh radius ini" tanpa
+          menunggu ada kos yang bisa dipetakan. */}
+      <Seksi>
+        <PetaKampusLazy
+          // Pindah ke kampus lain lewat navigasi klien harus memasang peta
+          // baru; tanpa key, peta dan pilihan kos dari kampus sebelumnya bisa
+          // terbawa karena komponennya berada di posisi pohon yang sama.
+          key={campus.slug}
+          campus={{
+            name: campus.name,
+            abbreviation: campus.abbreviation,
+            city: campus.city,
+            province: campus.province,
+            latitude: campus.latitude,
+            longitude: campus.longitude,
+          }}
+          items={petaItems}
+          radiusKm={radiusKm}
+        />
       </Seksi>
 
       <Seksi>
