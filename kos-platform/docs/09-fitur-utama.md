@@ -53,6 +53,14 @@ Aturan TrueCost (`supabase/functions/api/cost-summary.ts`), dijaga ketat:
   sebagai pertanyaan wajib saat survei, bukan dikosongkan.
 - Rumus yang dipakai ikut dikirim ke klien supaya bisa diperiksa sendiri.
 - Estimasi ditampilkan untuk biaya masuk, bulanan, 3, 6, dan 12 bulan.
+- Halaman detail dan simulator menampilkan komposisi biaya sebagai batang
+  bertumpuk (sewa, biaya tetap, biaya variabel) dan proyeksi 3/6/12 bulan
+  sebagai bar, selalu disertai nominal rupiah penuh.
+- `unknowns` ditampilkan menonjol sebagai "Pertanyaan wajib saat survei" di
+  kedua halaman.
+- Kartu ketersediaan memuat konfirmasi komunitas dari pengguna yang masuk
+  (masih tersedia / sudah penuh, satu per akun per bulan, bisa dimoderasi admin)
+  sebagai pelengkap label stale pemilik.
 
 Label kepercayaan biaya:
 
@@ -112,9 +120,10 @@ kondisi kamar, pesan dengan pemilik/penyewa, notifikasi, ulasan, keuangan
 
 ## Admin (`/admin` di grup site, layout sendiri)
 
-Moderasi properti (termasuk suspend/restore — catatan tersimpan kanonis
+Moderasi properti (termasuk suspend/restore – catatan tersimpan kanonis
 berbahasa Indonesia, tampil terloalisasi), daftar pengguna, verifikasi
-pemilik, dan moderasi ulasan. Hanya peran ADMIN; dijaga layout admin.
+pemilik, moderasi ulasan, dan moderasi konfirmasi ketersediaan komunitas.
+Hanya peran ADMIN; dijaga layout admin.
 
 ## Landasan beranda publik
 

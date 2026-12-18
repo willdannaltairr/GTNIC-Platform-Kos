@@ -37,8 +37,8 @@ di `README.md` root.
 | --- | --- | --- |
 | 0 | Audit deployment | **Audit + upgrade selesai 10 Des 2026** — `npm audit` 0 kerentanan; sisa: deploy 16.5.1, smoke pasca-deploy, item env (ditunggu) |
 | 1 | Peta kos interaktif (Technology utama) | **Selesai lokal 18 Des 2026** — peta `/kos` (commit `5f120c3`), peta kampus + rute jalan (commit menyusul); menunggu push & deploy Edge Function |
-| 2 | Visual TrueCost di detail & simulator | Belum mulai |
-| 3 | Konfirmasi ketersediaan komunitas (Leadership pendukung) | Opsional — menunggu keputusan keep/cut |
+| 2 | Visual TrueCost di detail & simulator | **Selesai lokal 18 Des 2026** – komit `3bd9ce1`; menunggu push |
+| 3 | Konfirmasi ketersediaan komunitas (Leadership pendukung) | **Selesai lokal 18 Des 2026** – menunggu push, migration, & deploy Edge Function |
 | 4 | Hardening & QA | Belum mulai (jalan sebelum feature-freeze) |
 | 5 | Proposal & presentasi | Paralel; butuh Bab 5 + rubrik penilaian |
 | 6 | Submission & penjagaan online | Hari terakhir; submit lebih awal |
@@ -158,14 +158,23 @@ Bandung → klik membuka detail yang benar; sinkron dengan filter, Back/Forward,
 **Kriteria selesai:** pengguna awam bisa menjawab "total masuk berapa, bulanan berapa,
 mana yang masih perkiraan" hanya dari halaman detail, dalam ID dan EN.
 
-## Fase 3 — Konfirmasi ketersediaan komunitas (opsional, 2 hari)
+**Status 18 Des 2026:** selesai lokal (`3bd9ce1`). Komponen bersama
+`components/kos/rincian-biaya.tsx` dipakai halaman detail dan simulator; `cost-summary.ts`
+tidak diubah; `unknowns` tampil menonjol sebagai "Pertanyaan wajib saat survei" di ID/EN.
+Verifikasi: `tsc`, build 45 halaman, smoke browser detail + simulator.
+
+## Fase 3 – Konfirmasi ketersediaan komunitas (opsional, 2 hari)
 
 MVP satu fitur Leadership: pengguna masuk mengonfirmasi "masih tersedia / sudah penuh"
-per properti, satu per periode, bertanda waktu, bisa dimoderasi admin — melengkapi
+per properti, satu per periode, bertanda waktu, bisa dimoderasi admin – melengkapi
 label *stale* yang sudah ada (`isAvailabilityStale` pada respons daftar).
 
-**Keputusan menunggu:** tetap dijadwalkan, atau dipotong agar waktu habis untuk
-hardening + proposal? Bila Fase 1–2 molor, fase ini turun menjadi narasi presentasi saja.
+**Status 18 Des 2026:** selesai lokal. Tabel `availability_confirmations` (unik per
+pengguna per properti per bulan Jakarta), endpoint publik baca/tulis + moderasi admin,
+kartu konfirmasi di halaman detail, halaman `/admin/konfirmasi-ketersediaan`, kamus
+ID/EN. Verifikasi: `deno check`, `tsc`, build, migration idempoten + uji service pada
+PostgreSQL lokal, smoke browser tamu/pengguna/admin dengan mock API. Belum di produksi
+sampai migration dijalankan dan Edge Function di-deploy ulang.
 
 ## Fase 4 — Hardening & QA (2 hari, sebelum feature-freeze)
 

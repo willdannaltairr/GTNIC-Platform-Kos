@@ -23,6 +23,10 @@ seluruh modul, sehingga alamat bisa dibaca di satu tempat.
 | --- | --- | --- | --- |
 | GET | `/api/v1/properties` | publik | Daftar properti `PUBLISHED` + `VERIFIED` |
 | GET | `/api/v1/properties/:slug` | publik | Detail properti + ringkasan TrueCost; 404 bila tidak ada |
+| GET | `/api/v1/properties/:slug/availability-confirmations` | publik (sesi opsional) | Ringkasan konfirmasi komunitas bulan berjalan + konfirmasi milik pengguna yang masuk |
+| POST | `/api/v1/properties/:slug/availability-confirmations` | login | Konfirmasi `AVAILABLE`/`FULL`; satu baris per pengguna per properti per bulan (Jakarta) |
+| GET | `/api/v1/admin/konfirmasi-ketersediaan` | ADMIN | Daftar konfirmasi untuk moderasi, saring `status=VISIBLE|HIDDEN` |
+| POST | `/api/v1/admin/konfirmasi-ketersediaan/:id/moderasi` | ADMIN | Tampilkan lagi atau sembunyikan (`HIDDEN` wajib alasan minimal 10 karakter) |
 | POST | `/api/v1/auth/register` | publik | Daftar sebagai `TENANT` atau `OWNER` |
 | POST | `/api/v1/auth/login` | publik | Login; token hanya lewat cookie HttpOnly |
 | POST | `/api/v1/auth/logout` | publik | Hapus cookie sesi |
@@ -37,6 +41,17 @@ room-condition, conversations, notifications, reviews, saved-searches,
 expenses, owner-verification, admin, dashboard, match/KosMatch, dan
 places (kampus/wilayah untuk pencarian sekitar). Alamat persisnya hanya
 di `routes.ts` — jangan menebak alamat dari nama berkas.
+
+## Konfirmasi ketersediaan komunitas
+
+Fase 3: tabel `availability_confirmations` menyimpan konfirmasi `AVAILABLE` atau
+`FULL` dari pengguna yang masuk, dengan kunci unik `(property_id, user_id, period_key)`.
+`period_key` berformat `YYYY-MM` menurut waktu Jakarta; konfirmasi ulang di bulan yang
+sama memperbarui baris yang sama dan menyegarkan `created_at`. Moderasi admin memakai
+`moderation_status` (`VISIBLE`/`HIDDEN`) beserta catatan dan moderator; yang `HIDDEN`
+tidak ikut dihitung di ringkasan publik. Label `isAvailabilityStale` milik pemilik
+tetap ada dan tidak diubah. Endpoint baru ini baru hidup di produksi setelah migration
+dijalankan dan Edge Function di-deploy ulang.
 
 ## Parameter pencarian properti
 
