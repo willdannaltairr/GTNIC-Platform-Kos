@@ -35,7 +35,7 @@ di `README.md` root.
 | Fase | Isi | Status |
 | --- | --- | --- |
 | 0 | Audit deployment | **Audit + upgrade selesai 10 Des 2026** — `npm audit` 0 kerentanan; sisa: deploy 16.5.1, smoke pasca-deploy, item env (ditunggu) |
-| 1 | Peta kos interaktif (Technology utama) | Belum mulai; langkah API terpetakan, scope MVP menunggu keputusan |
+| 1 | Peta kos interaktif (Technology utama) | **Selesai lokal 18 Des 2026** — peta `/kos` (commit `5f120c3`), peta kampus + rute jalan (commit menyusul); menunggu push & deploy Edge Function |
 | 2 | Visual TrueCost di detail & simulator | Belum mulai |
 | 3 | Konfirmasi ketersediaan komunitas (Leadership pendukung) | Opsional — menunggu keputusan keep/cut |
 | 4 | Hardening & QA | Belum mulai (jalan sebelum feature-freeze) |
@@ -129,8 +129,22 @@ Branch usul: `feature/peta-kos` dari `feature/alur-tamu`.
 **Kriteria selesai:** tamu membuka `/kos?city=Bandung` → marker hanya kos terverifikasi
 Bandung → klik membuka detail yang benar; sinkron dengan filter, Back/Forward, dan pergantian halaman.
 
-**Keputusan menunggu:** peta cukup di `/kos` untuk MVP (halaman kampus menyusul bila
-waktu ada) — atau halaman kampus wajib di MVP?
+**Lanjutan 18 Des 2026 — peta kampus + rute (selesai lokal):**
+
+- Halaman `/kampus/[slug]` menampilkan peta Leaflet: titik kampus, lingkaran radius
+  (2/5/10/20 km), marker kos terverifikasi, popup, dan pilihan kos tujuan.
+- Titik asal rute bisa kampus atau GPS pengunjung. Rute jalan diambil lewat endpoint
+  baru `GET /api/v1/places/route` (proxy OSRM profil mobil, validasi Zod, batas
+  jarak lurus 100 km, timeout 8 detik, cache memori 200 entri/24 jam). Keputusan:
+  [ADR-0005](adr/0005-rute-jalan-osrm.md).
+- Kegagalan layanan rute tidak memutus halaman: peta menggambar garis lurus
+  putus-putus berlabel jelas, panel menyebut bahwa itu bukan rute yang bisa diikuti.
+- Teks ID/EN di `i18n-public.ts` (`kampus.peta`), komponen
+  `components/kampus/peta-kampus.tsx` + lazy wrapper, `fetchRoute` di `lib/api.ts`.
+- Verifikasi lokal 18 Des 2026: `deno check`, `tsc`, build 44 rute; smoke browser
+  (mock API + OSRM asli) untuk rute kampus→kos, ganti kos, klik marker + popup,
+  GPS berhasil/gagal, fallback rute mati, dwibahasa, ponsel tanpa overflow, kampus
+  tanpa kos. **Belum diuji di produksi** karena Edge Function harus di-deploy ulang.
 
 ## Fase 2 — Visual TrueCost (2–3 hari)
 
@@ -180,7 +194,7 @@ Cerita tetap: Technology (peta + TrueCost + keamanan), Language pendukung
 ## Keputusan yang menunggu jawaban user
 
 1. ~~Upgrade `next@16.5.1` sebagai P0 penutup Fase 0~~ — **selesai 10 Des 2026** (tinggal push/deploy).
-2. Scope peta MVP: `/kos` saja, atau halaman kampus wajib ikut?
+2. ~~Scope peta MVP: `/kos` saja, atau halaman kampus wajib ikut?~~ — **dijawab 18 Des 2026:** lanjut peta kampus + rute; peta `/kos` tetap seperti semula.
 3. Fase 3 (konfirmasi komunitas): tetap, atau dipotong?
 4. Tanggal deadline persis?
 5. Bab 5 + rubrik penilaian?
@@ -193,3 +207,4 @@ Cerita tetap: Technology (peta + TrueCost + keamanan), Language pendukung
 | 10 Des 2026 | Catatan fase dibuat. Audit Fase 0 selesai: endpoint publik sehat (health + daftar terverifikasi), CORS deny-by-default benar, flag dev default mati, cookie https benar, rewrite same-origin benar, tidak ada secret ter-commit, `tsc` bersih. Temuan utama: `npm audit` 1 critical + 2 high lewat `next@16.2.3` → rekomendasi upgrade terisolasi ke 16.5.1. Smoke URL produksi belum bisa (URL belum diberikan). |
 | 10 Des 2026 | URL produksi diberikan user: `https://huni-kos.vercel.app/`. Baseline tamu lulus (200 untuk `/`, `/kos`, `/masuk`, health, login demo; CORS origin produksi terkonfirmasi belum masuk `FRONTEND_URL` — item env ditunggu sesuai instruksi user). Upgrade `next@16.5.1` terpasang terisolasi: audit 0 kerentanan, `tsc` bersih, build produksi sukses (44 rute), smoke lokal `next start` 200. Deploy menunggu push. |
 | 10 Des 2026 | Probe konfigurasi live produksi: `backend/.env` lokal ada dan terisi (tooling DB; `FRONTEND_URL` lokal memuat localhost tanpa origin produksi — berkas lokal tidak memengaruhi fungsi ter-deploy, yang dibaca adalah secret Supabase). CORS origin produksi tetap ditolak; Midtrans `ready=False` mode sandbox; **`MODE_PENGEMBANGAN` aktif di produksi (`simulasiTersedia=True`) — harus dimatikan**; `TOKEN_PENGEMBANGAN` mati. |
+| 18 Des 2026 | Peta interaktif `/kos` (commit `5f120c3`) dan peta kampus + rute jalan selesai lokal di `feature/peta-kos`: proxy OSRM `GET /places/route`, peta kampus dengan titik kampus/radius/marker, asal kampus atau GPS, fallback garis lurus berlabel. `deno check`, `tsc`, build 44 rute, smoke browser ID/EN desktop/ponsel lulus. **Sisa:** push branch, deploy ulang Edge Function (koordinat + endpoint rute), smoke produksi. |

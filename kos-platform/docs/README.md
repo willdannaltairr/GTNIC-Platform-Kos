@@ -30,6 +30,7 @@ dihapus; bila keputusan berubah, ADR baru menandai yang lama sebagai superseded.
 - [ADR-0002](adr/0002-cookie-sesi-httponly.md) — Sesi hanya lewat cookie HttpOnly
 - [ADR-0003](adr/0003-i18n-custom.md) — Dwi-bahasa custom tanpa library i18n
 - [ADR-0004](adr/0004-alur-tamu-terbuka.md) — Pencarian terbuka untuk tamu, login di titik aksi
+- [ADR-0005](adr/0005-rute-jalan-osrm.md) — Rute jalan lewat proxy OSRM dengan fallback garis lurus
 
 ## Cara membaca
 

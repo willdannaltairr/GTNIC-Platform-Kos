@@ -71,9 +71,16 @@ detail alur di [02-arsitektur.md](02-arsitektur.md).
 - **Komponen berat dimuat malas.** Viewer 3D landing dimuat saat mendekati
   viewport dengan `next/dynamic` (`ssr: false`) lewat
   `components/landing/house-viewer/house-viewer-lazy.tsx` + IntersectionObserver.
-  Pola yang sama direncanakan untuk peta (Fase 1). Catatan review yang
-  ditunda: `dynamic()` belum diberi fallback `loading`, sehingga panel
-  sesaat kolaps saat chunk dimuat — polish lima menit, bukan penghalang.
+  Peta Leaflet memakai pola `next/dynamic` (`ssr: false`) dengan skeleton:
+  `components/kos/kos-map-lazy.tsx` untuk peta hasil `/kos` dan
+  `components/kampus/peta-kampus-lazy.tsx` untuk peta kampus + rute. CSS
+  Leaflet hanya ikut chunk peta.
+- **Peta kampus dan rute.** `components/kampus/peta-kampus.tsx` menggambar titik
+  kampus, lingkaran radius, marker kos (popup DOM `textContent`), dan rute dari
+  kampus atau GPS ke kos terpilih. Rute diambil lewat `fetchRoute`
+  (`lib/api.ts`) ke `/api/v1/places/route`; bila gagal, garis lurus
+  putus-putus berlabel tampil sebagai fallback. Pilihan kos tidak membangun
+  ulang marker agar popup tetap terbuka.
 - **Gambar storage.** `next.config.ts` mengizinkan `images.remotePatterns`
   untuk `https://**.supabase.co/storage/**` agar foto unggahan pemilik
   tampil; pola ini bisa dipersempit ke hostname proyek (review yang ditunda).

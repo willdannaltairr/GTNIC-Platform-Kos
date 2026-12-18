@@ -54,13 +54,27 @@ Semuanya benar-benar diterapkan di query database, bukan disaring di frontend:
 | `nearLat`, `nearLng`, `maxDistanceKm` | Pencarian sekitar titik (mesin `distanceFromPoint`); respons membawa `distanceKm` |
 | `page`, `limit` | Halaman mulai 1; limit maks 24, default 9 |
 
-Catatan respons daftar (terverifikasi live, 10 Des 2026): item membawa
+Catatan respons daftar (diperbarui 18 Des 2026): item membawa
 harga min/max, jumlah kamar tersedia/total, tipe kamar mandi, fasilitas,
-`costConfidence`, dan tanda `isAvailabilityStale` + `availabilityConfirmedDaysAgo`.
-**Koordinat (`latitude`/`longitude`) belum ikut di respons daftar** —
-detail properti sudah membawanya. Menambahkannya ke daftar adalah langkah
-API Fase 1 peta (lihat [roadmap-fase.md](roadmap-fase.md)); kolom tetap
-ditulis eksplisit, tanpa `SELECT *`.
+`costConfidence`, tanda `isAvailabilityStale` + `availabilityConfirmedDaysAgo`,
+serta `latitude`/`longitude` untuk peta. Kolom tetap ditulis eksplisit, tanpa
+`SELECT *`. Koordinat baru sampai ke produksi setelah Edge Function di-deploy
+ulang.
+
+## Rute jalan (peta kampus)
+
+`GET /api/v1/places/route?fromLat=…&fromLng=…&toLat=…&toLng=…` (publik)
+
+- Keempat koordinat wajib; nilai di luar rentang lintang/bujur ditolak 400.
+- Jarak lurus di atas 100 km ditolak 400 agar endpoint tidak dipakai untuk
+  rute jarak jauh.
+- Jawaban `data`: `{ distanceKm, durationMinutes, profile: "driving", points }`
+  dengan `points` berupa pasangan `[lintang, bujur]` untuk Leaflet.
+- Sumber: OSRM demo publik (`router.project-osrm.org`), profil mobil, hasil
+  di-cache di memori fungsi (200 entri, 24 jam). Kegagalan layanan dijawab
+  503; rute yang tidak ditemukan dijawab 404. Frontend menampilkan garis lurus
+  putus-putus berlabel saat menerima galat apa pun. Alasan keputusan ada di
+  [ADR-0005](adr/0005-rute-jalan-osrm.md).
 
 ## Bentuk error
 

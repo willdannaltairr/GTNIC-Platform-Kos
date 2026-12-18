@@ -104,14 +104,16 @@ pekerjaan yang sama.
 
 ## Status saat ini
 
-**Sudah bisa dicoba:** jelajah beranda, pencarian beserta seluruh filternya, halaman detail
-dengan rincian biaya, pendaftaran dan masuk akun, pencarian tersimpan, pengelolaan properti dan
-kamar bagi pemilik, pengajuan sewa sampai kontrak dan tagihan, dokumentasi kondisi kamar, serta
-ulasan penghuni.
+**Sudah bisa dicoba:** jelajah beranda, pencarian beserta seluruh filternya, peta kos di halaman
+pencarian, halaman kampus dengan peta radius dan perkiraan rute jalan dari kampus atau lokasi
+Anda, halaman detail dengan rincian biaya, pendaftaran dan masuk akun, pencarian tersimpan,
+pengelolaan properti dan kamar bagi pemilik, pengajuan sewa sampai kontrak dan tagihan,
+dokumentasi kondisi kamar, serta ulasan penghuni.
 
-**Belum ada:** peta jarak dan rute tempuh, pengiriman email sungguhan, dan pembayaran sungguhan.
-Ketiganya butuh kunci layanan yang belum diisi; tanpa itu tautan verifikasi dicatat di log fungsi
-dan pembayaran tidak bisa dijalankan.
+**Belum ada / menunggu konfigurasi:** pengiriman email sungguhan dan pembayaran sungguhan.
+Keduanya butuh kunci layanan yang belum diisi; tanpa itu tautan verifikasi dicatat di log fungsi
+dan pembayaran tidak bisa dijalankan. Koordinat kos di peta serta endpoint rute jalan baru aktif
+di produksi setelah Edge Function di-deploy ulang.
 
 > **Datanya masih contoh.** Yang tampil sekarang adalah 6 kos demo di 6 kota, Bandung, Depok,
 > Jakarta Selatan, Malang, Sleman, dan Surabaya, beserta kamar, fasilitas, aturan, dan komponen
@@ -438,7 +440,7 @@ detail dengan aturan yang dipegang ketat:
 | 6 | Payment & Billing: tagihan, pembayaran Midtrans, webhook | Selesai untuk alurnya; kunci Midtrans masih perlu diisi untuk pembayaran sungguhan |
 | 7 | Tenant & Owner Operations: kunjungan, perbaikan, verifikasi pemilik | Selesai |
 | 8 | Admin Management: moderasi properti, pengguna, verifikasi pemilik, audit | Selesai |
-| 9 | Map & Location | Sebagian, koordinat dan pencarian sekitar sudah jalan; rute tempuh belum |
+| 9 | Map & Location | Peta `/kos`, peta kampus, radius, dan perkiraan rute jalan (butuh deploy ulang Edge Function untuk produksi) |
 | 10 | Testing & Polishing | Belum ada test otomatis di repo |
 
 ## Keamanan

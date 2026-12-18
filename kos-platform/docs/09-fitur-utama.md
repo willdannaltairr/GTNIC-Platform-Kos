@@ -18,6 +18,28 @@ Hanya kos `PUBLISHED` + `VERIFIED` yang muncul. Tamu bisa mencari tanpa
 login ([ADR-0004](adr/0004-alur-tamu-terbuka.md)); menyimpan kos/pencarian
 meminta masuk di titik aksi.
 
+Peta Leaflet di atas kartu menampilkan marker hanya untuk kos di halaman hasil
+yang sedang tampil (tanpa koordinat = dilewati). Marker bisa diklik untuk
+membuka popup nama, wilayah, harga, jarak dari kampus, dan tautan detail;
+isinya sinkron dengan filter, halaman, serta Back/Forward.
+
+## Peta kampus dan rute — `/kampus/[slug]`
+
+- Titik kampus (tanda gelap), lingkaran putus-putus sebesar radius yang dipilih
+  (2/5/10/20 km), dan marker kos terverifikasi di halaman itu.
+- Titik asal rute bisa kampus atau lokasi GPS pengunjung. Kos tujuan dipilih
+  lewat marker atau daftar pilihan; marker aktif disorot.
+- Rute jalan dihitung lewat `GET /api/v1/places/route` (OSRM, profil mobil).
+  Panel status menyebut jarak lewat jalan, perkiraan menit, catatan bahwa itu
+  profil mobil dan bukan angkutan umum, jarak lurus dari kampus, serta tautan
+  detail.
+- Bila layanan rute gagal atau Edge Function belum diperbarui, peta menggambar
+  garis lurus putus-putus dan menyatakan terus terang bahwa itu bukan rute yang
+  bisa diikuti. GPS yang ditolak/tidak tersedia juga dijelaskan, dan rute tetap
+  bisa dihitung dari kampus.
+- Peta tetap tampil walau daftar kos kosong; tanpa kos berkoordinat, pilihan
+  tujuan dinonaktifkan dan hanya kampus + lingkaran radius yang tampil.
+
 ## Detail kos dan TrueCost — `/kos/[slug]`
 
 Menampilkan kamar yang tersedia, fasilitas, aturan kos, dan rincian biaya:
@@ -107,9 +129,10 @@ Hero search landing langsung menuju `/kos` dengan parameter terisi
 
 ## Belum ada / terhalang konfigurasi
 
-- **Peta interaktif di halaman pencarian** — Fase 1 di
-  [roadmap-fase.md](roadmap-fase.md). Yang sudah ada sekarang: koordinat di
-  detail, pencarian sekitar (jarak & radius), halaman kampus/kawasan.
+- **Titik kampus di peta `/kos`** — peta `/kos` saat ini hanya memuat marker
+  kos; titik kampus dan rute jalan baru ada di halaman kampus
+  (`/kampus/[slug]`). Peta dan rute produksi juga menunggu deploy ulang Edge
+  Function.
 - **Email sungguhan** — butuh `RESEND_API_KEY` + domain pengirim terverifikasi.
 - **Pembayaran sungguhan** — butuh `MIDTRANS_SERVER_KEY`; sisanya (tagihan,
   webhook, simulasi) sudah jalan.
